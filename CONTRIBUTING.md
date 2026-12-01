@@ -53,6 +53,7 @@ See [AGENTS.md](AGENTS.md) for detailed behavior invariants to preserve.
 
 ## Guidelines
 
+- **Branch naming:** Use `<type>/<short-kebab-description>` with lowercase letters and hyphens (for example `feat/android-os-version`, `fix/emulator-boot-timeout`, `refactor/device-discovery`, `docs/branch-naming-convention`, or `chore/bump-deps`).
 - **Keep previews local:** HTTP and WebSocket listeners must bind strictly to `127.0.0.1`. Keep tokens and screen contents out of logs, and reserve MCP `stdout` for JSON-RPC (send diagnostics to `stderr`).
 - **Preserve multi-device tabs:** Refreshing the picker must preserve open tabs, and closing a tab or restarting the MCP server must leave underlying simulators/emulators running.
 - **Updating `serve-emu` UI:** Changes to the embedded Android UI should be captured in `patches/serve-emu-compact.patch` against the pinned `serve-emu` version in `package.json`.
