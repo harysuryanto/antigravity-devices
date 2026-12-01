@@ -254,7 +254,7 @@
        {BUTTONS.map((b) => (
 -        <button key={b.key} onClick={() => onPress(b.key)}>
 -          {b.label}
-+        <button key={b.key} type="button" onClick={() => onPress(b.key)} title={b.label}>
++        <button key={b.key} type="button" onClick={() => onPress(b.key)} aria-label={b.label} data-tip={b.label}>
 +          {b.icon}
 +          <span className="hw-label">{b.label}</span>
          </button>
@@ -430,7 +430,7 @@
  }
 --- a/src/ui/styles.css
 +++ b/src/ui/styles.css
-@@ -821,3 +821,757 @@
+@@ -821,3 +821,781 @@
      max-height: 60vh;
    }
  }
@@ -1090,12 +1090,36 @@
 +  color: var(--ag-fg);
 +}
 +
-+@media (max-width: 300px) {
++@media all {
 +  #root:has(.compact-layout) .hw-label {
 +    display: none;
 +  }
 +  #root:has(.compact-layout) > footer button {
++    position: relative;
 +    padding-inline: 0.5rem;
++  }
++  #root:has(.compact-layout) > footer button[data-tip]::after {
++    content: attr(data-tip);
++    position: absolute;
++    bottom: calc(100% + 0.375rem);
++    left: 50%;
++    transform: translate(-50%, 2px);
++    padding: 0.25rem 0.5rem;
++    border-radius: var(--r-sm, 4px);
++    background: var(--ag-fg);
++    color: var(--ag-bg);
++    font-size: var(--text-2xs, 11px);
++    font-weight: var(--weight-medium);
++    white-space: nowrap;
++    pointer-events: none;
++    opacity: 0;
++    z-index: 60;
++    transition: opacity 120ms ease, transform 120ms ease;
++  }
++  #root:has(.compact-layout) > footer button[data-tip]:hover::after {
++    opacity: 1;
++    transform: translate(-50%, 0);
++    transition-delay: 600ms;
 +  }
 +}
 +

@@ -477,13 +477,40 @@ export const AG_IOS_INJECTION = `
     display: none !important;
   }
 
+  .ag-ios-dock-label {
+    display: none;
+  }
+  #ag-ios-dock .ag-ios-btn {
+    position: relative;
+    padding-inline: 0.5rem;
+  }
+  #ag-ios-dock .ag-ios-btn[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 0.375rem);
+    left: 50%;
+    transform: translate(-50%, 2px);
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--r-sm, 4px);
+    background: var(--ag-fg);
+    color: var(--ag-bg);
+    font-size: var(--text-2xs, 11px);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 60;
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+  #ag-ios-dock .ag-ios-btn[data-tip]:hover::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition-delay: 600ms;
+  }
+
   @media (max-width: 340px) {
-    .ag-ios-dock-label,
     .ag-ios-inspector-label {
       display: none;
-    }
-    #ag-ios-dock .ag-ios-btn {
-      padding-inline: 0.5rem;
     }
   }
 </style>
@@ -567,40 +594,40 @@ export const AG_IOS_INJECTION = `
     const dock = document.createElement("footer");
     dock.id = "ag-ios-dock";
     dock.innerHTML = \`
-      <button id="ag-ios-reload" type="button" class="ag-ios-btn" title="Reload React Native" hidden>
+      <button id="ag-ios-reload" type="button" class="ag-ios-btn" aria-label="Reload React Native" data-tip="Reload React Native" hidden>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M13.25 8a5.25 5.25 0 1 1-1.38-3.55M13.25 2.75v2.5h-2.5" />
         </svg>
         <span class="ag-ios-dock-label">Reload</span>
       </button>
-      <button id="ag-ios-home" type="button" class="ag-ios-btn" title="Home (Cmd+Shift+H)">
+      <button id="ag-ios-home" type="button" class="ag-ios-btn" aria-label="Home (Cmd+Shift+H)" data-tip="Home (Cmd+Shift+H)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="8" cy="8" r="4.25" />
         </svg>
         <span class="ag-ios-dock-label">Home</span>
       </button>
-      <button id="ag-ios-rotate" type="button" class="ag-ios-btn" title="Rotate simulator">
+      <button id="ag-ios-rotate" type="button" class="ag-ios-btn" aria-label="Rotate simulator" data-tip="Rotate simulator">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12.75 6.5A4.75 4.75 0 0 0 4.4 4.4L3.25 5.5M3.25 3v2.5h2.5" />
           <rect x="4.5" y="7.25" width="7" height="5.5" rx="1.25" />
         </svg>
         <span class="ag-ios-dock-label">Rotate</span>
       </button>
-      <button id="ag-ios-screenshot" type="button" class="ag-ios-btn" title="Save screenshot">
+      <button id="ag-ios-screenshot" type="button" class="ag-ios-btn" aria-label="Save screenshot" data-tip="Save screenshot">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2.75 5.5A1.5 1.5 0 0 1 4.25 4h1.1l.85-1.25h3.6l.85 1.25h1.1a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-7.5a1.5 1.5 0 0 1-1.5-1.5Z" />
           <circle cx="8" cy="8.5" r="2" />
         </svg>
         <span class="ag-ios-dock-label">Screenshot</span>
       </button>
-      <button id="ag-ios-frame" type="button" class="ag-ios-btn" title="Toggle device bezel" hidden>
+      <button id="ag-ios-frame" type="button" class="ag-ios-btn" aria-label="Toggle device bezel" data-tip="Toggle device bezel" hidden>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75" />
           <path d="M6.75 3.5h2.5" />
         </svg>
         <span class="ag-ios-dock-label">Bezel</span>
       </button>
-      <button id="ag-ios-ax" type="button" class="ag-ios-btn" title="Toggle accessibility overlay">
+      <button id="ag-ios-ax" type="button" class="ag-ios-btn" aria-label="Toggle accessibility overlay" data-tip="Toggle accessibility overlay">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="8" cy="8" r="5.5" />
           <circle cx="8" cy="5.5" r=".75" fill="currentColor" stroke="none" />
