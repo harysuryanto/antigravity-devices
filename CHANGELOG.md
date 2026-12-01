@@ -1,12 +1,44 @@
 # Changelog
 
-All notable changes to `antigravity-devices` are documented here.
+All notable changes to this project will be documented in this file.
 
-## [0.5.0] - 2026-11-27
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.6.0] - 2026-12-02
 
 ### Added
-- Antigravity Auxiliary Pane MCP App (`open_devices`) for discovering, booting, and streaming local iOS simulators and Android emulators on macOS (Apple Silicon & Intel).
-- Multi-device tab bar with persistent tabs across list refreshes and non-destructive tab closing.
-- Compact iOS (`serve-sim`) and Android (bundled shared-memory gRPC + zero-latency `libx264` encoding with 60 fps `serve-emu` `scrcpy` fallback) preview UIs unified with Antigravity Light/Dark Appearance, full-stage `contain` sizing, persistent per-tab iframes, and resolution/FPS status bar.
-- Bundled agent rule (`rules/AGENTS.md`) to automatically open the Devices panel during mobile app testing.
-- Portable Node.js 22+ launcher (`bin/launch-server.sh`), plugin icon (`assets/logo.svg`), Marketplace metadata, and GitHub Release packaging workflow.
+- Per-device **Stop** button and **Stop all** toolbar action for running iOS simulators and Android emulators, waiting cleanly for emulator exit.
+- In-panel GitHub release update check with one-click update.
+- Android **Rotate** button (`adb emu rotate`, counter-clockwise) and **Screenshot** button that saves directly to Desktop with an iOS-style thumbnail toast and click-to-reveal in Finder.
+- Android **Virtual keyboard** toggle (`show_ime_with_hard_keyboard`) with automatic fallback from headless test IMEs back to Gboard/LatinIME.
+- Single-instance **Hot reload Flutter** (`SIGUSR1`) button on both iOS and Android, shown only when exactly one `flutter run` process is active.
+- Content-width bordered bottom stage button bar with bottom inset, icon-only controls, and delayed native-themed hover hints.
+- Contributor guidelines, issue/PR templates, and security policy.
+
+### Changed
+- Reversed rotation direction to counter-clockwise on both iOS (single-step over HID WebSocket without flicker) and Android.
+- Moved Android's **Power** button to the rightmost position in the stage button bar.
+- Replaced the iOS section phone icon with an outline Apple logo and extracted shared SVG icons into `scripts/icons.mjs`.
+- Auto-refresh the device list on panel open and visibility change instead of displaying stale cached state.
+
+### Removed
+- Redundant "Tabbed" badge on device rows and blinking green status dot on tab titles.
+
+### Fixed
+- iOS simulator keyboard input on Xcode 27 by clearing `com.apple.coredevice.dtuhidd.active` shadowing on startup and focusing the preview iframe on canvas click.
+- MCP stdio server reliability by handling optional `resources/templates/list` and `prompts/list` discovery requests, returning standard JSON-RPC error codes, and guarding against uncaught exceptions.
+
+## [0.5.0] - 2026-11-28
+
+### Added
+- Initial public release of **Devices for Antigravity** (`antigravity-devices`) for macOS.
+- Unified iOS Simulator (`serve-sim`) and Android Emulator (`serve-emu` + bundled `expo-device-hub` gRPC `mmap` + host `libx264` 60 fps streamer) preview in Antigravity's Auxiliary Pane.
+- Persistent multi-device tabs with zero-flicker switching, full-stage `contain` scaling, live resolution/FPS telemetry, and live Light/Dark theme sync.
+- Portable Node.js 22+ launcher, bundled `rules/AGENTS.md` auto-open rule, and automated release archive packaging (`tar.gz`, `zip`, `SHA256SUMS.txt`).
+
+[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/harysuryanto/antigravity-devices/releases/tag/v0.5.0
