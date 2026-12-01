@@ -86,6 +86,10 @@ async function respond({ method, params, id }) {
       return { tools };
     case "resources/list":
       return { resources: [resource] };
+    case "resources/templates/list":
+      return { resourceTemplates: [] };
+    case "prompts/list":
+      return { prompts: [] };
     case "resources/read":
       if (params?.uri === uri) {
         return { contents: [{
@@ -94,15 +98,16 @@ async function respond({ method, params, id }) {
           _meta: { ui: { csp: { frameDomains }, prefersBorder: false } }
         }] };
       }
-      break;
+      throw Object.assign(new Error("Unknown MCP resource."), { code: -32002 });
     case "tools/call":
       return callTool(params?.name, params?.arguments);
   }
-  throw new Error("Unknown MCP method or resource.");
+  throw Object.assign(new Error("Unknown MCP method: " + method), { code: -32601 });
 }
 
 const input = createInterface({ input: process.stdin });
 input.on("line", async (line) => {
+  if (!line.trim()) return;
   let message;
   try {
     message = JSON.parse(line);
@@ -111,12 +116,19 @@ input.on("line", async (line) => {
       process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: response }) + "\n");
     }
   } catch (error) {
+    if (message && message.id === undefined) return;
     process.stdout.write(JSON.stringify({
       jsonrpc: "2.0", id: message?.id ?? null,
-      error: { code: -32603, message: error.message }
+      error: { code: typeof error?.code === "number" ? error.code : -32603, message: error.message }
     }) + "\n");
   }
 });
 input.on("close", () => process.exit(0));
+process.on("uncaughtException", (error) => {
+  console.error("antigravity-devices uncaughtException:", error);
+});
+process.on("unhandledRejection", (error) => {
+  console.error("antigravity-devices unhandledRejection:", error);
+});
 process.on("exit", stopPreviews);
 process.on("SIGTERM", () => process.exit(0));
