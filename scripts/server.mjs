@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { frameDomains, listDevices, openDevice, stopDevice, stopPreviews } from "./devices.mjs";
 import { PICKER_ICONS } from "./icons.mjs";
+import { CURRENT_VERSION, checkForUpdate, installUpdate } from "./updater.mjs";
 
 const uri = "ui://antigravity-devices/preview.html";
 const mimeType = "text/html;profile=mcp-app";
@@ -38,6 +39,16 @@ const tools = [
       properties: { id: { type: "string", maxLength: 200 } }
     },
     _meta: appOnly
+  },
+  {
+    name: "check_update", description: "Check GitHub Releases for a newer version of Devices.",
+    inputSchema: noArgs,
+    _meta: appOnly
+  },
+  {
+    name: "update_plugin", description: "Download, verify, and install the latest GitHub release of Devices.",
+    inputSchema: noArgs,
+    _meta: appOnly
   }
 ];
 
@@ -63,6 +74,10 @@ async function callTool(name, args) {
       case "stop_device":
         if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device from the list.");
         return result(await stopDevice(args.id));
+      case "check_update":
+        return result(await checkForUpdate());
+      case "update_plugin":
+        return result(await installUpdate());
       default:
         throw new Error("Unknown device tool.");
     }
@@ -78,7 +93,7 @@ async function respond({ method, params, id }) {
       return {
         protocolVersion: params?.protocolVersion ?? "2025-11-25",
         capabilities: { resources: {}, tools: {} },
-        serverInfo: { name: "antigravity-devices", version: "0.6.0" }
+        serverInfo: { name: "antigravity-devices", version: CURRENT_VERSION }
       };
     case "ping":
       return {};

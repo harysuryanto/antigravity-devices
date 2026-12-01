@@ -4,7 +4,9 @@ export const PICKER_ICONS = {
   device: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75"/><path d="M7 12.25h2"/></svg>',
   spinner: '<svg class="icon" style="animation:spin .8s linear infinite" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke-opacity="0.25"/><path d="M13.5 8a5.5 5.5 0 0 0-5.5-5.5"/></svg>',
   close: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>',
-  stop: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>'
+  stop: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>',
+  update: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11.75V4.25m0 0L4.75 7.5M8 4.25 11.25 7.5"/><path d="M3.25 13.25h9.5"/></svg>',
+  check: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.75"/><path d="m5.5 8.15 1.75 1.75 3.35-3.6"/></svg>'
 };
 
 export const IOS_STAGE_ICONS = {
