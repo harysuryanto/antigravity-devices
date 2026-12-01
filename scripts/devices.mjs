@@ -218,6 +218,58 @@ export function openDevice(id) {
   return result;
 }
 
+async function stop(id) {
+  const { devices } = await listDevices();
+  const device = devices.find((entry) => entry.id === id);
+  if (!device) throw new Error("This device is no longer available. Refresh the device list.");
+
+  const ports = ranges[device.platform];
+  const active = await Promise.all(ports.map((port) => matches(port, device.platform, device.target)));
+  for (let i = 0; i < ports.length; i++) {
+    if (active[i]) {
+      const worker = children.get(ports[i]);
+      if (worker) {
+        worker.kill();
+        children.delete(ports[i]);
+      }
+    }
+  }
+
+  if (device.state !== "stopped") {
+    if (device.platform === "ios") {
+      try {
+        await run("/usr/bin/xcrun", ["simctl", "shutdown", device.target], 20_000);
+      } catch {
+        throw new Error("Couldn’t stop " + device.name + ". Try again or stop it from Xcode.");
+      }
+    } else if (device.platform === "android") {
+      try {
+        await run(adbPath, ["-s", device.target, "emu", "kill"], 20_000);
+      } catch {
+        throw new Error("Couldn’t stop " + device.name + ". Try again or close the emulator.");
+      }
+      // Match expo-device-hub's waitForEmulatorExit: wait up to 30s (500ms poll)
+      // for the emulator serial to disappear from `adb devices` (e.g. while
+      // saving its Quick Boot snapshot on exit).
+      const startedAt = Date.now();
+      const serialPattern = new RegExp(`^${device.target}\\s`, "m");
+      while (Date.now() - startedAt < 30_000) {
+        const out = await run(adbPath, ["devices"], 5_000).catch(() => "");
+        if (!serialPattern.test(out)) break;
+        await delay(500);
+      }
+    }
+  }
+
+  return { stopped: device, ...(await listDevices()) };
+}
+
+export function stopDevice(id) {
+  const result = previews.then(() => stop(id));
+  previews = result.catch(() => {});
+  return result;
+}
+
 export function stopPreviews() {
   for (const worker of children.values()) worker.kill();
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { frameDomains, listDevices, openDevice, stopPreviews } from "./devices.mjs";
+import { frameDomains, listDevices, openDevice, stopDevice, stopPreviews } from "./devices.mjs";
+import { PICKER_ICONS } from "./icons.mjs";
 
 const uri = "ui://antigravity-devices/preview.html";
 const mimeType = "text/html;profile=mcp-app";
@@ -29,6 +30,14 @@ const tools = [
       properties: { id: { type: "string", maxLength: 200 } }
     },
     _meta: appOnly
+  },
+  {
+    name: "stop_device", description: "Stop the selected running simulator or emulator.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["id"],
+      properties: { id: { type: "string", maxLength: 200 } }
+    },
+    _meta: appOnly
   }
 ];
 
@@ -51,6 +60,9 @@ async function callTool(name, args) {
       case "open_device":
         if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device from the list.");
         return result(await openDevice(args.id));
+      case "stop_device":
+        if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device from the list.");
+        return result(await stopDevice(args.id));
       default:
         throw new Error("Unknown device tool.");
     }
@@ -77,7 +89,8 @@ async function respond({ method, params, id }) {
     case "resources/read":
       if (params?.uri === uri) {
         return { contents: [{
-          uri, mimeType, text: readFileSync(new URL("./preview.html", import.meta.url), "utf8"),
+          uri, mimeType,
+          text: readFileSync(new URL("./preview.html", import.meta.url), "utf8").replace("/*__PICKER_ICONS__*/", JSON.stringify(PICKER_ICONS)),
           _meta: { ui: { csp: { frameDomains }, prefersBorder: false } }
         }] };
       }
