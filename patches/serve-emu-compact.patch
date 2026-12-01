@@ -196,11 +196,11 @@
 --- a/src/ui/components/control-bar.tsx
 +++ b/src/ui/components/control-bar.tsx
 @@ -1,3 +1,4 @@
-+import type { ReactNode } from "react";
++import { useCallback, useEffect, useState, type ReactNode } from "react";
  import type { Gesture } from "../../shared/control-contracts";
  
  export type HardwareKey = Extract<
-@@ -9,19 +10,52 @@
+@@ -9,19 +10,109 @@
    onPress: (key: HardwareKey) => void;
  };
  
@@ -249,6 +249,49 @@
  ];
  
  export function ControlBar({ onPress }: Props) {
++  const [softwareKeyboard, setSoftwareKeyboard] = useState<boolean | null>(null);
++  const [keyboardBusy, setKeyboardBusy] = useState(false);
++
++  useEffect(() => {
++    let cancelled = false;
++    fetch("/api/software-keyboard", { cache: "no-store" })
++      .then((res) => (res.ok ? res.json() : null))
++      .then((data) => {
++        if (!cancelled && typeof data?.softwareKeyboard?.enabled === "boolean") {
++          setSoftwareKeyboard(data.softwareKeyboard.enabled);
++        }
++      })
++      .catch(() => {});
++    return () => {
++      cancelled = true;
++    };
++  }, []);
++
++  const toggleSoftwareKeyboard = useCallback(async () => {
++    if (keyboardBusy) return;
++    const next = !softwareKeyboard;
++    setKeyboardBusy(true);
++    try {
++      const res = await fetch("/api/software-keyboard", {
++        method: "POST",
++        headers: { "Content-Type": "application/json" },
++        body: JSON.stringify({ enabled: next }),
++      });
++      if (res.ok) {
++        const data = await res.json();
++        if (typeof data?.softwareKeyboard?.enabled === "boolean") {
++          setSoftwareKeyboard(data.softwareKeyboard.enabled);
++        }
++      }
++    } catch {
++      // Ignore transient toggle errors.
++    } finally {
++      setKeyboardBusy(false);
++    }
++  }, [keyboardBusy, softwareKeyboard]);
++
++  const keyboardLabel = softwareKeyboard ? "Virtual keyboard: On" : "Virtual keyboard: Off";
++
    return (
      <footer>
        {BUTTONS.map((b) => (
@@ -259,6 +302,20 @@
 +          <span className="hw-label">{b.label}</span>
          </button>
        ))}
++      <button
++        type="button"
++        onClick={toggleSoftwareKeyboard}
++        disabled={keyboardBusy}
++        aria-pressed={Boolean(softwareKeyboard)}
++        aria-label={keyboardLabel}
++        data-tip={keyboardLabel}
++      >
++        <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++          <rect x="2" y="3.75" width="12" height="8.5" rx="1.75" stroke="currentColor" strokeWidth="1.5" />
++          <path d="M4.5 6.75h.75M7.625 6.75h.75M10.75 6.75h.75M5.25 9.5h5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
++        </svg>
++        <span className="hw-label">Keyboard</span>
++      </button>
      </footer>
 --- a/src/ui/components/status-bar.tsx
 +++ b/src/ui/components/status-bar.tsx
@@ -430,7 +487,7 @@
  }
 --- a/src/ui/styles.css
 +++ b/src/ui/styles.css
-@@ -821,3 +821,789 @@
+@@ -821,3 +821,793 @@
      max-height: 60vh;
    }
  }
@@ -869,6 +926,10 @@
 +#root:has(.compact-layout) > footer button:active:not(:disabled) {
 +  background: var(--ag-press);
 +}
++#root:has(.compact-layout) > footer button[aria-pressed="true"] {
++  background: var(--ag-fill);
++  color: var(--ag-fg);
++}
 +
 +/* Form Controls & Tool Panels inside Compact Mode */
 +#root:has(.compact-layout) button {
@@ -1277,3 +1338,48 @@
 +        desynchronized: true,
        }) as OffscreenCanvasRenderingContext2D | null;
        if (!ctx) {
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -1457,5 +1457,43 @@
+       }
+ 
++      if (url.pathname === "/api/software-keyboard") {
++        const serial = requestContext.serial;
++        if (!serial) {
++          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
++        }
++        const readSetting = async () => {
++          const proc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "secure", "show_ime_with_hard_keyboard"], {
++            stdout: "pipe",
++            stderr: "pipe",
++          });
++          const raw = (await new Response(proc.stdout).text()).trim();
++          const code = await proc.exited;
++          if (code !== 0) throw new Error("failed to read show_ime_with_hard_keyboard");
++          return { enabled: raw === "1", raw, hardwareKeyboard: true };
++        };
++        try {
++          if (req.method === "GET") {
++            return Response.json({ ok: true, softwareKeyboard: await readSetting() });
++          }
++          if (req.method === "POST") {
++            const body = await req.json().catch(() => null);
++            if (!body || typeof body !== "object" || typeof body.enabled !== "boolean") {
++              return Response.json({ ok: false, error: "enabled boolean required" }, { status: 400 });
++            }
++            const proc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", body.enabled ? "1" : "0"], {
++              stdout: "pipe",
++              stderr: "pipe",
++            });
++            const code = await proc.exited;
++            if (code !== 0) throw new Error("failed to update show_ime_with_hard_keyboard");
++            return Response.json({ ok: true, softwareKeyboard: await readSetting() });
++          }
++          return new Response("method not allowed", { status: 405 });
++        } catch (err) {
++          return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
++        }
++      }
++
+       if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+         const apiResponse = await apiRouter.handle(req, {
