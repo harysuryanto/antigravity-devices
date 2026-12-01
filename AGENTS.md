@@ -6,6 +6,8 @@ Devices (`antigravity-devices`) is a local MCP App for the standalone Antigravit
 
 Make changes in this checkout. Treat `dist/plugin`, the installed copy at `~/.gemini/config/plugins/antigravity-devices`, and other apps' managed files as build outputs or reference material. Keep generated bundles, dependencies, and machine-specific configuration out of version control.
 
+Name branches `<type>/<short-kebab-description>` using lowercase letters and hyphens (`feat/`, `fix/`, `refactor/`, `docs/`, `chore/`), matching [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Source map
 
 | File | Responsibility |
