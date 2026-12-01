@@ -1,5 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -36,13 +37,70 @@ async function listIOS() {
   });
 }
 
+const avdHome = [
+  process.env.ANDROID_AVD_HOME,
+  process.env.ANDROID_USER_HOME && join(process.env.ANDROID_USER_HOME, "avd"),
+  process.env.ANDROID_EMULATOR_HOME && join(process.env.ANDROID_EMULATOR_HOME, "avd"),
+  join(home, ".android/avd")
+].find((dir) => dir && existsSync(dir));
+
+const androidApiVersions = {
+  21: "5.0", 22: "5.1", 23: "6.0", 24: "7.0", 25: "7.1",
+  26: "8.0", 27: "8.1", 28: "9", 29: "10", 30: "11",
+  31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16"
+};
+
+const readText = (path) => readFile(path, "utf8").catch(() => "");
+const iniValue = (text, key) => text.match(new RegExp(`^${key}=(.+)$`, "m"))?.[1]?.trim() || "";
+
+function formatAndroidDetail(release, api) {
+  const version = release || (api && androidApiVersions[Number(api)]);
+  if (version && api) return `Android ${version} (API ${api})`;
+  if (version) return `Android ${version}`;
+  if (api) return `Android API ${api}`;
+  return "Android emulator";
+}
+
+async function avdDetail(name) {
+  if (!name || !avdHome) return "Android emulator";
+  const ini = await readText(join(avdHome, name + ".ini"));
+  const avdDir = iniValue(ini, "path") || join(avdHome, name + ".avd");
+  const config = await readText(join(avdDir, "config.ini"));
+  const sysDir = iniValue(config, "image\\.sysdir\\.1");
+  let release = "";
+  let api = "";
+  if (sdk && sysDir) {
+    const buildProp = await readText(join(sdk, sysDir, "build.prop"));
+    release = iniValue(buildProp, "ro\\.build\\.version\\.release");
+    api = iniValue(buildProp, "ro\\.build\\.version\\.sdk");
+    if (!api) {
+      const sourceProps = await readText(join(sdk, sysDir, "source.properties"));
+      api = iniValue(sourceProps, "AndroidVersion\\.ApiLevel");
+    }
+  }
+  const target = iniValue(ini, "target");
+  if (!api) {
+    api = (sysDir.match(/android-(\d+)/) || target.match(/^android-(\d+)/))?.[1] || "";
+  }
+  if (!release && !api) {
+    release = target.match(/^android-(.+)$/)?.[1]?.trim() || "";
+  }
+  return formatAndroidDetail(release, api);
+}
+
 async function runningAndroid() {
   const output = await adb(["devices"]);
   const serials = [...output.matchAll(/^(emulator-\d+)\s+device\s*$/gm)].map((match) => match[1]);
   return Promise.all(serials.map(async (serial) => {
-    const name = await adb(["-s", serial, "emu", "avd", "name"])
-      .then((output) => output.split(/\r?\n/)[0].trim()).catch(() => "");
-    return { serial, name };
+    const [name, release, api] = await Promise.all([
+      adb(["-s", serial, "emu", "avd", "name"])
+        .then((output) => output.split(/\r?\n/)[0].trim()).catch(() => ""),
+      adb(["-s", serial, "shell", "getprop", "ro.build.version.release"])
+        .then((output) => output.trim()).catch(() => ""),
+      adb(["-s", serial, "shell", "getprop", "ro.build.version.sdk"])
+        .then((output) => output.trim()).catch(() => "")
+    ]);
+    return { serial, name, release, api };
   }));
 }
 
@@ -53,23 +111,23 @@ async function listAndroid() {
   ]);
   const names = new Set(avds.split(/\r?\n/).map((name) => name.trim()).filter(Boolean));
   const found = new Set();
-  const devices = running.map(({ serial, name }) => {
+  const devices = await Promise.all(running.map(async ({ serial, name, release, api }) => {
     // If multiple instances of an AVD are open, keep each visible and addressable.
     const primary = name && !found.has(name);
     if (name) found.add(name);
+    const detail = (release || api) ? formatAndroidDetail(release, api) : await avdDetail(name);
     return {
       id: primary ? "avd:" + name : "android:" + serial,
       target: serial, name: primary ? name : name ? name + " (" + serial + ")" : serial,
-      platform: "android", detail: "Android emulator", state: "running"
+      platform: "android", detail, state: "running"
     };
-  });
-  for (const name of names) {
-    if (found.has(name)) continue;
-    devices.push({
-      id: "avd:" + name, target: name, name, platform: "android",
-      detail: "Android emulator", state: "stopped"
-    });
-  }
+  }));
+  const stoppedNames = [...names].filter((name) => !found.has(name));
+  const stopped = await Promise.all(stoppedNames.map(async (name) => ({
+    id: "avd:" + name, target: name, name, platform: "android",
+    detail: await avdDetail(name), state: "stopped"
+  })));
+  devices.push(...stopped);
   return devices;
 }
 
