@@ -76,12 +76,13 @@ flowchart LR
 
 ## Features
 
-- **iOS + Android in One Panel** — Discover all local Xcode iOS simulators and Android SDK AVDs in a single searchable picker. Boot stopped devices (`Start`) or attach to running ones (`Open`) in one click.
+- **iOS + Android in One Panel** — Discover all local Xcode iOS simulators and Android SDK AVDs in a single searchable picker. Boot stopped devices (`Start`), attach to running ones (`Open`), or shut them down (`Stop` / `Stop all`) in one click—with live auto-refresh on panel open.
 - **Auto-Opens During Mobile Tasks** — Ships with a bundled agent rule (`rules/AGENTS.md`) so Antigravity automatically opens the Devices panel whenever you ask it to run, test, debug, or inspect a mobile app (pairs seamlessly with `agent-device`, `xcrun simctl`, and `adb`).
 - **Instant Multi-Device Tabs** — Keep an iPhone and a Pixel live side-by-side in persistent tabs and switch with zero reconnect flicker. Returning to **All devices** or closing a tab never kills your underlying simulator or emulator.
 - **Compact Hardware & Dev Controls**
-  - **iOS:** Bottom dock (`Home`, `Rotate`, `Screenshot`, `Bezel`, `Inspect`) + top-bar **WebKit Inspector** and **iOS tools** drawer, powered by universal `serve-sim`.
-  - **Android:** Bottom hardware dock (`Back`, `Home`, `Recents`, `Power`) + **Android tools** drawer, powered by a dual-engine 60 fps streamer.
+  - **iOS:** Icon-only bottom dock with delayed hover hints (`Home`, `Rotate`, `Screenshot`, `Bezel`, `Inspect`, plus `Reload React Native` and single-instance `Hot reload Flutter`) + top-bar **WebKit Inspector** and **iOS tools** drawer, powered by universal `serve-sim`.
+  - **Android:** Icon-only bottom dock with delayed hover hints (`Back`, `Home`, `Recents`, `Virtual Keyboard`, `Rotate`, `Screenshot` with Desktop save & Finder reveal toast, `Power`, plus single-instance `Hot reload Flutter`) + **Android tools** drawer, powered by a dual-engine 60 fps streamer.
+- **In-Panel Self-Updater** — Automatically checks GitHub Releases for newer versions and lets you update in one click directly from the Devices picker.
 - **Feels Built Into Antigravity** — Synchronizes live with Antigravity Light & Dark Appearance themes, typography, full-stage `contain` scaling, and a clean resolution + live FPS telemetry bar.
 - **100% Local & Private** — Preview HTTP and WebSocket streams bind strictly to `127.0.0.1`. Screen contents and tokens are never logged or sent externally.
 
