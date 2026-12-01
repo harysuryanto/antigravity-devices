@@ -496,8 +496,10 @@ export const AG_IOS_INJECTION = `
     transform: translate(-50%, 2px);
     padding: 0.25rem 0.5rem;
     border-radius: var(--r-sm, 4px);
-    background: var(--ag-fg);
-    color: var(--ag-bg);
+    background: var(--ag-card);
+    color: var(--ag-fg);
+    border: 1px solid var(--ag-card-border);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
     font-size: var(--text-2xs, 11px);
     font-weight: var(--weight-medium);
     white-space: nowrap;
