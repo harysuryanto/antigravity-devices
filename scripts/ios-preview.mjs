@@ -459,14 +459,18 @@ export const AG_IOS_INJECTION = `
   /* Antigravity Bottom Hardware & Action Dock (matches Android compact layout) */
   #ag-ios-dock {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    bottom: 0.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 1rem);
+    box-sizing: border-box;
     z-index: 45;
     min-height: 2.25rem;
-    padding: 0.375rem 0.625rem;
+    padding: 0.25rem 0.375rem;
     background: var(--ag-bg);
-    border-top: 1px solid var(--ag-line);
+    border: 1px solid var(--ag-line);
+    border-radius: var(--r-lg, 10px);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -641,7 +645,7 @@ export const AG_IOS_INJECTION = `
 
     const updateBarHeights = () => {
       const topH = topbar.offsetHeight;
-      const dockH = dock.offsetHeight;
+      const dockH = dock.offsetHeight + (parseFloat(getComputedStyle(dock).bottom) || 0);
       if (topH > 0) document.documentElement.style.setProperty("--ag-topbar-h", topH + "px");
       if (dockH > 0) document.documentElement.style.setProperty("--ag-dock-h", dockH + "px");
     };
