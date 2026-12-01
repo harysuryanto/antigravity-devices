@@ -1,6 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { Server } from "node:http";
 import { pathToFileURL } from "node:url";
+import { findSingleFlutterRunPid, hotReloadFlutter } from "./flutter.mjs";
+import { IOS_STAGE_ICONS } from "./icons.mjs";
 
 const udidPattern = /^[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}$/i;
 
@@ -522,6 +525,20 @@ export const AG_IOS_INJECTION = `
 </style>
 <script id="ag-ios-compact-script">
 (() => {
+  const OrigWebSocket = window.WebSocket;
+  let activeHidWs = null;
+  window.WebSocket = function PatchedWebSocket(url, protocols) {
+    const ws = protocols !== undefined ? new OrigWebSocket(url, protocols) : new OrigWebSocket(url);
+    if (typeof url === "string" && (url.includes("/hid") || url.includes("/ws"))) {
+      activeHidWs = ws;
+    }
+    return ws;
+  };
+  window.WebSocket.prototype = OrigWebSocket.prototype;
+  Object.assign(window.WebSocket, OrigWebSocket);
+  const ccwOrientations = ["portrait", "landscape_right", "portrait_upside_down", "landscape_left"];
+  let ccwIndex = 0;
+
   const params = new URLSearchParams(window.location.search);
   const initialTheme = params.get("theme");
   if (initialTheme === "light" || initialTheme === "dark") {
@@ -577,22 +594,13 @@ export const AG_IOS_INJECTION = `
       </div>
       <div class="ag-ios-top-actions">
         <button id="ag-ios-devtools-btn" type="button" class="ag-ios-btn" aria-expanded="false" title="WebKit Inspector">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m5.25 5.25-2.75 2.75 2.75 2.75M10.75 5.25l2.75 2.75-2.75 2.75M8.75 3.5l-1.5 9" />
-          </svg>
+          ${IOS_STAGE_ICONS.devtools}
           <span class="ag-ios-inspector-label">Inspector</span>
         </button>
         <button id="ag-ios-tools-btn" type="button" class="ag-ios-btn" aria-expanded="false">
-          <svg class="ag-ios-tools-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-            <circle cx="5.5" cy="4.5" r="1.5" stroke="currentColor" stroke-width="1.5" />
-            <circle cx="10.5" cy="8" r="1.5" stroke="currentColor" stroke-width="1.5" />
-            <circle cx="6.5" cy="11.5" r="1.5" stroke="currentColor" stroke-width="1.5" />
-          </svg>
+          ${IOS_STAGE_ICONS.tools}
           <span>iOS tools</span>
-          <svg class="ag-ios-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M4.75 6.5 8 9.75 11.25 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+          ${IOS_STAGE_ICONS.chevron}
         </button>
       </div>
     \`;
@@ -601,44 +609,31 @@ export const AG_IOS_INJECTION = `
     dock.id = "ag-ios-dock";
     dock.innerHTML = \`
       <button id="ag-ios-reload" type="button" class="ag-ios-btn" aria-label="Reload React Native" data-tip="Reload React Native" hidden>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M13.25 8a5.25 5.25 0 1 1-1.38-3.55M13.25 2.75v2.5h-2.5" />
-        </svg>
+        ${IOS_STAGE_ICONS.reload}
         <span class="ag-ios-dock-label">Reload</span>
       </button>
+      <button id="ag-ios-flutter-reload" type="button" class="ag-ios-btn" aria-label="Hot reload Flutter" data-tip="Hot reload Flutter" hidden>
+        ${IOS_STAGE_ICONS.flutterReload}
+        <span class="ag-ios-dock-label">Hot Reload</span>
+      </button>
       <button id="ag-ios-home" type="button" class="ag-ios-btn" aria-label="Home (Cmd+Shift+H)" data-tip="Home (Cmd+Shift+H)">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="8" cy="8" r="4.25" />
-        </svg>
+        ${IOS_STAGE_ICONS.home}
         <span class="ag-ios-dock-label">Home</span>
       </button>
       <button id="ag-ios-rotate" type="button" class="ag-ios-btn" aria-label="Rotate simulator" data-tip="Rotate simulator">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12.75 6.5A4.75 4.75 0 0 0 4.4 4.4L3.25 5.5M3.25 3v2.5h2.5" />
-          <rect x="4.5" y="7.25" width="7" height="5.5" rx="1.25" />
-        </svg>
+        ${IOS_STAGE_ICONS.rotate}
         <span class="ag-ios-dock-label">Rotate</span>
       </button>
       <button id="ag-ios-screenshot" type="button" class="ag-ios-btn" aria-label="Save screenshot" data-tip="Save screenshot">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2.75 5.5A1.5 1.5 0 0 1 4.25 4h1.1l.85-1.25h3.6l.85 1.25h1.1a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-7.5a1.5 1.5 0 0 1-1.5-1.5Z" />
-          <circle cx="8" cy="8.5" r="2" />
-        </svg>
+        ${IOS_STAGE_ICONS.screenshot}
         <span class="ag-ios-dock-label">Screenshot</span>
       </button>
       <button id="ag-ios-frame" type="button" class="ag-ios-btn" aria-label="Toggle device bezel" data-tip="Toggle device bezel" hidden>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75" />
-          <path d="M6.75 3.5h2.5" />
-        </svg>
+        ${IOS_STAGE_ICONS.frame}
         <span class="ag-ios-dock-label">Bezel</span>
       </button>
       <button id="ag-ios-ax" type="button" class="ag-ios-btn" aria-label="Toggle accessibility overlay" data-tip="Toggle accessibility overlay">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="8" cy="8" r="5.5" />
-          <circle cx="8" cy="5.5" r=".75" fill="currentColor" stroke="none" />
-          <path d="M5.5 7.25h5M8 7.25v2.5M6.75 11.75 8 9.75l1.25 2" />
-        </svg>
+        ${IOS_STAGE_ICONS.ax}
         <span class="ag-ios-dock-label">Inspect</span>
       </button>
     \`;
@@ -693,8 +688,50 @@ export const AG_IOS_INJECTION = `
     });
 
     document.getElementById("ag-ios-reload").addEventListener("click", () => delegate('button[aria-label="Reload React Native bundle"]'));
+    const flutterReloadBtn = document.getElementById("ag-ios-flutter-reload");
+    let flutterReloadBusy = false;
+    const syncFlutterReload = () => {
+      if (document.hidden) return;
+      fetch("/api/flutter-reload", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          flutterReloadBtn.hidden = !data?.available;
+        })
+        .catch(() => {
+          flutterReloadBtn.hidden = true;
+        });
+    };
+    flutterReloadBtn.addEventListener("click", async () => {
+      if (flutterReloadBusy) return;
+      flutterReloadBusy = true;
+      flutterReloadBtn.disabled = true;
+      try {
+        const res = await fetch("/api/flutter-reload", { method: "POST" });
+        const data = res.ok ? await res.json().catch(() => null) : null;
+        if (data && data.available === false) flutterReloadBtn.hidden = true;
+      } catch {
+        // Ignore transient reload errors.
+      } finally {
+        flutterReloadBusy = false;
+        flutterReloadBtn.disabled = false;
+      }
+    });
+    syncFlutterReload();
+    setInterval(syncFlutterReload, 4000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) syncFlutterReload(); });
     document.getElementById("ag-ios-home").addEventListener("click", () => delegate('button[aria-label="Home"]'));
-    document.getElementById("ag-ios-rotate").addEventListener("click", () => delegate('button[aria-label="Rotate device"]'));
+    document.getElementById("ag-ios-rotate").addEventListener("click", () => {
+      if (activeHidWs && activeHidWs.readyState === WebSocket.OPEN) {
+        ccwIndex = (ccwIndex + 1) % ccwOrientations.length;
+        const json = new TextEncoder().encode(JSON.stringify({ orientation: ccwOrientations[ccwIndex] }));
+        const frame = new Uint8Array(1 + json.length);
+        frame[0] = 7;
+        frame.set(json, 1);
+        activeHidWs.send(frame);
+        return;
+      }
+      delegate('button[aria-label="Rotate device"]');
+    });
     document.getElementById("ag-ios-screenshot").addEventListener("click", () => delegate('button[aria-label="Screenshot"]'));
     document.getElementById("ag-ios-frame").addEventListener("click", () => delegate('button[aria-label="Hide device frame"], button[aria-label="Show device frame"]'));
     document.getElementById("ag-ios-ax").addEventListener("click", () => delegate('button[aria-label="Hide accessibility overlay"], button[aria-label="Show accessibility overlay"]'));
@@ -721,6 +758,12 @@ export const AG_IOS_INJECTION = `
       if (topbar.contains(targetEl)) return;
       // Ignore clicks inside portal dropdowns (role="listbox" / role="option")
       if (targetEl instanceof Element && targetEl.closest('[role="listbox"], [role="option"], aside.right-3')) return;
+      if (targetEl instanceof Element && targetEl.closest("[data-device-chrome]")) {
+        if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+          document.activeElement.blur();
+        }
+        window.focus();
+      }
       closeOpenRightDrawer();
     });
 
@@ -904,10 +947,27 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
 
   const originalEmit = Server.prototype.emit;
   Server.prototype.emit = function patchedEmit(event, req, res, ...rest) {
-    if (event === "request" && req && res && (req.method === "GET" || req.method === "HEAD")) {
+    if (event === "request" && req && res) {
       try {
         const parsed = new URL(req.url || "/", "http://127.0.0.1");
-        if ((parsed.pathname === "/" || parsed.pathname === "/index.html") && parsed.searchParams.get("layout") === "compact") {
+        if (parsed.pathname === "/api/flutter-reload") {
+          if (req.method === "GET") {
+            const payload = JSON.stringify({ ok: true, available: findSingleFlutterRunPid() !== null });
+            res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+            res.end(payload);
+            return true;
+          }
+          if (req.method === "POST") {
+            const result = hotReloadFlutter();
+            res.writeHead(result.ok ? 200 : 404, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+            res.end(JSON.stringify(result));
+            return true;
+          }
+          res.writeHead(405);
+          res.end("method not allowed");
+          return true;
+        }
+        if ((req.method === "GET" || req.method === "HEAD") && (parsed.pathname === "/" || parsed.pathname === "/index.html") && parsed.searchParams.get("layout") === "compact") {
           wrapCompactHtmlResponse(req, res);
         }
       } catch {
@@ -916,6 +976,27 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     }
     return originalEmit.call(this, event, req, res, ...rest);
   };
+
+  try {
+    const dtuhiddKey = "com.apple.coredevice.dtuhidd.active";
+    const status = execFileSync("/usr/bin/xcrun", ["simctl", "spawn", target, "notifyutil", "-g", dtuhiddKey], {
+      encoding: "utf8",
+      timeout: 5000,
+      stdio: ["ignore", "pipe", "ignore"]
+    }).trim();
+    if (status === `${dtuhiddKey} 1`) {
+      execFileSync("/usr/bin/xcrun", ["simctl", "spawn", target, "notifyutil", "-s", dtuhiddKey, "0"], {
+        timeout: 5000,
+        stdio: "ignore"
+      });
+      execFileSync("/usr/bin/xcrun", ["simctl", "spawn", target, "launchctl", "kickstart", "-k", "system/com.apple.backboardd"], {
+        timeout: 5000,
+        stdio: "ignore"
+      });
+    }
+  } catch {
+    // Older runtimes or unavailable simctl; continue with default HID path.
+  }
 
   process.argv = [process.execPath, serveSimCli, "--host", "127.0.0.1", "--port", String(port), "--panes", "none", "--fit", target];
   await import(pathToFileURL(serveSimCli).href);
