@@ -78,7 +78,7 @@ async function respond({ method, params, id }) {
       return {
         protocolVersion: params?.protocolVersion ?? "2025-11-25",
         capabilities: { resources: {}, tools: {} },
-        serverInfo: { name: "antigravity-devices", version: "0.5.0" }
+        serverInfo: { name: "antigravity-devices", version: "0.6.0" }
       };
     case "ping":
       return {};
