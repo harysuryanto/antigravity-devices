@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findSingleFlutterRunPid, hotReloadFlutter } from "./flutter.mjs";
 
 const [portText, serial] = process.argv.slice(2);
 const port = Number(portText);
@@ -55,6 +56,128 @@ function serveWithPluginUI(options) {
       const asset = url.pathname.slice("/assets/".length);
       const page = url.pathname === "/" || url.pathname === "/index.html";
       const localAsset = url.pathname.startsWith("/assets/") && assets.has(asset);
+      if (url.pathname === "/api/software-keyboard") {
+        if (request.method === "GET") {
+          const response = await options.fetch(request, server);
+          if (!response?.ok) return response;
+          const data = await response.json().catch(() => null);
+          if (data?.softwareKeyboard?.enabled) {
+            try {
+              const cur = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "secure", "default_input_method"], {
+                stdout: "pipe",
+                stderr: "pipe"
+              });
+              const currentIme = (await new Response(cur.stdout).text()).trim();
+              await cur.exited;
+              if (/imehelper|TestInputMethodService|adbkeyboard/i.test(currentIme)) {
+                data.softwareKeyboard.enabled = false;
+              }
+            } catch {
+              // Keep upstream state if IME query fails.
+            }
+          }
+          return Response.json(data, { headers: { "Cache-Control": "no-store" } });
+        }
+        if (request.method === "POST") {
+          const bodyText = await request.text();
+          const body = (() => { try { return JSON.parse(bodyText); } catch { return null; } })();
+          const forwarded = new Request(request.url, {
+            method: request.method,
+            headers: request.headers,
+            body: bodyText
+          });
+          const response = await options.fetch(forwarded, server);
+          if (response?.ok && body?.enabled === true) {
+            try {
+              const cur = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "secure", "default_input_method"], {
+                stdout: "pipe",
+                stderr: "pipe"
+              });
+              const currentIme = (await new Response(cur.stdout).text()).trim();
+              await cur.exited;
+              if (/imehelper|TestInputMethodService|adbkeyboard/i.test(currentIme)) {
+                const list = Bun.spawn(["adb", "-s", serial, "shell", "ime", "list", "-s"], {
+                  stdout: "pipe",
+                  stderr: "pipe"
+                });
+                const imes = (await new Response(list.stdout).text()).split("\n").map((s) => s.trim()).filter(Boolean);
+                await list.exited;
+                const preferred = imes.find((id) => /LatinIME|Gboard/i.test(id))
+                  || imes.find((id) => !/imehelper|TestInputMethodService|VoiceInputMethodService|adbkeyboard/i.test(id));
+                if (preferred) {
+                  const set = Bun.spawn(["adb", "-s", serial, "shell", "ime", "set", preferred], {
+                    stdout: "pipe",
+                    stderr: "pipe"
+                  });
+                  await set.exited;
+                }
+              }
+            } catch {
+              // Keep show_ime_with_hard_keyboard result even if IME switch fails.
+            }
+          }
+          return response;
+        }
+      }
+      if (url.pathname === "/api/flutter-reload") {
+        if (request.method === "GET") {
+          return Response.json({ ok: true, available: findSingleFlutterRunPid() !== null }, {
+            headers: { "Cache-Control": "no-store" }
+          });
+        }
+        if (request.method === "POST") {
+          const result = hotReloadFlutter();
+          return Response.json(result, {
+            status: result.ok ? 200 : 404,
+            headers: { "Cache-Control": "no-store" }
+          });
+        }
+        return new Response("method not allowed", { status: 405 });
+      }
+      if (request.method === "POST" && url.pathname === "/api/rotate") {
+        const enableAuto = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"], {
+          stdout: "pipe",
+          stderr: "pipe"
+        });
+        await enableAuto.exited;
+        let code = 0;
+        for (let i = 0; i < 3; i++) {
+          const rot = Bun.spawn(["adb", "-s", serial, "emu", "rotate"], {
+            stdout: "pipe",
+            stderr: "pipe"
+          });
+          code = await rot.exited;
+          if (code !== 0) break;
+        }
+        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
+      }
+      if (request.method === "POST" && url.pathname === "/api/screenshot-save") {
+        const cap = Bun.spawn(["adb", "-s", serial, "exec-out", "screencap", "-p"], {
+          stdout: "pipe",
+          stderr: "pipe"
+        });
+        const bytes = new Uint8Array(await new Response(cap.stdout).arrayBuffer());
+        const code = await cap.exited;
+        if (code !== 0 || bytes.byteLength === 0) {
+          return Response.json({ ok: false }, { status: 500 });
+        }
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+        const dest = join(homedir(), "Desktop", `android-screenshot-${stamp}.png`);
+        writeFileSync(dest, bytes);
+        const preview = "data:image/png;base64," + Buffer.from(bytes).toString("base64");
+        return Response.json({ ok: true, path: dest, preview });
+      }
+      if (request.method === "POST" && url.pathname === "/api/reveal-file") {
+        const body = await request.json().catch(() => null);
+        const target = typeof body?.path === "string" ? body.path : "";
+        const desktop = join(homedir(), "Desktop") + "/";
+        if (!target.startsWith(desktop) || !target.endsWith(".png") || target.includes("..")) {
+          return Response.json({ ok: false }, { status: 400 });
+        }
+        const proc = Bun.spawn(["/usr/bin/open", "-R", target], { stdout: "pipe", stderr: "pipe" });
+        const code = await proc.exited;
+        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
+      }
       if (request.method === "PATCH" && url.pathname === "/api/stream-settings") {
         const response = await options.fetch(request, server);
         if (response?.ok) {

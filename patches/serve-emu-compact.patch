@@ -200,7 +200,7 @@
  import type { Gesture } from "../../shared/control-contracts";
  
  export type HardwareKey = Extract<
-@@ -9,19 +10,109 @@
+@@ -9,19 +10,271 @@
    onPress: (key: HardwareKey) => void;
  };
  
@@ -251,6 +251,11 @@
  export function ControlBar({ onPress }: Props) {
 +  const [softwareKeyboard, setSoftwareKeyboard] = useState<boolean | null>(null);
 +  const [keyboardBusy, setKeyboardBusy] = useState(false);
++  const [flutterAvailable, setFlutterAvailable] = useState(false);
++  const [flutterBusy, setFlutterBusy] = useState(false);
++  const [rotateBusy, setRotateBusy] = useState(false);
++  const [screenshotBusy, setScreenshotBusy] = useState(false);
++  const [screenshotToast, setScreenshotToast] = useState<{ title: string; subtitle: string; path?: string; preview?: string } | null>(null);
 +
 +  useEffect(() => {
 +    let cancelled = false;
@@ -290,11 +295,137 @@
 +    }
 +  }, [keyboardBusy, softwareKeyboard]);
 +
++  useEffect(() => {
++    let cancelled = false;
++    const poll = () => {
++      if (document.hidden) return;
++      fetch("/api/flutter-reload", { cache: "no-store" })
++        .then((res) => (res.ok ? res.json() : null))
++        .then((data) => {
++          if (!cancelled) setFlutterAvailable(Boolean(data?.available));
++        })
++        .catch(() => {
++          if (!cancelled) setFlutterAvailable(false);
++        });
++    };
++    poll();
++    const timer = setInterval(poll, 4000);
++    const onVis = () => { if (!document.hidden) poll(); };
++    document.addEventListener("visibilitychange", onVis);
++    return () => {
++      cancelled = true;
++      clearInterval(timer);
++      document.removeEventListener("visibilitychange", onVis);
++    };
++  }, []);
++
++  const hotReloadFlutter = useCallback(async () => {
++    if (flutterBusy) return;
++    setFlutterBusy(true);
++    try {
++      const res = await fetch("/api/flutter-reload", { method: "POST" });
++      const data = res.ok ? await res.json().catch(() => null) : null;
++      if (data && data.available === false) setFlutterAvailable(false);
++    } catch {
++      // Ignore transient reload errors.
++    } finally {
++      setFlutterBusy(false);
++    }
++  }, [flutterBusy]);
++
++  const rotateEmulator = useCallback(async () => {
++    if (rotateBusy) return;
++    setRotateBusy(true);
++    try {
++      await fetch("/api/rotate", { method: "POST" });
++    } catch {
++      // Ignore transient rotation errors.
++    } finally {
++      setRotateBusy(false);
++    }
++  }, [rotateBusy]);
++
++  const saveScreenshot = useCallback(async () => {
++    if (screenshotBusy) return;
++    setScreenshotBusy(true);
++    try {
++      const res = await fetch("/api/screenshot-save", { method: "POST" });
++      const data = res.ok ? await res.json().catch(() => null) : null;
++      if (data?.ok) {
++        setScreenshotToast({ title: "Screenshot Saved", subtitle: "Open in Finder", path: data.path, preview: data.preview });
++      } else {
++        setScreenshotToast({ title: "Screenshot Failed", subtitle: "Try again" });
++      }
++    } catch {
++      setScreenshotToast({ title: "Screenshot Failed", subtitle: "Try again" });
++    } finally {
++      setScreenshotBusy(false);
++    }
++  }, [screenshotBusy]);
++
++  const revealScreenshot = useCallback(async () => {
++    const path = screenshotToast?.path;
++    setScreenshotToast(null);
++    if (!path) return;
++    try {
++      await fetch("/api/reveal-file", {
++        method: "POST",
++        headers: { "Content-Type": "application/json" },
++        body: JSON.stringify({ path }),
++      });
++    } catch {
++      // Ignore transient reveal errors.
++    }
++  }, [screenshotToast]);
++
++  useEffect(() => {
++    if (!screenshotToast) return;
++    const t = setTimeout(() => setScreenshotToast(null), 4000);
++    return () => clearTimeout(t);
++  }, [screenshotToast]);
++
 +  const keyboardLabel = softwareKeyboard ? "Virtual keyboard: On" : "Virtual keyboard: Off";
 +
    return (
      <footer>
-       {BUTTONS.map((b) => (
++      {screenshotToast && (
++        <button
++          type="button"
++          className="stage-toast"
++          role="status"
++          aria-live="polite"
++          onClick={revealScreenshot}
++        >
++          {screenshotToast.preview && (
++            <img className="stage-toast-thumb" src={screenshotToast.preview} alt="" />
++          )}
++          <span className="stage-toast-copy">
++            <span className="stage-toast-title">{screenshotToast.title}</span>
++            <span className="stage-toast-sub">{screenshotToast.subtitle}</span>
++          </span>
++          {screenshotToast.path && (
++            <svg className="stage-toast-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++              <path d="M6.25 4.25 10 8l-3.75 3.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
++            </svg>
++          )}
++        </button>
++      )}
++      {flutterAvailable && (
++        <button
++          type="button"
++          onClick={hotReloadFlutter}
++          disabled={flutterBusy}
++          aria-label="Hot reload Flutter"
++          data-tip="Hot reload Flutter"
++        >
++          <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++            <path d="M8.75 2.25 4.25 9h3.5l-.5 4.75L11.75 7h-3.5l.5-4.75Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
++          </svg>
++          <span className="hw-label">Hot Reload</span>
++        </button>
++      )}
+-      {BUTTONS.map((b) => (
++      {BUTTONS.filter((b) => b.key !== "power").map((b) => (
 -        <button key={b.key} onClick={() => onPress(b.key)}>
 -          {b.label}
 +        <button key={b.key} type="button" onClick={() => onPress(b.key)} aria-label={b.label} data-tip={b.label}>
@@ -316,6 +447,38 @@
 +        </svg>
 +        <span className="hw-label">Keyboard</span>
 +      </button>
++      <button
++        type="button"
++        onClick={rotateEmulator}
++        disabled={rotateBusy}
++        aria-label="Rotate emulator"
++        data-tip="Rotate emulator"
++      >
++        <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++          <path d="M12.75 6.5A4.75 4.75 0 0 0 4.4 4.4L3.25 5.5M3.25 3v2.5h2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
++          <rect x="4.5" y="7.25" width="7" height="5.5" rx="1.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
++        </svg>
++        <span className="hw-label">Rotate</span>
++      </button>
++      <button
++        type="button"
++        onClick={saveScreenshot}
++        disabled={screenshotBusy}
++        aria-label="Save screenshot"
++        data-tip="Save screenshot"
++      >
++        <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++          <path d="M2.75 5.5A1.5 1.5 0 0 1 4.25 4h1.1l.85-1.25h3.6l.85 1.25h1.1a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-7.5a1.5 1.5 0 0 1-1.5-1.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
++          <circle cx="8" cy="8.5" r="2" stroke="currentColor" strokeWidth="1.5" />
++        </svg>
++        <span className="hw-label">Screenshot</span>
++      </button>
++      {BUTTONS.filter((b) => b.key === "power").map((b) => (
++        <button key={b.key} type="button" onClick={() => onPress(b.key)} aria-label={b.label} data-tip={b.label}>
++          {b.icon}
++          <span className="hw-label">{b.label}</span>
++        </button>
++      ))}
      </footer>
 --- a/src/ui/components/status-bar.tsx
 +++ b/src/ui/components/status-bar.tsx
@@ -487,7 +650,7 @@
  }
 --- a/src/ui/styles.css
 +++ b/src/ui/styles.css
-@@ -821,3 +821,793 @@
+@@ -821,3 +821,851 @@
      max-height: 60vh;
    }
  }
@@ -895,6 +1058,7 @@
 +
 +/* Bottom Hardware Control Bar */
 +#root:has(.compact-layout) > footer {
++  position: relative;
 +  grid-row: 3;
 +  grid-column: 1 / -1;
 +  flex-wrap: wrap;
@@ -929,6 +1093,63 @@
 +#root:has(.compact-layout) > footer button[aria-pressed="true"] {
 +  background: var(--ag-fill);
 +  color: var(--ag-fg);
++}
++
++#root:has(.compact-layout) > footer button.stage-toast {
++  position: absolute;
++  bottom: calc(100% + 0.5rem);
++  left: 50%;
++  transform: translateX(-50%);
++  display: inline-flex;
++  align-items: center;
++  gap: 0.625rem;
++  min-width: 14.5rem;
++  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
++  border-radius: 12px;
++  background: var(--ag-card);
++  color: var(--ag-fg);
++  border: 1px solid var(--ag-card-border);
++  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
++  text-align: left;
++  cursor: pointer;
++  z-index: 65;
++}
++#root:has(.compact-layout) > footer button.stage-toast:hover {
++  background: var(--ag-card);
++  border-color: color-mix(in srgb, var(--ag-fg) 22%, transparent);
++}
++#root:has(.compact-layout) .stage-toast-thumb {
++  width: 1.75rem;
++  height: 2.25rem;
++  object-fit: cover;
++  border-radius: 4px;
++  border: 1px solid var(--ag-line);
++  flex: none;
++}
++#root:has(.compact-layout) .stage-toast-copy {
++  display: flex;
++  flex-direction: column;
++  gap: 0.0625rem;
++  flex: 1;
++  min-width: 0;
++}
++#root:has(.compact-layout) .stage-toast-title {
++  font-size: 0.75rem;
++  font-weight: 600;
++  color: var(--ag-fg);
++  line-height: 1.25;
++}
++#root:has(.compact-layout) .stage-toast-sub {
++  font-size: 0.6875rem;
++  font-weight: 400;
++  color: var(--ag-fg-muted);
++  line-height: 1.25;
++}
++#root:has(.compact-layout) .stage-toast-chevron {
++  width: 0.875rem;
++  height: 0.875rem;
++  color: var(--ag-fg-muted);
++  flex: none;
 +}
 +
 +/* Form Controls & Tool Panels inside Compact Mode */
@@ -1340,7 +1561,7 @@
        if (!ctx) {
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -1457,5 +1457,43 @@
+@@ -1457,5 +1457,134 @@
        }
  
 +      if (url.pathname === "/api/software-keyboard") {
@@ -1379,6 +1600,97 @@
 +        } catch (err) {
 +          return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
 +        }
++      }
++
++      if (url.pathname === "/api/flutter-reload") {
++        // Caveat: only target a single active `flutter run` process; with multiple
++        // instances we cannot reliably map which process owns this emulator.
++        const findSingleFlutterPid = async () => {
++          const proc = Bun.spawn(["/bin/ps", "-axo", "pid=,command="], { stdout: "pipe", stderr: "pipe" });
++          const out = await new Response(proc.stdout).text();
++          await proc.exited;
++          const pids: number[] = [];
++          for (const line of out.split("\n")) {
++            const match = line.trim().match(/^(\d+)\s+(.+)$/);
++            if (match && /flutter_tools\.snapshot\b.*\brun\b/.test(match[2])) {
++              pids.push(Number(match[1]));
++            }
++          }
++          return pids.length === 1 ? pids[0] : null;
++        };
++        if (req.method === "GET") {
++          const pid = await findSingleFlutterPid();
++          return Response.json({ ok: true, available: pid !== null }, { headers: { "Cache-Control": "no-store" } });
++        }
++        if (req.method === "POST") {
++          const pid = await findSingleFlutterPid();
++          if (!pid) return Response.json({ ok: false, available: false }, { status: 404, headers: { "Cache-Control": "no-store" } });
++          try {
++            process.kill(pid, "SIGUSR1");
++            return Response.json({ ok: true, available: true }, { headers: { "Cache-Control": "no-store" } });
++          } catch {
++            return Response.json({ ok: false, available: false }, { status: 404, headers: { "Cache-Control": "no-store" } });
++          }
++        }
++        return new Response("method not allowed", { status: 405 });
++      }
++
++      if (url.pathname === "/api/rotate") {
++        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
++        const serial = requestContext.serial;
++        if (!serial) {
++          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
++        }
++        const enableAuto = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"], {
++          stdout: "pipe",
++          stderr: "pipe",
++        });
++        await enableAuto.exited;
++        let code = 0;
++        for (let i = 0; i < 3; i++) {
++          const rot = Bun.spawn(["adb", "-s", serial, "emu", "rotate"], {
++            stdout: "pipe",
++            stderr: "pipe",
++          });
++          code = await rot.exited;
++          if (code !== 0) break;
++        }
++        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
++      }
++
++      if (url.pathname === "/api/screenshot-save") {
++        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
++        const serial = requestContext.serial;
++        if (!serial) {
++          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
++        }
++        const cap = Bun.spawn(["adb", "-s", serial, "exec-out", "screencap", "-p"], {
++          stdout: "pipe",
++          stderr: "pipe",
++        });
++        const bytes = new Uint8Array(await new Response(cap.stdout).arrayBuffer());
++        const code = await cap.exited;
++        if (code !== 0 || bytes.byteLength === 0) {
++          return Response.json({ ok: false }, { status: 500 });
++        }
++        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
++        const dest = join(process.env.HOME || "", "Desktop", `android-screenshot-${stamp}.png`);
++        await Bun.write(dest, bytes);
++        const preview = "data:image/png;base64," + Buffer.from(bytes).toString("base64");
++        return Response.json({ ok: true, path: dest, preview });
++      }
++
++      if (url.pathname === "/api/reveal-file") {
++        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
++        const body = await req.json().catch(() => null);
++        const target = typeof body?.path === "string" ? body.path : "";
++        const desktop = join(process.env.HOME || "", "Desktop") + "/";
++        if (!target.startsWith(desktop) || !target.endsWith(".png") || target.includes("..")) {
++          return Response.json({ ok: false }, { status: 400 });
++        }
++        const proc = Bun.spawn(["/usr/bin/open", "-R", target], { stdout: "pipe", stderr: "pipe" });
++        const code = await proc.exited;
++        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
 +      }
 +
        if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
