@@ -217,7 +217,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -1px;
+    bottom: 0;
     height: 2px;
     border-radius: 2px 2px 0 0;
     background: transparent;
@@ -255,6 +255,7 @@
     flex: 1 1 auto;
     gap: 0.75rem;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
   }
   .tabs::-webkit-scrollbar { display: none; }
@@ -272,7 +273,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -1px;
+    bottom: 0;
     height: 2px;
     border-radius: 2px 2px 0 0;
     background: transparent;
@@ -1418,6 +1419,26 @@
     openCount.textContent = String(openDevices.size);
     openCount.hidden = openDevices.size === 0;
 
+    function closeTab(device) {
+      if (busy || !openDevices.has(device.id)) return;
+      const ids = [...openDevices.keys()];
+      const index = ids.indexOf(device.id);
+      const neighbor = openDevices.get(ids[index + 1] ?? ids[index - 1] ?? "");
+      const wasActive = activeDevice === device.id;
+      openDevices.delete(device.id);
+      destroyFrame(device.id);
+      if (wasActive && neighbor) {
+        activateTab(neighbor);
+      } else if (wasActive) {
+        showPicker(device.id);
+      } else {
+        updateViewerVisibility();
+        drawTabs(activeDevice);
+        draw();
+        if (!activeDevice) (views.hidden ? refresh : back).focus();
+      }
+    }
+
     let focus;
     const elements = [...openDevices.values()].map((device) => {
       const item = document.createElement("div");
@@ -1447,17 +1468,19 @@
       close.title = "Close " + device.name + " tab";
       close.disabled = Boolean(busy);
       close.innerHTML = ICONS.close;
-      close.addEventListener("click", () => {
-        openDevices.delete(device.id);
-        destroyFrame(device.id);
-        if (activeDevice === device.id) {
-          showPicker(device.id);
-        } else {
-          updateViewerVisibility();
-          drawTabs(activeDevice);
-          draw();
-          if (!activeDevice) (views.hidden ? refresh : back).focus();
+      close.addEventListener("click", () => closeTab(device));
+
+      // Chrome-style: middle-click anywhere on the tab closes it. Closing on
+      // mousedown keeps this working if the webview suppresses auxclick after
+      // autoscroll prevention; closeTab's guard makes the auxclick a no-op then.
+      item.addEventListener("mousedown", (event) => {
+        if (event.button === 1) {
+          event.preventDefault();
+          closeTab(device);
         }
+      });
+      item.addEventListener("auxclick", (event) => {
+        if (event.button === 1) closeTab(device);
       });
 
       item.append(show, close);

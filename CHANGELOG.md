@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Middle-click a device tab to close it, like browser tabs.
+
+### Changed
+- Closing the active device tab (via `×` or middle-click) now activates the neighboring tab — right first, then left — instead of returning to the picker, matching Chrome. Closing the last tab still returns to the picker.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added
