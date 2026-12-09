@@ -267,6 +267,20 @@
     align-items: center;
     gap: 0.125rem;
     min-height: 2.25rem;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .device-tab.dragging {
+    opacity: 0.45;
+    z-index: 2;
+    cursor: grabbing;
+  }
+  .device-tab.tab-drop-before {
+    box-shadow: inset 2px 0 0 var(--ag-primary);
+  }
+  .device-tab.tab-drop-after {
+    box-shadow: inset -2px 0 0 var(--ag-primary);
   }
   .device-tab::after {
     content: "";
@@ -1439,6 +1453,21 @@
       }
     }
 
+    // Timestamp until which the next click is the tail of a drag, not a tap.
+    let suppressTabClickUntil = 0;
+
+    function moveTab(device, insertPos) {
+      const entries = [...openDevices.entries()];
+      const from = entries.findIndex(([id]) => id === device.id);
+      if (from < 0) return;
+      const [entry] = entries.splice(from, 1);
+      entries.splice(Math.min(insertPos, entries.length), 0, entry);
+      if (entries.every(([id], i) => id === [...openDevices.keys()][i])) return;
+      openDevices.clear();
+      for (const [id, dev] of entries) openDevices.set(id, dev);
+      drawTabs(device.id);
+    }
+
     let focus;
     const elements = [...openDevices.values()].map((device) => {
       const item = document.createElement("div");
@@ -1457,6 +1486,7 @@
       show.append(label);
 
       show.addEventListener("click", () => {
+        if (performance.now() < suppressTabClickUntil) return;
         if (activeDevice !== device.id) activateTab(device);
       });
       if (focusId === device.id) focus = show;
@@ -1482,6 +1512,64 @@
       item.addEventListener("auxclick", (event) => {
         if (event.button === 1) closeTab(device);
       });
+
+      // Drag to reorder (Chrome/VS Code style). Pointer capture keeps move/up
+      // flowing to this tab; a 5px threshold lets plain clicks activate as before.
+      let drag = null;
+      const dropAt = (clientX) => {
+        const others = [...tabs.querySelectorAll(".device-tab:not(.dragging)")];
+        const index = others.findIndex((el) => {
+          const r = el.getBoundingClientRect();
+          return clientX < (r.left + r.right) / 2;
+        });
+        return { others, insertPos: index < 0 ? others.length : index };
+      };
+      const paintDrop = (clientX) => {
+        for (const el of tabs.querySelectorAll(".tab-drop-before, .tab-drop-after")) {
+          el.classList.remove("tab-drop-before", "tab-drop-after");
+        }
+        const { others, insertPos } = dropAt(clientX);
+        if (!others.length) return insertPos;
+        if (insertPos < others.length) others[insertPos].classList.add("tab-drop-before");
+        else others[others.length - 1].classList.add("tab-drop-after");
+        return insertPos;
+      };
+      item.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || busy || openDevices.size < 2) return;
+        if (event.target.closest(".tab-close")) return;
+        drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY };
+      });
+      item.addEventListener("pointermove", (event) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        const dx = event.clientX - drag.startX;
+        const dy = event.clientY - drag.startY;
+        if (!item.classList.contains("dragging")) {
+          if (Math.hypot(dx, dy) < 5) return;
+          item.classList.add("dragging");
+          try { item.setPointerCapture(event.pointerId); } catch { /* already released */ }
+        }
+        item.style.transform = `translateX(${dx}px)`;
+        const bar = tabs.getBoundingClientRect();
+        if (event.clientX < bar.left + 24) tabs.scrollLeft -= 12;
+        else if (event.clientX > bar.right - 24) tabs.scrollLeft += 12;
+        paintDrop(event.clientX);
+      });
+      const endDrag = (event, commit) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        const wasDragging = item.classList.contains("dragging");
+        const insertPos = wasDragging ? dropAt(event.clientX).insertPos : -1;
+        drag = null;
+        item.classList.remove("dragging", "tab-drop-before", "tab-drop-after");
+        item.style.transform = "";
+        for (const el of tabs.querySelectorAll(".tab-drop-before, .tab-drop-after")) {
+          el.classList.remove("tab-drop-before", "tab-drop-after");
+        }
+        if (!wasDragging) return;
+        suppressTabClickUntil = performance.now() + 50;
+        if (commit && !busy) moveTab(device, insertPos);
+      };
+      item.addEventListener("pointerup", (event) => endDrag(event, true));
+      item.addEventListener("pointercancel", (event) => endDrag(event, false));
 
       item.append(show, close);
       return item;

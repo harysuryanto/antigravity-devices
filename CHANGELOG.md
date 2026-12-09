@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Middle-click a device tab to close it, like browser tabs.
+- Drag device tabs left or right to reorder them, like tabs in Chrome or VS Code.
 
 ### Changed
 - Closing the active device tab (via `×` or middle-click) now activates the neighboring tab — right first, then left — instead of returning to the picker, matching Chrome. Closing the last tab still returns to the picker.
