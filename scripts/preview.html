@@ -1080,9 +1080,21 @@
   const broadcast = (message) => parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
   const stateLabels = { running: "Running", starting: "Starting", stopped: "Stopped" };
 
+  const POLL_STARTING_MS = 3_000;
+  const POLL_FOCUSED_MS = 5_000;
+  const POLL_UNFOCUSED_MS = 12_000;
+  const UNFOCUSED_IDLE_MS = 120_000;
+  const REFOCUS_COOLDOWN_MS = 2_000;
+
   let requestId = 1;
   let connected = false;
   let listing;
+  let listingSignature = "";
+  let listingVersion = 0;
+  let backgroundRefreshing = false;
+  let lastRefreshedAt = 0;
+  let lastActivityAt = Date.now();
+  let autoRefreshTimer = 0;
   let busy = "";
   let activeDevice = "";
   let filterQuery = "";
@@ -1674,29 +1686,119 @@
     [...groups.querySelectorAll("button[data-device]")].find((button) => button.dataset.device === id)?.focus();
   }
 
-  async function reload(restoreFocus = "") {
+  function computeListingSignature(data) {
+    if (!data || !Array.isArray(data.devices)) return "";
+    return JSON.stringify({
+      devices: data.devices.map((d) => [d.id, d.name, d.platform, d.detail, d.state]),
+      issues: data.issues || {}
+    });
+  }
+
+  function applyListing(data, { shouldDraw = true } = {}) {
+    if (!data || !Array.isArray(data.devices)) return false;
+    const nextSignature = computeListingSignature(data);
+    const changed = !listing || nextSignature !== listingSignature;
+    listing = data;
+    listingSignature = nextSignature;
+    lastRefreshedAt = Date.now();
+    if (changed) lastActivityAt = lastRefreshedAt;
+    if (shouldDraw && changed) draw();
+    return changed;
+  }
+
+  function stopAutoRefresh() {
+    if (autoRefreshTimer) {
+      clearTimeout(autoRefreshTimer);
+      autoRefreshTimer = 0;
+    }
+  }
+
+  function getAutoRefreshDelay() {
+    if (!connected || document.hidden || picker.hidden || busy || backgroundRefreshing) return 0;
+    if (listing?.devices?.some((device) => device.state === "starting")) return POLL_STARTING_MS;
+    if (document.hasFocus()) return POLL_FOCUSED_MS;
+    if (Date.now() - lastActivityAt >= UNFOCUSED_IDLE_MS) return 0;
+    return POLL_UNFOCUSED_MS;
+  }
+
+  function scheduleAutoRefresh() {
+    stopAutoRefresh();
+    const delay = getAutoRefreshDelay();
+    if (!delay) return;
+    autoRefreshTimer = setTimeout(() => {
+      autoRefreshTimer = 0;
+      void reload({ silent: true });
+    }, delay);
+  }
+
+  function wakeAndRefresh() {
+    lastActivityAt = Date.now();
+    if (!connected || document.hidden || picker.hidden || busy) {
+      scheduleAutoRefresh();
+      return;
+    }
+    if (Date.now() - lastRefreshedAt >= REFOCUS_COOLDOWN_MS) {
+      void reload({ silent: true });
+    } else {
+      scheduleAutoRefresh();
+    }
+  }
+
+  async function reload({ silent = false, restoreFocus = "" } = {}) {
+    if (silent) {
+      if (!connected || document.hidden || picker.hidden || busy || backgroundRefreshing) return;
+      stopAutoRefresh();
+      backgroundRefreshing = true;
+      const version = ++listingVersion;
+      try {
+        const data = parse(await call("list_devices"));
+        if (version !== listingVersion || busy) return;
+        applyListing(data);
+      } catch {
+        // Silent background refresh: keep current list and don't clobber UI errors.
+      } finally {
+        backgroundRefreshing = false;
+        scheduleAutoRefresh();
+      }
+      return;
+    }
+
+    if (busy) return;
+    stopAutoRefresh();
+    const version = ++listingVersion;
+    lastActivityAt = Date.now();
     busy = "refresh";
     showError("");
     loadingText.textContent = "Finding local devices…";
     draw();
     drawTabs();
     try {
-      listing = parse(await call("list_devices"));
+      const data = parse(await call("list_devices"));
+      if (version === listingVersion) applyListing(data, { shouldDraw: false });
     } catch (error) {
-      showError(error.message);
+      if (version === listingVersion) showError(error.message);
     } finally {
       busy = "";
       draw();
       drawTabs();
       if (restoreFocus) focusDevice(restoreFocus);
+      scheduleAutoRefresh();
     }
   }
 
   function showPicker(focusId) {
     activeDevice = "";
     picker.hidden = false;
+    lastActivityAt = Date.now();
     updateViewerVisibility();
-    void reload(focusId);
+    if (listing) {
+      draw();
+      drawTabs();
+      if (focusId) focusDevice(focusId);
+      void reload({ silent: true });
+    } else {
+      void reload({ restoreFocus: focusId });
+    }
   }
 
   function activateTab(device) {
@@ -1705,6 +1807,7 @@
       void select(device, true);
       return;
     }
+    stopAutoRefresh();
     showError("");
     activeDevice = device.id;
     picker.hidden = true;
@@ -1720,6 +1823,7 @@
       activateTab(device);
       return;
     }
+    stopAutoRefresh();
     const status = device.state === "stopped" ? "Starting " : "Opening ";
     loadingText.textContent = status + device.name + "…";
     busy = device.id;
@@ -1732,6 +1836,7 @@
       if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || url.pathname !== "/") {
         throw new Error("The preview didn’t return a local URL.");
       }
+      listingVersion++;
       const opened = { ...data.device, state: "running" };
       openDevices.set(opened.id, opened);
       ensureFrame(opened, url);
@@ -1751,11 +1856,13 @@
       draw();
       drawTabs(picker.hidden || fromTab ? device.id : "");
       if (!picker.hidden && !fromTab) focusDevice(device.id);
+      scheduleAutoRefresh();
     }
   }
 
   async function stopOne(device) {
     if (busy) return;
+    stopAutoRefresh();
     loadingText.textContent = "Stopping " + device.name + "…";
     busy = "stop:" + device.id;
     showError("");
@@ -1772,13 +1879,17 @@
           updateViewerVisibility();
         }
       }
-      if (Array.isArray(data?.devices)) listing = data;
+      if (Array.isArray(data?.devices)) {
+        listingVersion++;
+        applyListing(data);
+      }
     } catch (error) {
       showError(error.message);
     } finally {
       busy = "";
       draw();
       drawTabs();
+      scheduleAutoRefresh();
     }
   }
 
@@ -1786,6 +1897,7 @@
     if (busy) return;
     const running = (listing?.devices || []).filter((d) => d.state === "running");
     if (!running.length) return;
+    stopAutoRefresh();
     loadingText.textContent = "Stopping all devices…";
     busy = "stop-all";
     showError("");
@@ -1803,7 +1915,10 @@
             updateViewerVisibility();
           }
         }
-        if (Array.isArray(data?.devices)) listing = data;
+        if (Array.isArray(data?.devices)) {
+          listingVersion++;
+          applyListing(data);
+        }
       }
     } catch (error) {
       showError(error.message);
@@ -1811,6 +1926,7 @@
       busy = "";
       draw();
       drawTabs();
+      scheduleAutoRefresh();
     }
   }
 
@@ -1879,13 +1995,17 @@
       applyHostContext(data.params);
       return;
     }
-    if (data.method === "ui/notifications/tool-result" && !listing) {
+    if (data.method === "ui/notifications/tool-result") {
       try {
-        listing = parse(data.params);
+        const payload = parse(data.params);
+        if (Array.isArray(payload?.devices)) {
+          listingVersion++;
+          applyListing(payload);
+          scheduleAutoRefresh();
+        }
       } catch (error) {
-        showError(error.message);
+        if (!listing) showError(error.message);
       }
-      draw();
       return;
     }
     const pending = requests.get(data.id);
@@ -1898,7 +2018,14 @@
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !picker.hidden && connected && !busy) void reload();
+    if (document.hidden) stopAutoRefresh();
+    else wakeAndRefresh();
+  });
+  addEventListener("focus", () => wakeAndRefresh());
+  addEventListener("blur", () => scheduleAutoRefresh());
+  picker.addEventListener("pointerenter", () => {
+    if (!autoRefreshTimer && !backgroundRefreshing) wakeAndRefresh();
+    else lastActivityAt = Date.now();
   });
 
   broadcast({
