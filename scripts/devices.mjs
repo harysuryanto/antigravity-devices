@@ -22,6 +22,7 @@ const adbPath = sdk ? join(sdk, "platform-tools/adb") : "adb";
 const emulator = sdk ? join(sdk, "emulator/emulator") : "emulator";
 const adb = (args) => run(adbPath, args);
 let previews = Promise.resolve();
+let inFlightList = null;
 const children = new Map();
 
 async function listIOS() {
@@ -131,7 +132,7 @@ async function listAndroid() {
   return devices;
 }
 
-export async function listDevices() {
+async function queryDevices() {
   const [ios, android] = await Promise.allSettled([listIOS(), listAndroid()]);
   const platforms = [[ios, "ios"], [android, "android"]];
   const issues = {};
@@ -148,6 +149,15 @@ export async function listDevices() {
   devices.sort((a, b) => Number(b.state === "running") - Number(a.state === "running")
     || a.name.localeCompare(b.name) || a.detail.localeCompare(b.detail));
   return { devices, issues };
+}
+
+export function listDevices() {
+  if (!inFlightList) {
+    inFlightList = queryDevices().finally(() => {
+      inFlightList = null;
+    });
+  }
+  return inFlightList;
 }
 
 async function startAndroid(device) {
@@ -319,7 +329,7 @@ async function stop(id) {
     }
   }
 
-  return { stopped: device, ...(await listDevices()) };
+  return { stopped: device, ...(await queryDevices()) };
 }
 
 export function stopDevice(id) {
