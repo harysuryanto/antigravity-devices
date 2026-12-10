@@ -2,7 +2,7 @@
 
 ## Scope
 
-Devices (`antigravity-devices`) is a local MCP App for the standalone Antigravity desktop app on macOS. Open it from **+ → Plugins → Devices** in a conversation. The plugin ID is `antigravity-devices` and the primary entry point tool is `open_devices`.
+Devices (`antigravity-devices`) is a local MCP App for the standalone Antigravity desktop app on macOS. Open it from **+ → Plugins → Devices** in a conversation. The plugin ID is `antigravity-devices` and the primary entry point tool is `device_picker`.
 
 Make changes in this checkout. Treat `dist/plugin`, the installed copy at `~/.gemini/config/plugins/antigravity-devices`, and other apps' managed files as build outputs or reference material. Keep generated bundles, dependencies, and machine-specific configuration out of version control.
 
@@ -15,7 +15,7 @@ Name branches `<type>/<short-kebab-description>` using lowercase letters and hyp
 | `plugin.json`, `mcp_config.json` | Plugin manifest and portable MCP server configuration. |
 | `bin/launch-server.sh` | Portable Node.js 22+ launcher invoked by `mcp_config.json` across macOS GUI environments. |
 | `rules/AGENTS.md` | Bundled plugin rule packaged into `dist/plugin/rules/AGENTS.md` so agents automatically open the Devices panel during mobile testing. |
-| `scripts/server.mjs` | MCP over stdio, the Antigravity side-panel entry point, and the panel's resource and tool declarations. `open_devices` loads the picker. `list_devices` and `open_device` are panel-only tools. |
+| `scripts/server.mjs` | MCP over stdio, the Antigravity side-panel entry point, and the panel's resource and tool declarations. `device_picker` loads the picker. `list_devices` and `open_device` are panel-only tools. |
 | `scripts/preview.html` | Device picker, tabs, active preview iframe, and the MCP App messaging bridge. |
 | `scripts/devices.mjs` | Device discovery through Xcode and the Android SDK, booting when requested, preview port allocation, worker reuse, and cleanup. iOS previews use the bundled `serve-sim` package. |
 | `scripts/ios-preview.mjs` | Compact Antigravity chrome and live theme wrapper around the bundled `serve-sim` iOS preview. |

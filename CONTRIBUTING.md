@@ -41,7 +41,7 @@ After running `bun run install:local`:
 | `plugin.json`, `mcp_config.json` | Plugin manifest and portable MCP server configuration |
 | `bin/launch-server.sh` | Portable Node.js 22+ launcher for macOS GUI sessions |
 | `rules/AGENTS.md` | Bundled rule instructing agents to auto-open Devices during mobile tasks |
-| `scripts/server.mjs` | Stdio MCP App server (`open_devices`, `list_devices`, `open_device`) |
+| `scripts/server.mjs` | Stdio MCP App server (`device_picker`, `list_devices`, `open_device`) |
 | `scripts/preview.html` | Unified device picker, persistent tabs, and Antigravity theme bridge |
 | `scripts/devices.mjs` | Simulator/AVD discovery, booting, port allocation, and worker reuse |
 | `scripts/ios-preview.mjs` | Compact Antigravity chrome and theme wrapper around `serve-sim` |
