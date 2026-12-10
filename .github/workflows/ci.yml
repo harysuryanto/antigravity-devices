@@ -28,6 +28,8 @@ jobs:
           sh -n bin/launch-server.sh
           node --check scripts/server.mjs
           node --check scripts/devices.mjs
+          node --check scripts/settings.mjs
+          node --check scripts/agent-device.mjs
           node --check scripts/ios-preview.mjs
           node --check scripts/android-preview.mjs
           node --check build/package.mjs
@@ -47,9 +49,11 @@ jobs:
               "dist/plugin/LICENSE",
               "dist/plugin/bin/launch-server.sh",
               "dist/plugin/assets/logo.svg",
-              "dist/plugin/rules/AGENTS.md",
+              "dist/plugin/skills/devices/SKILL.md",
               "dist/plugin/scripts/server.mjs",
               "dist/plugin/scripts/devices.mjs",
+              "dist/plugin/scripts/settings.mjs",
+              "dist/plugin/scripts/agent-device.mjs",
               "dist/plugin/scripts/ios-preview.mjs",
               "dist/plugin/scripts/android-preview.mjs",
               "dist/plugin/scripts/preview.html",

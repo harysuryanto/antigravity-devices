@@ -32,6 +32,8 @@ jobs:
           sh -n bin/launch-server.sh
           node --check scripts/server.mjs
           node --check scripts/devices.mjs
+          node --check scripts/settings.mjs
+          node --check scripts/agent-device.mjs
           node --check scripts/ios-preview.mjs
           node --check scripts/android-preview.mjs
           node --check build/package.mjs

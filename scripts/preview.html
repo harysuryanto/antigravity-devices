@@ -898,6 +898,78 @@
   /* ------------------------------------------------------------------ */
   /* Active Device Stream Stage                                         */
   /* ------------------------------------------------------------------ */
+  /* Agent Control Strip                                                */
+  /* ------------------------------------------------------------------ */
+  .agent-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.6875rem;
+    margin-bottom: 0.625rem;
+    border-radius: var(--r-lg);
+    background: var(--ag-card);
+    border: 1px solid var(--ag-card-border);
+  }
+  .agent-control-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+  }
+  .agent-control-title {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    color: var(--ag-fg);
+    line-height: 1.3;
+  }
+  .agent-control-subtitle {
+    margin: 0;
+    font-size: var(--text-2xs);
+    color: var(--ag-fg-muted);
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .switch {
+    position: relative;
+    flex: none;
+    width: 2rem;
+    height: 1.125rem;
+    min-height: 1.125rem;
+    padding: 0;
+    border: 1px solid var(--ag-card-border);
+    border-radius: 999px;
+    background: var(--ag-muted);
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: var(--ag-fg-muted);
+    transition: transform 150ms var(--ease), background-color 150ms var(--ease);
+  }
+  .switch[aria-checked="true"] {
+    background: var(--ag-primary);
+    border-color: transparent;
+  }
+  .switch[aria-checked="true"]::after {
+    transform: translateX(0.875rem);
+    background: #ffffff;
+  }
+  .switch:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  /* ------------------------------------------------------------------ */
   .viewer {
     position: absolute;
     inset: 0;
@@ -999,6 +1071,13 @@
           </button>
         </div>
       </header>
+      <div id="agent-control-wrap" class="agent-control" hidden>
+        <div class="agent-control-copy">
+          <span class="agent-control-title">Agent control</span>
+          <p id="agent-control-subtitle" class="agent-control-subtitle">Agents can boot, inspect, and interact with devices</p>
+        </div>
+        <button id="agent-control-toggle" class="switch" type="button" role="switch" aria-checked="true" aria-label="Agent control"></button>
+      </div>
       <div id="update-wrap" class="update-wrap" hidden>
         <div id="update-banner" class="update-banner" role="status" aria-live="polite" data-state="available">
           <div id="update-icon" class="update-icon" aria-hidden="true"></div>
@@ -1048,6 +1127,57 @@
   const back = document.querySelector("#back");
   const openCount = document.querySelector("#open-count");
   const views = document.querySelector("#views");
+  const agentControlWrap = document.querySelector("#agent-control-wrap");
+  const agentControlToggle = document.querySelector("#agent-control-toggle");
+  const agentControlSubtitle = document.querySelector("#agent-control-subtitle");
+  let settingsState = { agentControl: true, agentDeviceAvailable: false };
+  let savingSettings = false;
+
+  function drawSettings() {
+    agentControlWrap.hidden = false;
+    agentControlToggle.setAttribute("aria-checked", String(Boolean(settingsState.agentControl)));
+    agentControlToggle.disabled = savingSettings;
+    if (!settingsState.agentControl) {
+      agentControlSubtitle.textContent = "Disabled · Only manual preview is active";
+    } else if (settingsState.agentDeviceAvailable) {
+      agentControlSubtitle.textContent = "Agents can boot, inspect, and interact with devices";
+    } else {
+      agentControlSubtitle.textContent = "Tier 1 active · Install agent-device for tap/snapshot tools";
+    }
+  }
+
+  async function loadSettings() {
+    try {
+      const next = parse(await call("get_settings", {}, 8_000));
+      if (next && typeof next.agentControl === "boolean") {
+        settingsState = next;
+        drawSettings();
+      }
+    } catch {
+      // Non-fatal: keep default UI state if settings read fails.
+    }
+  }
+
+  async function toggleAgentControl() {
+    if (savingSettings) return;
+    const previous = { ...settingsState };
+    const nextValue = !settingsState.agentControl;
+    savingSettings = true;
+    settingsState = { ...settingsState, agentControl: nextValue };
+    drawSettings();
+    try {
+      const updated = parse(await call("update_settings", { agentControl: nextValue }, 8_000));
+      if (updated && typeof updated.agentControl === "boolean") {
+        settingsState = updated;
+      }
+    } catch (error) {
+      settingsState = previous;
+      showError(error.message || "Couldn’t save Agent control setting.");
+    } finally {
+      savingSettings = false;
+      drawSettings();
+    }
+  }
   const tabs = document.querySelector("#tabs");
   const openDevices = new Map();
   const frames = new Map();
@@ -1931,6 +2061,9 @@
   }
 
   stopAll.addEventListener("click", () => stopAllRunning());
+  agentControlToggle.addEventListener("click", () => {
+    void toggleAgentControl();
+  });
   refresh.addEventListener("click", async () => {
     await reload();
     refresh.focus();
@@ -1988,6 +2121,7 @@
       broadcast({ method: "ui/notifications/initialized" });
       draw();
       void reload();
+      void loadSettings();
       void checkUpdate();
       return;
     }
