@@ -1,8 +1,9 @@
 import { execFile, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, unlink } from "node:fs/promises";
 import { createServer } from "node:net";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -336,6 +337,45 @@ export function stopDevice(id) {
   const result = previews.then(() => stop(id));
   previews = result.catch(() => {});
   return result;
+}
+
+export async function resolveDevice(id) {
+  if (typeof id !== "string" || !id || id.length > 200) {
+    throw new Error("Select a valid device ID from device_list.");
+  }
+  const { devices } = await listDevices();
+  const device = devices.find((entry) => entry.id === id);
+  if (!device) throw new Error("This device is no longer available. Refresh the device list.");
+  return device;
+}
+
+export async function screenshotDevice(id) {
+  const device = await resolveDevice(id);
+  if (device.state !== "running") {
+    throw new Error(`${device.name} is not running. Call device_open first.`);
+  }
+  if (device.platform === "ios") {
+    const outPath = join(tmpdir(), `ag-device-shot-${process.pid}-${randomBytes(6).toString("hex")}.png`);
+    try {
+      await run("/usr/bin/xcrun", ["simctl", "io", device.target, "screenshot", "--type=png", outPath], 15_000);
+      const buffer = await readFile(outPath);
+      return { device, mimeType: "image/png", data: buffer.toString("base64") };
+    } finally {
+      await unlink(outPath).catch(() => {});
+    }
+  }
+  if (device.platform === "android") {
+    const { stdout } = await exec(adbPath, ["-s", device.target, "exec-out", "screencap", "-p"], {
+      encoding: "buffer",
+      timeout: 15_000,
+      maxBuffer: 25 * 1024 * 1024
+    });
+    if (!stdout || stdout.length === 0) {
+      throw new Error(`Couldn’t capture a screenshot from ${device.name}.`);
+    }
+    return { device, mimeType: "image/png", data: stdout.toString("base64") };
+  }
+  throw new Error(`Unsupported platform: ${device.platform}`);
 }
 
 export function stopPreviews() {
