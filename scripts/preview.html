@@ -1227,6 +1227,7 @@
   let autoRefreshTimer = 0;
   let busy = "";
   let activeDevice = "";
+  let lastSeenOpenSeq = 0;
   let filterQuery = "";
   let hostPinnedTheme = "";
   let currentTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -1824,6 +1825,61 @@
     });
   }
 
+  function pruneStoppedTabs(devices) {
+    if (!openDevices.size || !Array.isArray(devices)) return false;
+    const byId = new Map(devices.map((d) => [d.id, d]));
+    let closed = false;
+    let closedActive = false;
+    for (const id of [...openDevices.keys()]) {
+      const current = byId.get(id);
+      if (!current || current.state === "stopped") {
+        openDevices.delete(id);
+        destroyFrame(id);
+        closed = true;
+        if (activeDevice === id) closedActive = true;
+      }
+    }
+    if (closedActive) {
+      const next = openDevices.values().next().value;
+      if (next && frames.has(next.id)) {
+        activeDevice = next.id;
+        picker.hidden = true;
+      } else {
+        activeDevice = "";
+        picker.hidden = false;
+      }
+      updateViewerVisibility();
+    }
+    if (closed) {
+      draw();
+      drawTabs(activeDevice || "");
+    }
+    return closed;
+  }
+
+  function openFromAgent(event) {
+    if (!event || typeof event.seq !== "number" || event.seq <= lastSeenOpenSeq) return false;
+    lastSeenOpenSeq = event.seq;
+    if (!event.device?.id || !event.url) return false;
+    try {
+      const url = new URL(event.url);
+      if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || url.pathname !== "/") return false;
+      const opened = { ...event.device, state: "running" };
+      openDevices.set(opened.id, opened);
+      ensureFrame(opened, url);
+      activeDevice = opened.id;
+      picker.hidden = true;
+      updateViewerVisibility();
+      syncStreamTheme();
+      draw();
+      drawTabs(opened.id);
+      scheduleAutoRefresh();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function applyListing(data, { shouldDraw = true } = {}) {
     if (!data || !Array.isArray(data.devices)) return false;
     const nextSignature = computeListingSignature(data);
@@ -1832,7 +1888,9 @@
     listingSignature = nextSignature;
     lastRefreshedAt = Date.now();
     if (changed) lastActivityAt = lastRefreshedAt;
-    if (shouldDraw && changed) draw();
+    const pruned = pruneStoppedTabs(data.devices);
+    const opened = openFromAgent(data.lastAgentOpened);
+    if (shouldDraw && changed && !pruned && !opened) draw();
     return changed;
   }
 
@@ -1844,7 +1902,7 @@
   }
 
   function getAutoRefreshDelay() {
-    if (!connected || document.hidden || picker.hidden || busy || backgroundRefreshing) return 0;
+    if (!connected || document.hidden || (picker.hidden && openDevices.size === 0) || busy || backgroundRefreshing) return 0;
     if (listing?.devices?.some((device) => device.state === "starting")) return POLL_STARTING_MS;
     if (document.hasFocus()) return POLL_FOCUSED_MS;
     if (Date.now() - lastActivityAt >= UNFOCUSED_IDLE_MS) return 0;
@@ -1863,7 +1921,7 @@
 
   function wakeAndRefresh() {
     lastActivityAt = Date.now();
-    if (!connected || document.hidden || picker.hidden || busy) {
+    if (!connected || document.hidden || (picker.hidden && openDevices.size === 0) || busy) {
       scheduleAutoRefresh();
       return;
     }
@@ -1876,7 +1934,7 @@
 
   async function reload({ silent = false, restoreFocus = "" } = {}) {
     if (silent) {
-      if (!connected || document.hidden || picker.hidden || busy || backgroundRefreshing) return;
+      if (!connected || document.hidden || (picker.hidden && openDevices.size === 0) || busy || backgroundRefreshing) return;
       stopAutoRefresh();
       backgroundRefreshing = true;
       const version = ++listingVersion;
@@ -1945,6 +2003,7 @@
     syncStreamTheme();
     draw();
     drawTabs(device.id);
+    scheduleAutoRefresh();
   }
 
   async function select(device, fromTab = false) {

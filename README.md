@@ -182,7 +182,7 @@ bun run package:release
 | `plugin.json`, `mcp_config.json` | Plugin manifest and portable MCP server configuration |
 | `bin/launch-server.sh` | Portable Node.js 22+ resolver for macOS GUI-launched MCP sessions |
 | `rules/AGENTS.md` | Bundled rule instructing agents to auto-open Devices during mobile tasks |
-| `scripts/server.mjs` | Stdio MCP App server (`open_devices`, plus panel-only `list_devices` & `open_device`) |
+| `scripts/server.mjs` | Stdio MCP App server (`device_picker`, plus panel-only `list_devices` & `open_device`) |
 | `scripts/preview.html` | Unified picker, persistent per-tab iframes, and live Appearance bridge |
 | `scripts/devices.mjs` | Simulator/AVD discovery, Metal `-gpu host` booting, port allocation, and worker reuse |
 | `scripts/ios-preview.mjs` | Compact Antigravity chrome, full-stage `contain` fit, and theme wrapper around `serve-sim` |

@@ -11,8 +11,7 @@ Use the `antigravity-devices` MCP tools to inspect and verify mobile apps on loc
 
 1. **Discover & boot a device:**
    - Call `device_list` to find available iOS simulators and Android emulators and their IDs (`ios:<udid>`, `avd:<name>`, `android:<serial>`).
-   - If the target device is `stopped`, call `device_open` with its `id` to boot it and start the live preview stream.
-   - Optionally call `open_devices` if the user wants to watch the live preview panel beside the conversation.
+   - Call `device_picker` so the live Devices side panel opens beside the conversation, and call `device_open` with the target `id` to boot it (if stopped) and open its tab.
 
 2. **Launch & inspect:**
    - Call `device_open_app` with `id` and the app bundle ID, package name, or deep-link URL to bring the app to the foreground and capture the initial UI snapshot.

@@ -24,6 +24,8 @@ const emulator = sdk ? join(sdk, "emulator/emulator") : "emulator";
 const adb = (args) => run(adbPath, args);
 let previews = Promise.resolve();
 let inFlightList = null;
+let agentOpenSeq = 0;
+let lastAgentOpened = null;
 const children = new Map();
 
 async function listIOS() {
@@ -149,7 +151,7 @@ async function queryDevices() {
   }
   devices.sort((a, b) => Number(b.state === "running") - Number(a.state === "running")
     || a.name.localeCompare(b.name) || a.detail.localeCompare(b.detail));
-  return { devices, issues };
+  return { devices, issues, ...(lastAgentOpened ? { lastAgentOpened } : {}) };
 }
 
 export function listDevices() {
@@ -281,8 +283,14 @@ async function start(id) {
   return { device, url: await stream(device.platform, target) };
 }
 
-export function openDevice(id) {
-  const result = previews.then(() => start(id));
+export function openDevice(id, { source = "ui" } = {}) {
+  const result = previews.then(async () => {
+    const opened = await start(id);
+    if (source === "agent") {
+      lastAgentOpened = { seq: ++agentOpenSeq, device: { ...opened.device, state: "running" }, url: opened.url };
+    }
+    return opened;
+  });
   previews = result.catch(() => {});
   return result;
 }
@@ -328,6 +336,10 @@ async function stop(id) {
         await delay(500);
       }
     }
+  }
+
+  if (lastAgentOpened?.device?.id === id) {
+    lastAgentOpened = null;
   }
 
   return { stopped: device, ...(await queryDevices()) };

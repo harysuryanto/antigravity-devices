@@ -21,7 +21,7 @@ const modelOnly = { ui: { visibility: ["model"] } };
 
 const baseTools = [
   {
-    name: "open_devices",
+    name: "device_picker",
     description: "Show the local iOS simulators and Android emulators in the Devices side panel.",
     inputSchema: noArgs,
     _meta: {
@@ -72,7 +72,7 @@ const agentTools = [
   },
   {
     name: "device_open",
-    description: "Boot (if stopped) and attach a preview stream for a simulator or emulator by ID from device_list.",
+    description: "Boot (if stopped) and attach a preview stream for a simulator or emulator by ID from device_list. Also call device_picker so the Devices side panel opens beside the conversation.",
     inputSchema: deviceIdSchema,
     _meta: modelOnly
   },
@@ -183,7 +183,7 @@ async function callTool(name, args) {
   try {
     if (process.platform !== "darwin") throw new Error(unsupportedPlatformMessage);
     switch (name) {
-      case "open_devices":
+      case "device_picker":
       case "list_devices":
         return result(await listDevices());
       case "open_device":
@@ -212,7 +212,7 @@ async function callTool(name, args) {
       case "device_open":
         requireAgentControl();
         if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device ID from device_list.");
-        return result(await openDevice(args.id));
+        return result(await openDevice(args.id, { source: "agent" }));
       case "device_stop":
         requireAgentControl();
         if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device ID from device_list.");
