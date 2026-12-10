@@ -8,11 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Agent control** switch in the picker (on by default) plus model-only `device_list`, `device_open`, `device_stop`, and `device_screenshot` MCP tools, with `device_open_app`, `device_snapshot`, `device_act`, and `device_wait` when the `agent-device` CLI is installed.
 - Middle-click a device tab to close it, like browser tabs.
 - Drag device tabs left or right to reorder them, like tabs in Chrome or VS Code.
 
 ### Changed
 - Closing the active device tab (via `×` or middle-click) now activates the neighboring tab — right first, then left — instead of returning to the picker, matching Chrome. Closing the last tab still returns to the picker.
+- Renamed the entry point tool from `open_devices` to `device_picker`, and replaced the bundled `rules/AGENTS.md` with the `skills/devices/SKILL.md` skill.
+- Opening or stopping a device from an agent now syncs its tab in the panel.
+- The picker refreshes while visible and coalesces concurrent device queries.
 
 ## [0.6.0] - 2026-12-02
 

@@ -14,9 +14,9 @@ Name branches `<type>/<short-kebab-description>` using lowercase letters and hyp
 | --- | --- |
 | `plugin.json`, `mcp_config.json` | Plugin manifest and portable MCP server configuration. |
 | `bin/launch-server.sh` | Portable Node.js 22+ launcher invoked by `mcp_config.json` across macOS GUI environments. |
-| `rules/AGENTS.md` | Bundled plugin rule packaged into `dist/plugin/rules/AGENTS.md` so agents automatically open the Devices panel during mobile testing. |
-| `scripts/server.mjs` | MCP over stdio, the Antigravity side-panel entry point, and the panel's resource and tool declarations. `device_picker` loads the picker. `list_devices` and `open_device` are panel-only tools. |
-| `scripts/preview.html` | Device picker, tabs, active preview iframe, and the MCP App messaging bridge. |
+| `skills/devices/SKILL.md` | Bundled plugin skill packaged into `dist/plugin/skills/devices/SKILL.md` so agents open the Devices panel and drive devices during mobile testing. |
+| `scripts/server.mjs` | MCP over stdio, the Antigravity side-panel entry point, and the panel's resource and tool declarations. `device_picker` loads the picker. `list_devices` and `open_device` are panel-only tools. `device_*` tools are model-only and gated by the **Agent control** setting. |
+| `scripts/preview.html` | Device picker, tabs, active preview iframe, Agent control setting, and the MCP App messaging bridge. |
 | `scripts/devices.mjs` | Device discovery through Xcode and the Android SDK, booting when requested, preview port allocation, worker reuse, and cleanup. iOS previews use the bundled `serve-sim` package. |
 | `scripts/ios-preview.mjs` | Compact Antigravity chrome and live theme wrapper around the bundled `serve-sim` iOS preview. |
 | `scripts/android-preview.mjs` | Low-latency Android streaming and input via bundled `expo-device-hub` gRPC `mmap` capture + zero-latency `libx264` when `ffmpeg` is available, with 60 fps `serve-emu` (`scrcpy`) as a fallback. |
