@@ -40,10 +40,12 @@ After running `bun run install:local`:
 | --- | --- |
 | `plugin.json`, `mcp_config.json` | Plugin manifest and portable MCP server configuration |
 | `bin/launch-server.sh` | Portable Node.js 22+ launcher for macOS GUI sessions |
-| `rules/AGENTS.md` | Bundled rule instructing agents to auto-open Devices during mobile tasks |
-| `scripts/server.mjs` | Stdio MCP App server (`device_picker`, `list_devices`, `open_device`) |
-| `scripts/preview.html` | Unified device picker, persistent tabs, and Antigravity theme bridge |
+| `skills/devices/SKILL.md` | Bundled skill teaching agents the device verification loop |
+| `scripts/server.mjs` | Stdio MCP App server (`device_picker`, panel tools, and `device_*` agent tools) |
+| `scripts/preview.html` | Unified device picker, persistent tabs, Agent control setting, and Antigravity theme bridge |
 | `scripts/devices.mjs` | Simulator/AVD discovery, booting, port allocation, and worker reuse |
+| `scripts/settings.mjs` | Agent control settings persistence and `agent-device` discovery |
+| `scripts/agent-device.mjs` | Tier 2 `device_*` tools bridged to the `agent-device` CLI |
 | `scripts/ios-preview.mjs` | Compact Antigravity chrome and theme wrapper around `serve-sim` |
 | `scripts/android-preview.mjs` | Dual-engine Android streaming (`mmap` + `libx264` or `serve-emu` fallback) |
 | `patches/serve-emu-compact.patch` | Compact Android UI patch applied to pinned `serve-emu@0.1.0` |

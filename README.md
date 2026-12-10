@@ -76,9 +76,10 @@ flowchart LR
 
 ## Features
 
-- **iOS + Android in One Panel** — Discover all local Xcode iOS simulators and Android SDK AVDs in a single searchable picker. Boot stopped devices (`Start`), attach to running ones (`Open`), or shut them down (`Stop` / `Stop all`) in one click—with live auto-refresh on panel open.
-- **Auto-Opens During Mobile Tasks** — Ships with a bundled agent rule (`rules/AGENTS.md`) so Antigravity automatically opens the Devices panel whenever you ask it to run, test, debug, or inspect a mobile app (pairs seamlessly with `agent-device`, `xcrun simctl`, and `adb`).
-- **Instant Multi-Device Tabs** — Keep an iPhone and a Pixel live side-by-side in persistent tabs and switch with zero reconnect flicker. Returning to **All devices** or closing a tab never kills your underlying simulator or emulator.
+- **iOS + Android in One Panel** — Discover all local Xcode iOS simulators and Android SDK AVDs in a single searchable picker. Boot stopped devices (`Start`), attach to running ones (`Open`), or shut them down (`Stop` / `Stop all`) in one click—with live auto-refresh on panel open, on focus, and while the picker is visible.
+- **Auto-Opens During Mobile Tasks** — Ships with a bundled `devices` skill (`skills/devices/SKILL.md`) and a `device_picker` tool, so Antigravity opens the Devices panel and reaches for your simulators and emulators whenever you ask it to run, test, debug, or inspect a mobile app (pairs seamlessly with `agent-device`, `xcrun simctl`, and `adb`).
+- **Agent Control for Automation** — An **Agent control** switch in the picker lets agents call `device_list`, `device_open`, `device_stop`, and `device_screenshot` to boot devices and inspect them visually. Install `agent-device` to unlock launching apps, UI snapshots, taps, typing, scrolling, and waits (`device_open_app`, `device_snapshot`, `device_act`, `device_wait`). Switch it off to keep previews manual-only.
+- **Instant Multi-Device Tabs** — Keep an iPhone and a Pixel live side-by-side in persistent tabs and switch with zero reconnect flicker. Drag tabs to reorder them or middle-click to close one, Chrome-style. Returning to **All devices** or closing a tab never kills your underlying simulator or emulator.
 - **Compact Hardware & Dev Controls**
   - **iOS:** Icon-only bottom dock with delayed hover hints (`Home`, `Rotate`, `Screenshot`, `Bezel`, `Inspect`, plus `Reload React Native` and single-instance `Hot reload Flutter`) + top-bar **WebKit Inspector** and **iOS tools** drawer, powered by universal `serve-sim`.
   - **Android:** Icon-only bottom dock with delayed hover hints (`Back`, `Home`, `Recents`, `Virtual Keyboard`, `Rotate`, `Screenshot` with Desktop save & Finder reveal toast, `Power`, plus single-instance `Hot reload Flutter`) + **Android tools** drawer, powered by a dual-engine 60 fps streamer.
@@ -150,6 +151,8 @@ curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/d
   macOS GUI apps launch with a minimal `PATH`. The launcher checks Homebrew, `nvm`, `fnm`, `volta`, `asdf`, and `mise` automatically, or you can point to a custom binary via `ANTIGRAVITY_DEVICES_NODE=/path/to/node`.
 - **Android emulators don’t appear in the list**
   Ensure the Android SDK is installed (`~/Library/Android/sdk` or `ANDROID_HOME` / `ANDROID_SDK_ROOT`) and at least one AVD has been created in Android Studio’s Device Manager (`emulator -list-avds`).
+- **Agents can’t tap, type, or read the UI**
+  Enable **Agent control** in the Devices picker. The `device_open_app`, `device_snapshot`, `device_act`, and `device_wait` tools also require the `agent-device` CLI on `PATH`; `device_list`, `device_open`, `device_stop`, and `device_screenshot` work without it.
 - **Updated the plugin, but old UI or server behavior still shows**
   Close and reopen the **Devices** side panel, then restart **preview** under **Customizations → Installed → Devices → MCP**.
 
@@ -181,10 +184,12 @@ bun run package:release
 | --- | --- |
 | `plugin.json`, `mcp_config.json` | Plugin manifest and portable MCP server configuration |
 | `bin/launch-server.sh` | Portable Node.js 22+ resolver for macOS GUI-launched MCP sessions |
-| `rules/AGENTS.md` | Bundled rule instructing agents to auto-open Devices during mobile tasks |
-| `scripts/server.mjs` | Stdio MCP App server (`device_picker`, plus panel-only `list_devices` & `open_device`) |
-| `scripts/preview.html` | Unified picker, persistent per-tab iframes, and live Appearance bridge |
+| `skills/devices/SKILL.md` | Bundled skill teaching agents the discover → open → snapshot → act → wait verification loop |
+| `scripts/server.mjs` | Stdio MCP App server (`device_picker`, panel tools, and `device_*` agent tools gated by **Agent control**) |
+| `scripts/preview.html` | Unified picker, persistent per-tab iframes, Agent control setting, and live Appearance bridge |
 | `scripts/devices.mjs` | Simulator/AVD discovery, Metal `-gpu host` booting, port allocation, and worker reuse |
+| `scripts/settings.mjs` | Agent control persistence in `~/.gemini/antigravity-devices/settings.json` and `agent-device` discovery |
+| `scripts/agent-device.mjs` | Tier 2 `device_*` tools (open app, snapshot, act, wait) bridged to the `agent-device` CLI |
 | `scripts/ios-preview.mjs` | Compact Antigravity chrome, full-stage `contain` fit, and theme wrapper around `serve-sim` |
 | `scripts/android-preview.mjs` | Selects bundled gRPC `mmap` + zero-latency `libx264` encoding or 60 fps `serve-emu` fallback |
 | `patches/serve-emu-compact.patch` | Compact layout & theme patch applied to `serve-emu@0.1.0` during build |
