@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { getAndroidSkinResponse, resolveAndroidSkinImage } from "./android-skin.mjs";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "./flutter.mjs";
 
 const [portText, serial] = process.argv.slice(2);
@@ -118,6 +119,23 @@ function serveWithPluginUI(options) {
           }
           return response;
         }
+      }
+      if (request.method === "GET" && url.pathname === "/api/device-skin") {
+        return Response.json(getAndroidSkinResponse(serial), {
+          headers: { "Cache-Control": "no-store" }
+        });
+      }
+      if (request.method === "GET" && url.pathname.startsWith("/api/device-skin/image/")) {
+        const fileName = decodeURIComponent(url.pathname.slice("/api/device-skin/image/".length));
+        const imagePath = resolveAndroidSkinImage(serial, fileName);
+        if (!imagePath) return new Response("not found", { status: 404 });
+        const file = Bun.file(imagePath);
+        return new Response(file, {
+          headers: {
+            "Content-Type": file.type || "application/octet-stream",
+            "Cache-Control": "private, max-age=3600"
+          }
+        });
       }
       if (url.pathname === "/api/flutter-reload") {
         if (request.method === "GET") {

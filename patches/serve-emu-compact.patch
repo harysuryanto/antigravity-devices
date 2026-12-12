@@ -1,7 +1,210 @@
---- a/src/ui/app.tsx
-+++ b/src/ui/app.tsx
-@@ -61,6 +61,15 @@
+diff -ruN serve-emu-orig/src/scrcpy.ts serve-emu-work/src/scrcpy.ts
+--- a/src/scrcpy.ts	2026-12-12 21:23:15
++++ b/src/scrcpy.ts	2026-12-12 21:23:15
+@@ -772,6 +772,7 @@
+ ): Promise<Socket> {
+   return new Promise<Socket>((resolve, reject) => {
+     const s = createConnection({ host: "127.0.0.1", port });
++    s.setNoDelay(true);
+     let settled = false;
+     const finish = (callback: () => void) => {
+       if (settled) return;
+diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
+--- a/src/server.ts	2026-12-12 21:23:15
++++ b/src/server.ts	2026-12-12 21:23:53
+@@ -1456,6 +1456,165 @@
+         }
+       }
  
++      if (url.pathname === "/api/device-skin" || url.pathname.startsWith("/api/device-skin/image/")) {
++        if (req.method !== "GET") return new Response("method not allowed", { status: 405 });
++        const serial = requestContext.serial;
++        if (!serial) {
++          return Response.json({ available: false }, { headers: { "Cache-Control": "no-store" } });
++        }
++        try {
++          const skinMod = await import("../../../../scripts/android-skin.mjs");
++          if (url.pathname === "/api/device-skin") {
++            return Response.json(skinMod.getAndroidSkinResponse(serial), {
++              headers: { "Cache-Control": "no-store" },
++            });
++          }
++          const fileName = decodeURIComponent(url.pathname.slice("/api/device-skin/image/".length));
++          const imagePath = skinMod.resolveAndroidSkinImage(serial, fileName);
++          if (!imagePath) return new Response("not found", { status: 404 });
++          const file = Bun.file(imagePath);
++          return new Response(file, {
++            headers: {
++              "Content-Type": file.type || "application/octet-stream",
++              "Cache-Control": "private, max-age=3600",
++            },
++          });
++        } catch {
++          return url.pathname === "/api/device-skin"
++            ? Response.json({ available: false }, { headers: { "Cache-Control": "no-store" } })
++            : new Response("not found", { status: 404 });
++        }
++      }
++
++      if (url.pathname === "/api/software-keyboard") {
++        const serial = requestContext.serial;
++        if (!serial) {
++          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
++        }
++        const readSetting = async () => {
++          const proc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "secure", "show_ime_with_hard_keyboard"], {
++            stdout: "pipe",
++            stderr: "pipe",
++          });
++          const raw = (await new Response(proc.stdout).text()).trim();
++          const code = await proc.exited;
++          if (code !== 0) throw new Error("failed to read show_ime_with_hard_keyboard");
++          return { enabled: raw === "1", raw, hardwareKeyboard: true };
++        };
++        try {
++          if (req.method === "GET") {
++            return Response.json({ ok: true, softwareKeyboard: await readSetting() });
++          }
++          if (req.method === "POST") {
++            const body = await req.json().catch(() => null);
++            if (!body || typeof body !== "object" || typeof body.enabled !== "boolean") {
++              return Response.json({ ok: false, error: "enabled boolean required" }, { status: 400 });
++            }
++            const proc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", body.enabled ? "1" : "0"], {
++              stdout: "pipe",
++              stderr: "pipe",
++            });
++            const code = await proc.exited;
++            if (code !== 0) throw new Error("failed to update show_ime_with_hard_keyboard");
++            return Response.json({ ok: true, softwareKeyboard: await readSetting() });
++          }
++          return new Response("method not allowed", { status: 405 });
++        } catch (err) {
++          return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
++        }
++      }
++
++      if (url.pathname === "/api/flutter-reload") {
++        // Caveat: only target a single active `flutter run` process; with multiple
++        // instances we cannot reliably map which process owns this emulator.
++        const findSingleFlutterPid = async () => {
++          const proc = Bun.spawn(["/bin/ps", "-axo", "pid=,command="], { stdout: "pipe", stderr: "pipe" });
++          const out = await new Response(proc.stdout).text();
++          await proc.exited;
++          const pids: number[] = [];
++          for (const line of out.split("\n")) {
++            const match = line.trim().match(/^(\d+)\s+(.+)$/);
++            if (match && /flutter_tools\.snapshot\b.*\brun\b/.test(match[2])) {
++              pids.push(Number(match[1]));
++            }
++          }
++          return pids.length === 1 ? pids[0] : null;
++        };
++        if (req.method === "GET") {
++          const pid = await findSingleFlutterPid();
++          return Response.json({ ok: true, available: pid !== null }, { headers: { "Cache-Control": "no-store" } });
++        }
++        if (req.method === "POST") {
++          const pid = await findSingleFlutterPid();
++          if (!pid) return Response.json({ ok: false, available: false }, { status: 404, headers: { "Cache-Control": "no-store" } });
++          try {
++            process.kill(pid, "SIGUSR1");
++            return Response.json({ ok: true, available: true }, { headers: { "Cache-Control": "no-store" } });
++          } catch {
++            return Response.json({ ok: false, available: false }, { status: 404, headers: { "Cache-Control": "no-store" } });
++          }
++        }
++        return new Response("method not allowed", { status: 405 });
++      }
++
++      if (url.pathname === "/api/rotate") {
++        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
++        const serial = requestContext.serial;
++        if (!serial) {
++          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
++        }
++        const enableAuto = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"], {
++          stdout: "pipe",
++          stderr: "pipe",
++        });
++        await enableAuto.exited;
++        let code = 0;
++        for (let i = 0; i < 3; i++) {
++          const rot = Bun.spawn(["adb", "-s", serial, "emu", "rotate"], {
++            stdout: "pipe",
++            stderr: "pipe",
++          });
++          code = await rot.exited;
++          if (code !== 0) break;
++        }
++        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
++      }
++
++      if (url.pathname === "/api/screenshot-save") {
++        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
++        const serial = requestContext.serial;
++        if (!serial) {
++          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
++        }
++        const cap = Bun.spawn(["adb", "-s", serial, "exec-out", "screencap", "-p"], {
++          stdout: "pipe",
++          stderr: "pipe",
++        });
++        const bytes = new Uint8Array(await new Response(cap.stdout).arrayBuffer());
++        const code = await cap.exited;
++        if (code !== 0 || bytes.byteLength === 0) {
++          return Response.json({ ok: false }, { status: 500 });
++        }
++        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
++        const dest = join(process.env.HOME || "", "Desktop", `android-screenshot-${stamp}.png`);
++        await Bun.write(dest, bytes);
++        const preview = "data:image/png;base64," + Buffer.from(bytes).toString("base64");
++        return Response.json({ ok: true, path: dest, preview });
++      }
++
++      if (url.pathname === "/api/reveal-file") {
++        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
++        const body = await req.json().catch(() => null);
++        const target = typeof body?.path === "string" ? body.path : "";
++        const desktop = join(process.env.HOME || "", "Desktop") + "/";
++        if (!target.startsWith(desktop) || !target.endsWith(".png") || target.includes("..")) {
++          return Response.json({ ok: false }, { status: 400 });
++        }
++        const proc = Bun.spawn(["/usr/bin/open", "-R", target], { stdout: "pipe", stderr: "pipe" });
++        const code = await proc.exited;
++        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
++      }
++
+       if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+         const apiResponse = await apiRouter.handle(req, {
+           ...apiServices,
+diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
+--- a/src/ui/app.tsx	2026-12-12 21:23:15
++++ b/src/ui/app.tsx	2026-12-12 21:23:29
+@@ -59,8 +59,37 @@
+ 
+ const StreamControlsContext = createContext<StreamControls | null>(null);
+ 
++type DeviceSkin = {
++  available: boolean;
++  name?: string;
++  frameWidth?: number;
++  frameHeight?: number;
++  display?: { x: number; y: number; width: number; height: number };
++  backgroundUrl?: string;
++  maskUrl?: string | null;
++};
++
++const BEZEL_STORAGE_KEY = "ag-android-bezel";
++function readSavedBezel(): boolean {
++  try {
++    const val = window.localStorage.getItem(BEZEL_STORAGE_KEY);
++    return val === null ? true : val === "true";
++  } catch {
++    return true;
++  }
++}
++
  const StableDevicePanel = memo(DevicePanel);
  const StableControlBar = memo(ControlBar);
 +const urlSearchParams = new URLSearchParams(window.location.search);
@@ -16,7 +219,7 @@
  
  function useStreamControls(): StreamControls {
    const controls = useContext(StreamControlsContext);
-@@ -73,6 +82,29 @@
+@@ -73,6 +102,29 @@
    const { state, send, clearControlError } = useStream(canvasRef);
    const deviceWidth = state.deviceSize?.width;
    const deviceHeight = state.deviceSize?.height;
@@ -46,12 +249,44 @@
    const controls = useMemo<StreamControls>(
      () => ({
        canvasRef,
-@@ -189,7 +221,104 @@
+@@ -189,7 +241,197 @@
      (key: HardwareKey) => send({ type: key }),
      [send],
    );
 +  const toolsRef = useRef<HTMLDetailsElement>(null);
++  const [deviceSkin, setDeviceSkin] = useState<DeviceSkin | null>(null);
++  const [showBezel, setShowBezel] = useState<boolean>(readSavedBezel);
  
++  const toggleBezel = useCallback(() => {
++    setShowBezel((prev) => {
++      const next = !prev;
++      try {
++        window.localStorage.setItem(BEZEL_STORAGE_KEY, String(next));
++      } catch {
++        // Ignore storage errors in restricted webviews.
++      }
++      return next;
++    });
++  }, []);
++
++  useEffect(() => {
++    if (!compactLayout) return;
++    let cancelled = false;
++    fetch("/api/device-skin", { cache: "no-store" })
++      .then((res) => (res.ok ? res.json() : null))
++      .then((data) => {
++        if (!cancelled && data && typeof data.available === "boolean") {
++          setDeviceSkin(data);
++        }
++      })
++      .catch(() => {
++        if (!cancelled) setDeviceSkin({ available: false });
++      });
++    return () => {
++      cancelled = true;
++    };
++  }, [deviceSession.revision]);
++
 +  useEffect(() => {
 +    if (!compactLayout) return;
 +    const onPointerDown = (event: PointerEvent) => {
@@ -65,11 +300,37 @@
 +    return () => document.removeEventListener("pointerdown", onPointerDown);
 +  }, []);
 +
-+  const deviceView = (
++  const isPortrait = !deviceSize || deviceSize.height >= deviceSize.width;
++  const useAvdSkin = Boolean(
++    compactLayout &&
++    showBezel &&
++    deviceSize &&
++    isPortrait &&
++    deviceSkin?.available &&
++    deviceSkin.frameWidth &&
++    deviceSkin.frameHeight &&
++    deviceSkin.display &&
++    deviceSkin.backgroundUrl
++  );
++  const useGenericBezel = Boolean(compactLayout && showBezel && deviceSize && !useAvdSkin);
++
++  const deviceStyle: Record<string, string> | undefined = useAvdSkin && deviceSkin?.display
++    ? {
++        left: `${(deviceSkin.display.x / deviceSkin.frameWidth!) * 100}%`,
++        top: `${(deviceSkin.display.y / deviceSkin.frameHeight!) * 100}%`,
++        width: `${(deviceSkin.display.width / deviceSkin.frameWidth!) * 100}%`,
++        height: `${(deviceSkin.display.height / deviceSkin.frameHeight!) * 100}%`,
++      }
++    : deviceSize
++      ? { ["--ag-device-ar"]: String(deviceSize.width / deviceSize.height) }
++      : undefined;
++
++  const deviceInner = (
 +    <div
 +      className="device"
 +      data-has-size={deviceSize ? "true" : undefined}
-+      style={deviceSize ? { ["--ag-device-ar" as string]: String(deviceSize.width / deviceSize.height) } : undefined}
++      data-in-skin={useAvdSkin ? "true" : undefined}
++      style={deviceStyle}
 +    >
 +      <DeviceStream
 +        canvasRef={canvasRef}
@@ -92,6 +353,41 @@
 +        autoCorrect="off"
 +        spellCheck={false}
 +      />
++      {useAvdSkin && deviceSkin?.maskUrl && (
++        <img
++          className="device-frame-mask"
++          src={deviceSkin.maskUrl}
++          alt=""
++          aria-hidden="true"
++          draggable={false}
++        />
++      )}
++    </div>
++  );
++
++  const deviceView = (
++    <div
++      className="device-frame"
++      data-skin={useAvdSkin ? "avd" : useGenericBezel ? "generic" : "none"}
++      data-orientation={isPortrait ? "portrait" : "landscape"}
++      style={
++        useAvdSkin && deviceSkin
++          ? { ["--ag-frame-ar" as string]: String(deviceSkin.frameWidth! / deviceSkin.frameHeight!) }
++          : useGenericBezel && deviceSize
++            ? { ["--ag-device-ar" as string]: String(deviceSize.width / deviceSize.height) }
++            : undefined
++      }
++    >
++      {useAvdSkin && deviceSkin?.backgroundUrl && (
++        <img
++          className="device-frame-bg"
++          src={deviceSkin.backgroundUrl}
++          alt=""
++          aria-hidden="true"
++          draggable={false}
++        />
++      )}
++      {deviceInner}
 +    </div>
 +  );
 +  const toolControls = (
@@ -143,7 +439,7 @@
 +        <main className="compact-layout">
 +          <div className="compact-stage">{deviceView}</div>
 +        </main>
-+        <StableControlBar onPress={onPress} />
++        <StableControlBar onPress={onPress} showBezel={showBezel} onToggleBezel={toggleBezel} />
 +      </>
 +    );
 +  }
@@ -151,7 +447,7 @@
    return (
      <>
        <main
-@@ -211,39 +336,8 @@
+@@ -211,39 +456,8 @@
            </div>
            {devicesOpen ? <StableDevicePanel /> : null}
          </aside>
@@ -193,15 +489,20 @@
        </main>
        <StableControlBar onPress={onPress} />
      </>
---- a/src/ui/components/control-bar.tsx
-+++ b/src/ui/components/control-bar.tsx
+diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui/components/control-bar.tsx
+--- a/src/ui/components/control-bar.tsx	2026-12-12 21:23:15
++++ b/src/ui/components/control-bar.tsx	2026-12-12 21:23:36
 @@ -1,3 +1,4 @@
 +import { useCallback, useEffect, useState, type ReactNode } from "react";
  import type { Gesture } from "../../shared/control-contracts";
  
  export type HardwareKey = Extract<
-@@ -9,19 +10,271 @@
+@@ -7,21 +8,290 @@
+ 
+ type Props = {
    onPress: (key: HardwareKey) => void;
++  showBezel?: boolean;
++  onToggleBezel?: () => void;
  };
  
 -const BUTTONS: { key: HardwareKey; label: string }[] = [
@@ -248,7 +549,8 @@
 +  },
  ];
  
- export function ControlBar({ onPress }: Props) {
+-export function ControlBar({ onPress }: Props) {
++export function ControlBar({ onPress, showBezel = false, onToggleBezel }: Props) {
 +  const [softwareKeyboard, setSoftwareKeyboard] = useState<boolean | null>(null);
 +  const [keyboardBusy, setKeyboardBusy] = useState(false);
 +  const [flutterAvailable, setFlutterAvailable] = useState(false);
@@ -388,6 +690,9 @@
 +
    return (
      <footer>
+-      {BUTTONS.map((b) => (
+-        <button key={b.key} onClick={() => onPress(b.key)}>
+-          {b.label}
 +      {screenshotToast && (
 +        <button
 +          type="button"
@@ -424,15 +729,12 @@
 +          <span className="hw-label">Hot Reload</span>
 +        </button>
 +      )}
--      {BUTTONS.map((b) => (
 +      {BUTTONS.filter((b) => b.key !== "power").map((b) => (
--        <button key={b.key} onClick={() => onPress(b.key)}>
--          {b.label}
 +        <button key={b.key} type="button" onClick={() => onPress(b.key)} aria-label={b.label} data-tip={b.label}>
 +          {b.icon}
 +          <span className="hw-label">{b.label}</span>
-         </button>
-       ))}
++        </button>
++      ))}
 +      <button
 +        type="button"
 +        onClick={toggleSoftwareKeyboard}
@@ -473,21 +775,71 @@
 +        </svg>
 +        <span className="hw-label">Screenshot</span>
 +      </button>
++      {onToggleBezel && (
++        <button
++          type="button"
++          onClick={onToggleBezel}
++          aria-pressed={showBezel}
++          aria-label={showBezel ? "Hide device frame" : "Show device frame"}
++          data-tip={showBezel ? "Hide device frame" : "Show device frame"}
++        >
++          <svg className="hw-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
++            <rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75" />
++            <path d="M6.75 3.5h2.5" />
++          </svg>
++          <span className="hw-label">Bezel</span>
++        </button>
++      )}
 +      {BUTTONS.filter((b) => b.key === "power").map((b) => (
 +        <button key={b.key} type="button" onClick={() => onPress(b.key)} aria-label={b.label} data-tip={b.label}>
 +          {b.icon}
 +          <span className="hw-label">{b.label}</span>
-+        </button>
-+      ))}
+         </button>
+       ))}
      </footer>
---- a/src/ui/components/status-bar.tsx
-+++ b/src/ui/components/status-bar.tsx
+diff -ruN serve-emu-orig/src/ui/components/device-stream.tsx serve-emu-work/src/ui/components/device-stream.tsx
+--- a/src/ui/components/device-stream.tsx	2026-12-12 21:23:15
++++ b/src/ui/components/device-stream.tsx	2026-12-12 21:23:15
+@@ -142,17 +142,25 @@
+     const native = e.nativeEvent;
+     const coalesced =
+       typeof native.getCoalescedEvents === "function" ? native.getCoalescedEvents() : null;
+-    if (active && e.pointerId === active.id) e.preventDefault();
+     const latest = coalesced && coalesced.length > 0 ? coalesced[coalesced.length - 1] : e;
+     const point = pointFromClient(latest.clientX, latest.clientY);
+-    if (point) pointerMoveSchedulerRef.current?.schedule({ point, pointerId: e.pointerId });
++    if (!point) return;
++    if (active && e.pointerId === active.id) {
++      e.preventDefault();
++      if (active.x === point.x && active.y === point.y) return;
++      active.x = point.x;
++      active.y = point.y;
++      sendTouch("move", point, active.id);
++      return;
++    }
++    pointerMoveSchedulerRef.current?.schedule({ point, pointerId: e.pointerId });
+   };
+ 
+   const stopPointer = (e: PointerEvent<HTMLCanvasElement>) => {
+     const active = activeRef.current;
+     if (!active || e.pointerId !== active.id) return;
+     e.preventDefault();
+-    pointerMoveSchedulerRef.current?.flush();
++    pointerMoveSchedulerRef.current?.cancel();
+     const up = norm(e);
+     if (up) sendTouch("up", up, active.id);
+     try {
+diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/components/status-bar.tsx
+--- a/src/ui/components/status-bar.tsx	2026-12-12 21:23:15
++++ b/src/ui/components/status-bar.tsx	2026-12-12 21:23:15
 @@ -1,3 +1,4 @@
 +import { useEffect, useRef, useState } from "react";
  import type { DeviceSize, StreamStats } from "../lib/use-stream";
  
  type Props = {
-@@ -11,19 +12,85 @@
+@@ -9,6 +10,13 @@
+   stats?: StreamStats | null;
+ };
  
 +const RESOLUTION_PRESETS = [
 +  { id: "low-latency", label: "Low latency", detail: "800p", maxDimension: 800, h264Bitrate: 4_000_000 },
@@ -499,8 +851,7 @@
  export function StatusBar({
    status,
    deviceSize,
-   fps,
-   stats,
+@@ -17,13 +25,72 @@
    controlError,
    onDismissError,
  }: Props) {
@@ -580,7 +931,7 @@
    const detail = stats
      ? [
          stats.transitMs != null ? `transit ${stats.transitMs}ms` : null,
-@@ -43,19 +111,62 @@
+@@ -43,18 +110,61 @@
          .join(" • ")
      : undefined;
    return (
@@ -647,10 +998,33 @@
        </div>
      </header>
    );
- }
---- a/src/ui/styles.css
-+++ b/src/ui/styles.css
-@@ -821,3 +821,851 @@
+diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/stream-worker.ts
+--- a/src/ui/lib/stream-worker.ts	2026-12-12 21:23:15
++++ b/src/ui/lib/stream-worker.ts	2026-12-12 21:23:15
+@@ -408,9 +408,8 @@
+       const timing = resources.peekTiming(frame.timestamp);
+       if (timing) timing.decodedAt = now;
+       resources.pushFrame(frame);
+-      if (!renderHandle) {
+-        renderHandle = scheduleFrame(() => renderFromQueue(generation));
+-      }
++      cancelRender();
++      renderFromQueue(generation);
+     },
+     error: (e) => {
+       if (decoder !== dec || !isCurrentStreamGeneration(lifecycle, generation))
+@@ -688,6 +687,7 @@
+       canvas = msg.canvas;
+       ctx = canvas.getContext("2d", {
+         alpha: false,
++        desynchronized: true,
+       }) as OffscreenCanvasRenderingContext2D | null;
+       if (!ctx) {
+         publishInitFailure("canvas unavailable");
+diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
+--- a/src/ui/styles.css	2026-12-12 21:23:15
++++ b/src/ui/styles.css	2026-12-12 21:23:46
+@@ -821,3 +821,904 @@
      max-height: 60vh;
    }
  }
@@ -1045,6 +1419,59 @@
 +  height: 100%;
 +  max-height: none;
 +  max-width: none;
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-skin="none"] {
++  display: contents;
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-skin="avd"] {
++  position: relative;
++  width: min(calc(100cqw - 4px), calc((100cqh - 4px) * var(--ag-frame-ar, 0.47)));
++  height: min(calc(100cqh - 4px), calc((100cqw - 4px) / var(--ag-frame-ar, 0.47)));
++  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.28));
++}
++#root:has(.compact-layout) .compact-stage .device-frame-bg,
++#root:has(.compact-layout) .compact-stage .device-frame-mask {
++  position: absolute;
++  inset: 0;
++  width: 100%;
++  height: 100%;
++  object-fit: fill;
++  pointer-events: none;
++  user-select: none;
++  -webkit-user-drag: none;
++}
++#root:has(.compact-layout) .compact-stage .device-frame-mask {
++  z-index: 2;
++}
++#root:has(.compact-layout) .compact-stage .device[data-in-skin="true"] {
++  position: absolute;
++  border: 0;
++  border-radius: 0;
++  box-shadow: none;
++  background: #000;
++  overflow: hidden;
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-skin="generic"] {
++  --bezel-pad: 10px;
++  position: relative;
++  display: grid;
++  place-items: center;
++  padding: var(--bezel-pad);
++  border-radius: 26px;
++  background: linear-gradient(145deg, #2b2d31 0%, #141518 55%, #0d0e10 100%);
++  border: 1.5px solid rgba(255, 255, 255, 0.14);
++  box-shadow:
++    inset 0 0 0 1px rgba(0, 0, 0, 0.7),
++    0 12px 28px rgba(0, 0, 0, 0.34);
++  width: min(calc(100cqw - 4px), calc((100cqh - 4px - var(--bezel-pad) * 2) * var(--ag-device-ar, 0.45) + var(--bezel-pad) * 2));
++  height: min(calc(100cqh - 4px), calc((100cqw - 4px - var(--bezel-pad) * 2) / var(--ag-device-ar, 0.45) + var(--bezel-pad) * 2));
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-skin="generic"] .device {
++  width: 100%;
++  height: 100%;
++  border-radius: 17px;
++  border: 0;
++  box-shadow: none;
 +}
 +#root:has(.compact-layout) .keyboard-hint {
 +  background: color-mix(in srgb, var(--ag-card) 92%, transparent);
@@ -1502,196 +1929,3 @@
 +  color: var(--ag-fg-muted);
 +  font-variant-numeric: tabular-nums;
 +}
---- a/src/scrcpy.ts
-+++ b/src/scrcpy.ts
-@@ -772,5 +772,6 @@
- ): Promise<Socket> {
-   return new Promise<Socket>((resolve, reject) => {
-     const s = createConnection({ host: "127.0.0.1", port });
-+    s.setNoDelay(true);
-     let settled = false;
-     const finish = (callback: () => void) => {
---- a/src/ui/components/device-stream.tsx
-+++ b/src/ui/components/device-stream.tsx
-@@ -142,15 +142,23 @@
-     const native = e.nativeEvent;
-     const coalesced =
-       typeof native.getCoalescedEvents === "function" ? native.getCoalescedEvents() : null;
--    if (active && e.pointerId === active.id) e.preventDefault();
-     const latest = coalesced && coalesced.length > 0 ? coalesced[coalesced.length - 1] : e;
-     const point = pointFromClient(latest.clientX, latest.clientY);
--    if (point) pointerMoveSchedulerRef.current?.schedule({ point, pointerId: e.pointerId });
-+    if (!point) return;
-+    if (active && e.pointerId === active.id) {
-+      e.preventDefault();
-+      if (active.x === point.x && active.y === point.y) return;
-+      active.x = point.x;
-+      active.y = point.y;
-+      sendTouch("move", point, active.id);
-+      return;
-+    }
-+    pointerMoveSchedulerRef.current?.schedule({ point, pointerId: e.pointerId });
-   };
- 
-   const stopPointer = (e: PointerEvent<HTMLCanvasElement>) => {
-     const active = activeRef.current;
-     if (!active || e.pointerId !== active.id) return;
-     e.preventDefault();
--    pointerMoveSchedulerRef.current?.flush();
-+    pointerMoveSchedulerRef.current?.cancel();
-     const up = norm(e);
---- a/src/ui/lib/stream-worker.ts
-+++ b/src/ui/lib/stream-worker.ts
-@@ -408,7 +408,6 @@
-       const timing = resources.peekTiming(frame.timestamp);
-       if (timing) timing.decodedAt = now;
-       resources.pushFrame(frame);
--      if (!renderHandle) {
--        renderHandle = scheduleFrame(() => renderFromQueue(generation));
--      }
-+      cancelRender();
-+      renderFromQueue(generation);
-     },
-@@ -688,5 +687,6 @@
-       canvas = msg.canvas;
-       ctx = canvas.getContext("2d", {
-         alpha: false,
-+        desynchronized: true,
-       }) as OffscreenCanvasRenderingContext2D | null;
-       if (!ctx) {
---- a/src/server.ts
-+++ b/src/server.ts
-@@ -1457,5 +1457,134 @@
-       }
- 
-+      if (url.pathname === "/api/software-keyboard") {
-+        const serial = requestContext.serial;
-+        if (!serial) {
-+          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
-+        }
-+        const readSetting = async () => {
-+          const proc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "secure", "show_ime_with_hard_keyboard"], {
-+            stdout: "pipe",
-+            stderr: "pipe",
-+          });
-+          const raw = (await new Response(proc.stdout).text()).trim();
-+          const code = await proc.exited;
-+          if (code !== 0) throw new Error("failed to read show_ime_with_hard_keyboard");
-+          return { enabled: raw === "1", raw, hardwareKeyboard: true };
-+        };
-+        try {
-+          if (req.method === "GET") {
-+            return Response.json({ ok: true, softwareKeyboard: await readSetting() });
-+          }
-+          if (req.method === "POST") {
-+            const body = await req.json().catch(() => null);
-+            if (!body || typeof body !== "object" || typeof body.enabled !== "boolean") {
-+              return Response.json({ ok: false, error: "enabled boolean required" }, { status: 400 });
-+            }
-+            const proc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", body.enabled ? "1" : "0"], {
-+              stdout: "pipe",
-+              stderr: "pipe",
-+            });
-+            const code = await proc.exited;
-+            if (code !== 0) throw new Error("failed to update show_ime_with_hard_keyboard");
-+            return Response.json({ ok: true, softwareKeyboard: await readSetting() });
-+          }
-+          return new Response("method not allowed", { status: 405 });
-+        } catch (err) {
-+          return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
-+        }
-+      }
-+
-+      if (url.pathname === "/api/flutter-reload") {
-+        // Caveat: only target a single active `flutter run` process; with multiple
-+        // instances we cannot reliably map which process owns this emulator.
-+        const findSingleFlutterPid = async () => {
-+          const proc = Bun.spawn(["/bin/ps", "-axo", "pid=,command="], { stdout: "pipe", stderr: "pipe" });
-+          const out = await new Response(proc.stdout).text();
-+          await proc.exited;
-+          const pids: number[] = [];
-+          for (const line of out.split("\n")) {
-+            const match = line.trim().match(/^(\d+)\s+(.+)$/);
-+            if (match && /flutter_tools\.snapshot\b.*\brun\b/.test(match[2])) {
-+              pids.push(Number(match[1]));
-+            }
-+          }
-+          return pids.length === 1 ? pids[0] : null;
-+        };
-+        if (req.method === "GET") {
-+          const pid = await findSingleFlutterPid();
-+          return Response.json({ ok: true, available: pid !== null }, { headers: { "Cache-Control": "no-store" } });
-+        }
-+        if (req.method === "POST") {
-+          const pid = await findSingleFlutterPid();
-+          if (!pid) return Response.json({ ok: false, available: false }, { status: 404, headers: { "Cache-Control": "no-store" } });
-+          try {
-+            process.kill(pid, "SIGUSR1");
-+            return Response.json({ ok: true, available: true }, { headers: { "Cache-Control": "no-store" } });
-+          } catch {
-+            return Response.json({ ok: false, available: false }, { status: 404, headers: { "Cache-Control": "no-store" } });
-+          }
-+        }
-+        return new Response("method not allowed", { status: 405 });
-+      }
-+
-+      if (url.pathname === "/api/rotate") {
-+        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
-+        const serial = requestContext.serial;
-+        if (!serial) {
-+          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
-+        }
-+        const enableAuto = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"], {
-+          stdout: "pipe",
-+          stderr: "pipe",
-+        });
-+        await enableAuto.exited;
-+        let code = 0;
-+        for (let i = 0; i < 3; i++) {
-+          const rot = Bun.spawn(["adb", "-s", serial, "emu", "rotate"], {
-+            stdout: "pipe",
-+            stderr: "pipe",
-+          });
-+          code = await rot.exited;
-+          if (code !== 0) break;
-+        }
-+        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
-+      }
-+
-+      if (url.pathname === "/api/screenshot-save") {
-+        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
-+        const serial = requestContext.serial;
-+        if (!serial) {
-+          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
-+        }
-+        const cap = Bun.spawn(["adb", "-s", serial, "exec-out", "screencap", "-p"], {
-+          stdout: "pipe",
-+          stderr: "pipe",
-+        });
-+        const bytes = new Uint8Array(await new Response(cap.stdout).arrayBuffer());
-+        const code = await cap.exited;
-+        if (code !== 0 || bytes.byteLength === 0) {
-+          return Response.json({ ok: false }, { status: 500 });
-+        }
-+        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-+        const dest = join(process.env.HOME || "", "Desktop", `android-screenshot-${stamp}.png`);
-+        await Bun.write(dest, bytes);
-+        const preview = "data:image/png;base64," + Buffer.from(bytes).toString("base64");
-+        return Response.json({ ok: true, path: dest, preview });
-+      }
-+
-+      if (url.pathname === "/api/reveal-file") {
-+        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
-+        const body = await req.json().catch(() => null);
-+        const target = typeof body?.path === "string" ? body.path : "";
-+        const desktop = join(process.env.HOME || "", "Desktop") + "/";
-+        if (!target.startsWith(desktop) || !target.endsWith(".png") || target.includes("..")) {
-+          return Response.json({ ok: false }, { status: 400 });
-+        }
-+        const proc = Bun.spawn(["/usr/bin/open", "-R", target], { stdout: "pipe", stderr: "pipe" });
-+        const code = await proc.exited;
-+        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
-+      }
-+
-       if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-         const apiResponse = await apiRouter.handle(req, {
