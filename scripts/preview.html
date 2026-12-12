@@ -690,6 +690,7 @@
   }
 
   .device-glyph {
+    position: relative;
     width: 1.75rem;
     height: 1.75rem;
     border-radius: var(--r-md);
@@ -702,6 +703,16 @@
   .device-glyph[data-running="true"] {
     background: color-mix(in srgb, var(--ag-fg) 9%, transparent);
     color: var(--ag-fg);
+  }
+  .device-running-indicator {
+    position: absolute;
+    right: -0.125rem;
+    bottom: -0.125rem;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border: 1.5px solid var(--ag-card);
+    border-radius: 50%;
+    background: var(--ag-success);
   }
 
   .device-info {
@@ -745,47 +756,13 @@
     font-variant-numeric: tabular-nums;
     line-height: 1.35;
   }
-  .state-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3125rem;
-  }
-  .state-chip[data-state="running"] {
-    color: var(--ag-fg-2);
-    font-weight: var(--weight-medium);
-  }
-  .state-chip[data-state="starting"] {
-    color: var(--ag-warning);
-  }
-
-  .status-dot {
-    position: relative;
+  .activity .status-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
     flex: none;
-    background: color-mix(in srgb, var(--ag-fg-muted) 48%, transparent);
-  }
-  .status-dot[data-state="running"] {
-    background: var(--ag-success);
-  }
-  .status-dot[data-state="running"]::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: inherit;
-    opacity: 0.45;
-    animation: pulse 2.4s var(--ease) infinite;
-  }
-  .status-dot[data-state="starting"] {
     background: var(--ag-warning);
   }
-  @keyframes pulse {
-    0% { transform: scale(1); opacity: 0.45; }
-    70%, 100% { transform: scale(2.4); opacity: 0; }
-  }
-
   /* Row Action Buttons */
   .toolbar-actions {
     display: inline-flex;
@@ -1253,7 +1230,6 @@
     { id: "android", label: "Android emulators", noun: "Android emulators", empty: "No emulators found. Add one in Android Studio." }
   ];
   const broadcast = (message) => parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
-  const stateLabels = { running: "Running", starting: "Starting", stopped: "Stopped" };
 
   const POLL_STARTING_MS = 3_000;
   const POLL_FOCUSED_MS = 5_000;
@@ -1546,8 +1522,15 @@
 
     const glyph = document.createElement("div");
     glyph.className = "device-glyph";
-    if (device.state === "running") glyph.dataset.running = "true";
     glyph.innerHTML = ICONS[device.platform] || ICONS.device;
+    if (device.state === "running") {
+      glyph.dataset.running = "true";
+      const indicator = document.createElement("span");
+      indicator.className = "device-running-indicator";
+      indicator.setAttribute("role", "img");
+      indicator.setAttribute("aria-label", "Running");
+      glyph.append(indicator);
+    }
 
     const info = document.createElement("div");
     info.className = "device-info";
@@ -1561,20 +1544,9 @@
 
     const metadata = document.createElement("span");
     metadata.className = "metadata";
-    const stateChip = document.createElement("span");
-    stateChip.className = "state-chip";
-    stateChip.dataset.state = device.state;
-    const dot = document.createElement("span");
-    dot.className = "status-dot";
-    dot.dataset.state = device.state;
-    dot.setAttribute("aria-hidden", "true");
-    stateChip.append(dot, stateLabels[device.state] || device.state);
-    const sep = document.createElement("span");
-    sep.setAttribute("aria-hidden", "true");
-    sep.textContent = "·";
     const detail = document.createElement("span");
     detail.textContent = device.detail;
-    metadata.append(stateChip, sep, detail);
+    metadata.append(detail);
 
     info.append(titleRow, metadata);
 
@@ -1770,7 +1742,7 @@
 
   function matchesFilter(device, needle) {
     if (!needle) return true;
-    const haystack = [device.name, device.detail, stateLabels[device.state] || device.state, device.platform]
+    const haystack = [device.name, device.detail, device.state, device.platform]
       .join(" ")
       .toLowerCase();
     return haystack.includes(needle);
