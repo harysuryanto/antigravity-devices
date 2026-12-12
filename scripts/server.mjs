@@ -278,7 +278,9 @@ async function respond({ method, params, id }) {
       if (params?.uri === uri) {
         return { contents: [{
           uri, mimeType,
-          text: readFileSync(new URL("./preview.html", import.meta.url), "utf8").replace("/*__PICKER_ICONS__*/", JSON.stringify(PICKER_ICONS)),
+          text: readFileSync(new URL("./preview.html", import.meta.url), "utf8")
+            .replace("/*__PICKER_ICONS__*/", JSON.stringify(PICKER_ICONS))
+            .replaceAll("__APP_VERSION__", CURRENT_VERSION),
           _meta: { ui: { csp: { frameDomains }, prefersBorder: false } }
         }] };
       }
