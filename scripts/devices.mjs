@@ -22,6 +22,7 @@ const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(home, 
 const adbPath = sdk ? join(sdk, "platform-tools/adb") : "adb";
 const emulator = sdk ? join(sdk, "emulator/emulator") : "emulator";
 const adb = (args) => run(adbPath, args);
+const serverInstanceId = randomBytes(8).toString("hex");
 let previews = Promise.resolve();
 let inFlightList = null;
 let agentOpenSeq = 0;
@@ -151,7 +152,7 @@ async function queryDevices() {
   }
   devices.sort((a, b) => Number(b.state === "running") - Number(a.state === "running")
     || a.name.localeCompare(b.name) || a.detail.localeCompare(b.detail));
-  return { devices, issues, ...(lastAgentOpened ? { lastAgentOpened } : {}) };
+  return { devices, issues, serverInstanceId, ...(lastAgentOpened ? { lastAgentOpened } : {}) };
 }
 
 export function listDevices() {

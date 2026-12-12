@@ -1228,6 +1228,8 @@
   let busy = "";
   let activeDevice = "";
   let lastSeenOpenSeq = 0;
+  let liveServerInstanceId = "";
+  let pendingRestoreDevice = null;
   let filterQuery = "";
   let hostPinnedTheme = "";
   let currentTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -1880,8 +1882,48 @@
     }
   }
 
-  function applyListing(data, { shouldDraw = true } = {}) {
+  function reconcileServerInstance(nextId, devices) {
+    if (!nextId) return null;
+    const restarted = Boolean(liveServerInstanceId) && liveServerInstanceId !== nextId;
+    liveServerInstanceId = nextId;
+    if (!restarted) return null;
+    for (const id of [...frames.keys()]) {
+      destroyFrame(id);
+    }
+    if (activeDevice && openDevices.has(activeDevice)) {
+      const current = devices.find((d) => d.id === activeDevice);
+      if (current && current.state === "running") return current;
+    }
+    return null;
+  }
+
+  function consumePendingRestore() {
+    if (!pendingRestoreDevice || !liveServerInstanceId || busy) return;
+    const target = pendingRestoreDevice;
+    pendingRestoreDevice = null;
+    const liveDevice = listing?.devices?.find((d) => d.id === target.id);
+    if (liveDevice && liveDevice.state === "running") {
+      void select(liveDevice, true);
+    }
+  }
+
+  function applyListing(data, { shouldDraw = true, fromToolResult = false } = {}) {
     if (!data || !Array.isArray(data.devices)) return false;
+    const isCurrentServer = Boolean(liveServerInstanceId) && data.serverInstanceId === liveServerInstanceId;
+    if (fromToolResult && !isCurrentServer) {
+      const event = data.lastAgentOpened;
+      if (event && typeof event.seq === "number" && event.seq > lastSeenOpenSeq && event.device?.id) {
+        lastSeenOpenSeq = event.seq;
+        pendingRestoreDevice = event.device;
+      }
+      if (liveServerInstanceId) {
+        consumePendingRestore();
+        return false;
+      }
+    } else if (!fromToolResult) {
+      const deviceToReopen = reconcileServerInstance(data.serverInstanceId, data.devices);
+      if (deviceToReopen) pendingRestoreDevice = deviceToReopen;
+    }
     const nextSignature = computeListingSignature(data);
     const changed = !listing || nextSignature !== listingSignature;
     listing = data;
@@ -1889,7 +1931,7 @@
     lastRefreshedAt = Date.now();
     if (changed) lastActivityAt = lastRefreshedAt;
     const pruned = pruneStoppedTabs(data.devices);
-    const opened = openFromAgent(data.lastAgentOpened);
+    const opened = (!fromToolResult || isCurrentServer) ? openFromAgent(data.lastAgentOpened) : false;
     if (shouldDraw && changed && !pruned && !opened) draw();
     return changed;
   }
@@ -1947,6 +1989,7 @@
       } finally {
         backgroundRefreshing = false;
         scheduleAutoRefresh();
+        consumePendingRestore();
       }
       return;
     }
@@ -1971,6 +2014,7 @@
       drawTabs();
       if (restoreFocus) focusDevice(restoreFocus);
       scheduleAutoRefresh();
+      consumePendingRestore();
     }
   }
 
@@ -2192,8 +2236,9 @@
       try {
         const payload = parse(data.params);
         if (Array.isArray(payload?.devices)) {
-          listingVersion++;
-          applyListing(payload);
+          const isCurrentServer = Boolean(liveServerInstanceId) && payload.serverInstanceId === liveServerInstanceId;
+          if (isCurrentServer) listingVersion++;
+          applyListing(payload, { fromToolResult: true });
           scheduleAutoRefresh();
         }
       } catch (error) {
