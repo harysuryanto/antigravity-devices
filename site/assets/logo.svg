@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <style>
+    .bg-start { stop-color: #FFFFFF; }
+    .bg-end { stop-color: #E2E8F0; }
+    .screen-front-start { stop-color: #0EA5E9; }
+    .screen-front-end { stop-color: #4F46E5; }
+    .screen-back-start { stop-color: #10B981; }
+    .screen-back-end { stop-color: #059669; }
+    .badge { stroke: #CBD5E1; stroke-opacity: 0.9; }
+    .back-body { fill: #FFFFFF; stroke: #64748B; }
+    .back-detail { fill: #64748B; }
+    .front-body { fill: #0F172A; stroke: #1E293B; }
+    .island { fill: #0F172A; }
+
+    @media (prefers-color-scheme: dark) {
+      .bg-start { stop-color: #1E293B; }
+      .bg-end { stop-color: #0F172A; }
+      .screen-front-start { stop-color: #38BDF8; }
+      .screen-front-end { stop-color: #6366F1; }
+      .screen-back-start { stop-color: #34D399; }
+      .screen-back-end { stop-color: #059669; }
+      .badge { stroke: #475569; stroke-opacity: 0.55; }
+      .back-body { fill: #1E293B; stroke: #94A3B8; }
+      .back-detail { fill: #94A3B8; }
+      .front-body { fill: #0F172A; stroke: #F8FAFC; }
+      .island { fill: #0F172A; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="14" y1="14" x2="114" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" class="bg-start"/>
+      <stop offset="100%" class="bg-end"/>
+    </linearGradient>
+    <linearGradient id="screenFront" x1="36" y1="30" x2="76" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" class="screen-front-start"/>
+      <stop offset="100%" class="screen-front-end"/>
+    </linearGradient>
+    <linearGradient id="screenBack" x1="60" y1="38" x2="96" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" class="screen-back-start"/>
+      <stop offset="100%" class="screen-back-end"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle badge with ~10% margin baked in -->
+  <rect x="14" y="14" width="100" height="100" rx="24" fill="url(#bg)" class="badge" stroke-width="2"/>
+
+  <!-- Back device (Android) -->
+  <rect x="60" y="36" width="38" height="62" rx="8" class="back-body" stroke-width="2.5"/>
+  <rect x="64" y="42" width="30" height="48" rx="4" fill="url(#screenBack)"/>
+  <circle cx="79" cy="39" r="1.4" class="back-detail"/>
+  <rect x="73" y="93" width="12" height="2" rx="1" class="back-detail"/>
+
+  <!-- Front device (iOS) -->
+  <rect x="30" y="28" width="44" height="72" rx="10" class="front-body" stroke-width="3"/>
+  <rect x="34.5" y="32.5" width="35" height="63" rx="6.5" fill="url(#screenFront)"/>
+
+  <!-- Dynamic Island -->
+  <rect x="46" y="36" width="12" height="3.5" rx="1.75" class="island"/>
+
+  <!-- Subtle UI elements on front screen -->
+  <rect x="40" y="46" width="24" height="14" rx="3.5" fill="#FFFFFF" fill-opacity="0.25"/>
+  <rect x="40" y="64" width="11" height="11" rx="3" fill="#FFFFFF" fill-opacity="0.22"/>
+  <rect x="53" y="64" width="11" height="11" rx="3" fill="#FFFFFF" fill-opacity="0.22"/>
+  <rect x="40" y="79" width="24" height="7" rx="3" fill="#FFFFFF" fill-opacity="0.18"/>
+
+  <!-- Home indicator -->
+  <rect x="45" y="90.5" width="14" height="2.2" rx="1.1" fill="#FFFFFF" fill-opacity="0.85"/>
+</svg>
