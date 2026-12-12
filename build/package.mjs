@@ -22,6 +22,8 @@ try {
   mkdirSync(runtime);
   for (const file of ["package.json", "bun.lock"]) cpSync(join(root, file), join(runtime, file));
   run("bun", ["install", "--production", "--frozen-lockfile", "--ignore-scripts"], runtime);
+  // Remove .bin symlinks created with absolute staging paths so packaged archives stay portable.
+  rmSync(join(runtime, "node_modules/.bin"), { recursive: true, force: true });
   const serveEmu = join(runtime, "node_modules/serve-emu");
   run("patch", ["-p1", "-i", join(root, "patches/serve-emu-compact.patch")], serveEmu);
   run(process.execPath, [
