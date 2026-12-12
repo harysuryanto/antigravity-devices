@@ -931,7 +931,7 @@ diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/
    const detail = stats
      ? [
          stats.transitMs != null ? `transit ${stats.transitMs}ms` : null,
-@@ -43,18 +110,61 @@
+@@ -43,18 +110,60 @@
          .join(" • ")
      : undefined;
    return (
@@ -951,7 +951,6 @@ diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/
        )}
        <div className="meta" title={detail}>
 -        {meta}
-+        <span className="status-indicator" aria-hidden="true" />
 +        {showLiveMeta ? (
 +          <span className="meta-text meta-live">
 +            <span className="res-picker" ref={pickerRef}>
@@ -1024,7 +1023,7 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
 diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
 --- a/src/ui/styles.css	2026-12-12 21:23:15
 +++ b/src/ui/styles.css	2026-12-12 21:23:46
-@@ -821,3 +821,904 @@
+@@ -821,3 +821,890 @@
      max-height: 60vh;
    }
  }
@@ -1238,20 +1237,6 @@ diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
 +  overflow: hidden;
 +  text-overflow: ellipsis;
 +  white-space: nowrap;
-+}
-+#root:has(.compact-layout) > header .status-indicator {
-+  width: 6px;
-+  height: 6px;
-+  border-radius: 50%;
-+  flex: none;
-+  background: var(--ag-warning);
-+}
-+#root:has(.compact-layout) > header[data-stream-status="streaming"] .status-indicator {
-+  background: var(--ag-success);
-+}
-+#root:has(.compact-layout) > header[data-stream-status="error"] .status-indicator,
-+#root:has(.compact-layout) > header[data-stream-status="closed"] .status-indicator {
-+  background: var(--ag-error);
 +}
 +#root:has(.compact-layout) > header .status-alert {
 +  min-width: 0;

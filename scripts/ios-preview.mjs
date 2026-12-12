@@ -374,16 +374,6 @@ export const AG_IOS_INJECTION = `
     color: var(--ag-fg-muted);
     font-variant-numeric: tabular-nums;
   }
-  .ag-ios-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex: none;
-    background: var(--ag-warning);
-  }
-  .ag-ios-dot[data-state="streaming"] {
-    background: var(--ag-success);
-  }
   .ag-ios-meta-text {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -589,7 +579,6 @@ export const AG_IOS_INJECTION = `
     topbar.id = "ag-ios-topbar";
     topbar.innerHTML = \`
       <div class="ag-ios-meta">
-        <span id="ag-ios-dot" class="ag-ios-dot" data-state="connecting" aria-hidden="true"></span>
         <span id="ag-ios-meta-text" class="ag-ios-meta-text">connecting…</span>
       </div>
       <div class="ag-ios-top-actions">
@@ -794,10 +783,7 @@ export const AG_IOS_INJECTION = `
       }
       const titleEl = q('[data-simulator-toolbar-title]');
       const simName = titleEl?.textContent?.trim() || "";
-      const dot = document.getElementById("ag-ios-dot");
       const metaText = document.getElementById("ag-ios-meta-text");
-      const nextState = isLive ? "streaming" : "connecting";
-      if (dot && dot.dataset.state !== nextState) dot.dataset.state = nextState;
       if (metaText) {
         let nextText = "connecting…";
         if (isLive) {
