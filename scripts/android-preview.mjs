@@ -174,15 +174,17 @@ function serveWithPluginUI(options) {
           stdout: "pipe",
           stderr: "pipe"
         });
-        const bytes = new Uint8Array(await new Response(cap.stdout).arrayBuffer());
+        const raw = Buffer.from(await new Response(cap.stdout).arrayBuffer());
         const code = await cap.exited;
-        if (code !== 0 || bytes.byteLength === 0) {
+        const pngStart = raw.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+        const png = pngStart === -1 ? null : raw.subarray(pngStart);
+        if (code !== 0 || !png || png.byteLength === 0) {
           return Response.json({ ok: false }, { status: 500 });
         }
         const stamp = new Date().toISOString().replace(/[:.]/g, "-");
         const dest = join(homedir(), "Desktop", `android-screenshot-${stamp}.png`);
-        writeFileSync(dest, bytes);
-        const preview = "data:image/png;base64," + Buffer.from(bytes).toString("base64");
+        writeFileSync(dest, png);
+        const preview = "data:image/png;base64," + png.toString("base64");
         return Response.json({ ok: true, path: dest, preview });
       }
       if (request.method === "POST" && url.pathname === "/api/reveal-file") {

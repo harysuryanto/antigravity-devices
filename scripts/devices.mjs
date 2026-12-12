@@ -362,6 +362,14 @@ export async function resolveDevice(id) {
   return device;
 }
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function extractPng(buffer) {
+  if (!buffer || buffer.length < PNG_SIGNATURE.length) return null;
+  const start = buffer.indexOf(PNG_SIGNATURE);
+  return start === -1 ? null : buffer.subarray(start);
+}
+
 export async function screenshotDevice(id) {
   const device = await resolveDevice(id);
   if (device.state !== "running") {
@@ -383,10 +391,11 @@ export async function screenshotDevice(id) {
       timeout: 15_000,
       maxBuffer: 25 * 1024 * 1024
     });
-    if (!stdout || stdout.length === 0) {
+    const png = extractPng(stdout);
+    if (!png || png.length === 0) {
       throw new Error(`Couldn’t capture a screenshot from ${device.name}.`);
     }
-    return { device, mimeType: "image/png", data: stdout.toString("base64") };
+    return { device, mimeType: "image/png", data: png.toString("base64") };
   }
   throw new Error(`Unsupported platform: ${device.platform}`);
 }
