@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-13
+
+### Fixed
+- Remove `runtime-tools/node_modules/.bin` symlinks during packaging so release archives do not contain broken absolute CI runner paths (`lstat /Users/runner: no such file or directory`).
+
 ## [0.7.0] - 2026-12-13
 
 ### Added
