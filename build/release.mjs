@@ -12,6 +12,7 @@ const releaseDir = join(dist, "release");
 const manifest = JSON.parse(readFileSync(join(pluginDir, "plugin.json"), "utf8"));
 const baseName = `${manifest.name}-v${manifest.version}`;
 const tarName = `${baseName}.tar.gz`;
+const latestTarName = `${manifest.name}.tar.gz`;
 const zipName = `${baseName}.zip`;
 
 rmSync(releaseDir, { recursive: true, force: true });
@@ -25,17 +26,20 @@ try {
   execFileSync("tar", ["-czf", join(releaseDir, tarName), "-C", stage, manifest.name], {
     stdio: "inherit",
   });
+  cpSync(join(releaseDir, tarName), join(releaseDir, latestTarName));
   execFileSync("zip", ["-rq", join(releaseDir, zipName), manifest.name], {
     cwd: stage,
     stdio: "inherit",
   });
 
-  const shaLines = [tarName, zipName].map((file) => {
+  const shaLines = [tarName, latestTarName, zipName].map((file) => {
     const hash = createHash("sha256").update(readFileSync(join(releaseDir, file))).digest("hex");
     return `${hash}  ${file}`;
   });
   writeFileSync(join(releaseDir, "SHA256SUMS.txt"), shaLines.join("\n") + "\n");
-  console.log(`Packaged release artifacts in dist/release:\n- ${tarName}\n- ${zipName}\n- SHA256SUMS.txt`);
+  console.log(
+    `Packaged release artifacts in dist/release:\n- ${tarName}\n- ${latestTarName}\n- ${zipName}\n- SHA256SUMS.txt`,
+  );
 } finally {
   rmSync(stage, { recursive: true, force: true });
 }

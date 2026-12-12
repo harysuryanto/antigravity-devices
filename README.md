@@ -82,7 +82,7 @@ flowchart LR
 - **Instant Multi-Device Tabs** — Keep an iPhone and a Pixel live side-by-side in persistent tabs and switch with zero reconnect flicker. Drag tabs to reorder them or middle-click to close one, Chrome-style. Returning to **All devices** or closing a tab never kills your underlying simulator or emulator.
 - **Compact Hardware & Dev Controls**
   - **iOS:** Icon-only bottom dock with delayed hover hints (`Home`, `Rotate`, `Screenshot`, `Bezel`, `Inspect`, plus `Reload React Native` and single-instance `Hot reload Flutter`) + top-bar **WebKit Inspector** and **iOS tools** drawer, powered by universal `serve-sim`.
-  - **Android:** Icon-only bottom dock with delayed hover hints (`Back`, `Home`, `Recents`, `Virtual Keyboard`, `Rotate`, `Screenshot` with Desktop save & Finder reveal toast, `Power`, plus single-instance `Hot reload Flutter`) + **Android tools** drawer, powered by a dual-engine 60 fps streamer.
+  - **Android:** Icon-only bottom dock with delayed hover hints (`Back`, `Home`, `Recents`, `Virtual Keyboard`, `Rotate`, `Screenshot` with Desktop save & Finder reveal toast, `Bezel`, `Power`, plus single-instance `Hot reload Flutter`) + **Android tools** drawer, powered by a dual-engine 60 fps streamer.
 - **In-Panel Self-Updater** — Automatically checks GitHub Releases for newer versions and lets you update in one click directly from the Devices picker.
 - **Feels Built Into Antigravity** — Synchronizes live with Antigravity Light & Dark Appearance themes, typography, full-stage `contain` scaling, and a clean resolution + live FPS telemetry bar.
 - **100% Local & Private** — Preview HTTP and WebSocket streams bind strictly to `127.0.0.1`. Screen contents and tokens are never logged or sent externally.
@@ -112,7 +112,7 @@ flowchart LR
 Download and install the latest release into Antigravity using `agy`:
 
 ```sh
-curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.6.0.tar.gz | tar -xz \
+curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices.tar.gz | tar -xz \
   && agy plugin install ./antigravity-devices \
   && rm -rf ./antigravity-devices
 ```
