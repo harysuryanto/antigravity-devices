@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.7.1] - 2026-12-13
 
 ### Fixed
-- Remove `runtime-tools/node_modules/.bin` symlinks during packaging so release archives do not contain broken absolute CI runner paths (`lstat /Users/runner: no such file or directory`).
+- Remove `runtime-tools/node_modules/.bin` symlinks during packaging. `bun install` creates `.bin` symlinks with absolute staging paths from the CI runner (`/Users/runner/work/...`), which caused `agy plugin install` and the in-panel updater to fail with `lstat /Users/runner: no such file or directory` on user machines.
 
 ## [0.7.0] - 2026-12-13
 
