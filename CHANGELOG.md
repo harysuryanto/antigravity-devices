@@ -7,16 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
 ### Added
 - **Agent control** switch in the picker (on by default) plus model-only `device_list`, `device_open`, `device_stop`, and `device_screenshot` MCP tools, with `device_open_app`, `device_snapshot`, `device_act`, and `device_wait` when the `agent-device` CLI is installed.
+- Android AVD device frame and bezel toggle in the preview toolbar.
 - Middle-click a device tab to close it, like browser tabs.
 - Drag device tabs left or right to reorder them, like tabs in Chrome or VS Code.
+- Light and dark theme-adaptive plugin logo via `prefers-color-scheme`.
+- GitHub and feedback links in the picker footer.
 
 ### Changed
 - Closing the active device tab (via `×` or middle-click) now activates the neighboring tab — right first, then left — instead of returning to the picker, matching Chrome. Closing the last tab still returns to the picker.
 - Renamed the entry point tool from `open_devices` to `device_picker`, and replaced the bundled `rules/AGENTS.md` with the `skills/devices/SKILL.md` skill.
 - Opening or stopping a device from an agent now syncs its tab in the panel.
 - The picker refreshes while visible and coalesces concurrent device queries.
+- Simplified running status display and removed preview status dots and picker header status text.
+
+### Fixed
+- Reattach the preview stream when restoring device tabs after an MCP server restart.
+- Strip multi-display `screencap` warning lines from Android screenshots.
 
 ## [0.6.0] - 2026-12-02
 
@@ -50,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Persistent multi-device tabs with zero-flicker switching, full-stage `contain` scaling, live resolution/FPS telemetry, and live Light/Dark theme sync.
 - Portable Node.js 22+ launcher, bundled `rules/AGENTS.md` auto-open rule, and automated release archive packaging (`tar.gz`, `zip`, `SHA256SUMS.txt`).
 
-[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/harysuryanto/antigravity-devices/releases/tag/v0.5.0
