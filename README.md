@@ -9,6 +9,8 @@
   [![Latest Release](https://img.shields.io/github/v/release/harysuryanto/antigravity-devices?include_prereleases&label=release)](https://github.com/harysuryanto/antigravity-devices/releases)
   [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon%20%26%20Intel)-111827)](#prerequisites)
   [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+  **[Landing page →](https://harysuryanto.github.io/antigravity-devices/)**
 </div>
 
 <br />

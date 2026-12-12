@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Marketing landing page in `site/`, published to GitHub Pages by `.github/workflows/pages.yml`: light and dark appearances, real product captures, a patchable feed monitor, and the one-line install command with copy-to-clipboard.
+
 ## [0.7.1] - 2026-12-13
 
 ### Fixed

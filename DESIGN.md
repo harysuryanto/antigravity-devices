@@ -189,3 +189,18 @@ Surfaces are **flat and tonal at rest**, separated by `1px` hairlines (`--ag-car
 - **Don't** use blue text buttons, forest-green selected pills, or thick colored left-borders on alerts or rows.
 - **Don't** nest bordered `.tool-section` cards inside an already-bordered popover container.
 - **Don't** lock typography or button heights to rigid `px` values that clip when `--font-text-*-size` or OS font size increases.
+
+---
+
+## Marketing site (`site/`)
+
+The GitHub Pages landing page is a separate surface with its own design system:
+a studio outboard rack in warm aluminium, engraved condensed labels, patch
+jacks, tally LEDs, and one signal-amber lamp. Its palette, type ramp, components,
+responsive rules, and accessibility invariants are documented in
+[site/DESIGN.md](site/DESIGN.md).
+
+Keep the two systems apart. The pane tokens in this file govern the plugin's
+Auxiliary Pane UI; the site tokens govern `site/styles.css`. The site may show
+screenshots of the pane, but it should not import pane styles or reuse this
+file's blue focus colour.
