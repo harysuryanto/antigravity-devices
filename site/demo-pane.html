@@ -514,14 +514,20 @@
     align-items: center;
     justify-content: center;
     padding: 6px;
-    border-radius: 20px;
     background: #14161a;
     transition: transform 220ms var(--ease), padding 140ms var(--ease);
   }
-  .device-frame.no-bezel { padding: 0; border-radius: 6px; background: transparent; }
+  .device-frame[data-platform="ios"] { border-radius: 16.2% / 7.5%; }
+  .device-frame[data-platform="ios"] img { border-radius: 13.7% / 6.3%; }
+  .device-frame[data-platform="android"] { border-radius: 9.2% / 4.2%; }
+  .device-frame[data-platform="android"] img { border-radius: 6.8% / 3.06%; }
+  .device-frame.no-bezel { padding: 0; background: transparent; }
+  .device-frame.no-bezel[data-platform="ios"],
+  .device-frame.no-bezel[data-platform="ios"] img { border-radius: 13.7% / 6.3%; }
+  .device-frame.no-bezel[data-platform="android"],
+  .device-frame.no-bezel[data-platform="android"] img { border-radius: 6.8% / 3.06%; }
   .device-frame.is-rotated { transform: rotate(-90deg) scale(0.72); }
-  .device-frame img { height: 100%; width: auto; max-height: 100%; object-fit: contain; border-radius: 14px; }
-  .device-frame.no-bezel img { border-radius: 4px; }
+  .device-frame img { height: 100%; width: auto; max-height: 100%; object-fit: contain; }
   .flash { position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
   .flash.is-flashing { opacity: 0.75; }
 
@@ -803,6 +809,7 @@
         viewerMeta.textContent = `${d.name} · ${d.res}`;
         deviceImg.src = d.img;
         deviceImg.alt = `${d.name} preview`;
+        deviceFrame.dataset.platform = d.platform;
         deviceFrame.classList.toggle('is-rotated', rotated);
         deviceFrame.classList.toggle('no-bezel', !bezel);
       }

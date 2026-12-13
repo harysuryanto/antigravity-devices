@@ -831,6 +831,14 @@ section {
   box-shadow: var(--shadow-md);
 }
 
+.device-shot--ios img {
+  border-radius: 13.7% / 6.3%;
+}
+
+.device-shot--android img {
+  border-radius: 6.8% / 3.06%;
+}
+
 .device-shot figcaption {
   margin-top: 10px;
   font-size: 0.875rem;
