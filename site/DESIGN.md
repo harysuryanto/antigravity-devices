@@ -79,13 +79,15 @@ route one screen into the pane. The rest of the page is the signal chain,
 presented as hardware documentation rather than SaaS cards.
 
 Light appearance is a warm anodised aluminium panel in a studio. Dark
-appearance is the same rack after hours, with the screens still lit. The theme
-toggle keeps the hardware and changes the room.
+appearance is the same rack after hours, with the screens still lit. There is
+no appearance switch: the page follows the operating system, so the hardware
+stays the same and only the room changes with it.
 
 ## Palette
 
-All colour lives in `styles.css` as custom properties on `:root` and
-`html[data-theme="dark"]`. Key rules:
+All colour lives in `styles.css` as custom properties on `:root`, overridden
+inside `@media (prefers-color-scheme: dark)`. Component overrides follow the
+same rule. Key rules:
 
 - Panel text uses `--ink`, `--ink-2`, `--ink-3`; all body sizes clear 4.5:1.
 - Amber is an indicator, not a wash: jack rings, the active feed, the period in
@@ -94,6 +96,9 @@ All colour lives in `styles.css` as custom properties on `:root` and
   uses `--screen-*` so contrast survives both themes.
 - Selection, caret, scrollbars, and focus rings are themed from the same
   palette.
+- `color-scheme: light dark` is declared on `html`, so form controls and
+  scrollbars follow the system without script. There is no stored preference
+  and no toggle; JS never sets the appearance.
 
 ## Typography
 

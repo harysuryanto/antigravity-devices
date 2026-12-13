@@ -33,7 +33,7 @@ OWN-WORLD: Brushed aluminium panels, black anodised night mode, engraved condens
 
 STORY: This pane belongs in your workflow's rack: both platforms on one monitor, local and fast. The visitor sees the real pane, believes the local-loopback claim, and patches it in with one command.
 
-FIRST VIEWPORT: A full-width rack bay. Top rail: wordmark, in-page links, appearance switch, amber PATCH IN. Under it a wide monitor showing the real Pane demo, framed by an engraved status strip (LIVE FEED · 60 FPS · 127.0.0.1) and an amber tally. Below the monitor, one control panel holds the two-line condensed headline, a two-sentence offer, the install command with copy and the amber PATCH IN button, requirement chips, and two jack sockets labelled iPhone 17 Pro / Pixel 6 that repatch the monitor feed.
+FIRST VIEWPORT: A full-width rack bay. Top rail: wordmark, in-page links, GitHub, amber PATCH IN. The page follows the system appearance; there is no switch. Under it a wide monitor showing the real Pane demo, framed by an engraved status strip (LIVE FEED · 60 FPS · 127.0.0.1) and an amber tally. Below the monitor, one control panel holds the two-line condensed headline, a two-sentence offer, the install command with copy and the amber PATCH IN button, requirement chips, and two jack sockets labelled iPhone 17 Pro / Pixel 6 that repatch the monitor feed.
 
 FORM: Grounded candidate 7 of 7, the studio patch bay / outboard rack. seed:204ce0409655a5dc
 

@@ -4,49 +4,9 @@
 (function () {
   "use strict";
 
-  var root = document.documentElement;
-  var mqDark = window.matchMedia("(prefers-color-scheme: dark)");
   var mqMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var toast = document.querySelector("[data-toast]");
   var toastTimer = null;
-
-  /* ---------- Appearance ---------- */
-  function readSaved() {
-    try {
-      var v = localStorage.getItem("devices-theme");
-      return v === "light" || v === "dark" ? v : null;
-    } catch (e) { return null; }
-  }
-
-  function applyTheme(theme, persist) {
-    root.dataset.theme = theme;
-    root.style.colorScheme = theme;
-    if (persist) {
-      try { localStorage.setItem("devices-theme", theme); } catch (e) {}
-    }
-    var toggle = document.getElementById("theme-toggle");
-    if (toggle) {
-      var next = theme === "dark" ? "light" : "dark";
-      toggle.setAttribute("aria-label", "Switch to " + next + " appearance");
-      var text = toggle.querySelector("[data-theme-label]");
-      if (text) text.textContent = theme === "dark" ? "Light" : "Dark";
-    }
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#0e0f11" : "#e8e3d9");
-  }
-
-  applyTheme(readSaved() || (mqDark.matches ? "dark" : "light"), false);
-
-  var themeToggle = document.getElementById("theme-toggle");
-  if (themeToggle) {
-    themeToggle.addEventListener("click", function () {
-      applyTheme(root.dataset.theme === "dark" ? "light" : "dark", true);
-    });
-  }
-
-  mqDark.addEventListener("change", function (event) {
-    if (!readSaved()) applyTheme(event.matches ? "dark" : "light", false);
-  });
 
   /* Warm the appearance-swapped captures after load so a theme change never
      shows an empty frame. The hidden variants stay out of the first viewport. */
