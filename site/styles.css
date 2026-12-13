@@ -791,6 +791,15 @@ section {
   aspect-ratio: 1597 / 959;
 }
 
+.crossfade-stage--hero {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  aspect-ratio: auto;
+}
+
 .crossfade-stage .crossfade-img {
   width: 100%;
   height: 100%;

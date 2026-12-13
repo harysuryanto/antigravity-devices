@@ -138,6 +138,7 @@
             <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="interactive">Try it live</button>
             <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="ios">Light Mode · iOS</button>
             <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="android">Dark Mode · Android</button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="theme-loop">Light ↔ Dark</button>
           </div>
         </div>
 
@@ -156,6 +157,12 @@
           </div>
           <div class="stage-panel" data-stage-panel="android" hidden>
             <img class="stage-media" src="assets/img/live-android-dark.webp" alt="Full Antigravity window in Dark appearance with Pixel 6 display settings live, iPhone and Pixel tabs, and Android hardware controls" width="1597" height="959" loading="lazy">
+          </div>
+          <div class="stage-panel" data-stage-panel="theme-loop" hidden>
+            <div class="crossfade-stage crossfade-stage--hero">
+              <img class="crossfade-img crossfade-img--base" src="assets/img/live-ios-light.png" alt="Antigravity window in Light appearance with iPhone Settings live and Pixel tab ready" width="1597" height="959" loading="lazy">
+              <img class="crossfade-img crossfade-img--top" src="assets/img/live-android-dark.webp" alt="Antigravity window in Dark appearance with Pixel 6 display settings live and iPhone tab ready" width="1597" height="959" loading="lazy">
+            </div>
           </div>
         </div>
       </div>
@@ -255,10 +262,10 @@
           </ul>
         </div>
         <figure class="feature-media">
-          <div class="crossfade-stage">
-            <img class="crossfade-img crossfade-img--base" src="assets/img/live-ios-light.png" alt="Antigravity window in Light appearance with iPhone Settings live and Pixel tab ready" width="1597" height="959" loading="lazy">
-            <img class="crossfade-img crossfade-img--top" src="assets/img/live-android-dark.webp" alt="Antigravity window in Dark appearance with Pixel 6 display settings live and iPhone tab ready" width="1597" height="959" loading="lazy">
-          </div>
+          <picture>
+            <source srcset="assets/img/live-android-dark.webp" media="(prefers-color-scheme: dark)">
+            <img src="assets/img/live-ios-light.png" alt="Antigravity window showing live device preview with iPhone and Pixel tabs matching system appearance" width="1597" height="959" loading="lazy">
+          </picture>
           <figcaption>Automatically adapts to Light and Dark Appearance with persistent iPhone and Pixel tabs.</figcaption>
         </figure>
       </article>
