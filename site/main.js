@@ -75,27 +75,6 @@
   const stageTabs = document.querySelectorAll('[data-stage-tab]');
   const stagePanels = document.querySelectorAll('[data-stage-panel]');
   const heroVideo = document.getElementById('hero-video');
-  const videoToggle = document.getElementById('hero-video-toggle');
-  const stageReadout = document.getElementById('stage-readout');
-
-  const readouts = {
-    video: '60 fps · 127.0.0.1 loopback',
-    interactive: 'Interactive demo · Click Open or Start',
-    ios: 'Light Appearance · iOS Simulator',
-    android: 'Dark Appearance · Pixel 6 Emulator',
-  };
-
-  function updatePlayButton() {
-    if (!heroVideo || !videoToggle) return;
-    const use = videoToggle.querySelector('use');
-    if (heroVideo.paused) {
-      videoToggle.setAttribute('aria-label', 'Play demo video');
-      if (use) use.setAttribute('href', '#i-play');
-    } else {
-      videoToggle.setAttribute('aria-label', 'Pause demo video');
-      if (use) use.setAttribute('href', '#i-pause');
-    }
-  }
 
   stageTabs.forEach((tab) => {
     tab.addEventListener('click', () => {
@@ -110,54 +89,13 @@
         panel.hidden = !match;
         panel.classList.toggle('is-active', match);
       });
-      if (stageReadout && key && readouts[key]) {
-        stageReadout.textContent = readouts[key];
-      }
-      if (heroVideo && videoToggle) {
+      if (heroVideo) {
         if (key === 'video') {
-          videoToggle.hidden = false;
-          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            heroVideo.play().catch(() => {});
-          }
+          heroVideo.play().catch(() => {});
         } else {
-          videoToggle.hidden = true;
           heroVideo.pause();
         }
-        updatePlayButton();
       }
     });
   });
-
-  if (heroVideo && videoToggle) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      heroVideo.pause();
-      updatePlayButton();
-    }
-
-    videoToggle.addEventListener('click', () => {
-      if (heroVideo.paused) {
-        heroVideo.play().catch(() => {});
-      } else {
-        heroVideo.pause();
-      }
-      updatePlayButton();
-    });
-
-    heroVideo.addEventListener('play', updatePlayButton);
-    heroVideo.addEventListener('pause', updatePlayButton);
-
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting && !heroVideo.paused) {
-              heroVideo.pause();
-            }
-          });
-        },
-        { threshold: 0.15 }
-      );
-      observer.observe(heroVideo);
-    }
-  }
 })();
