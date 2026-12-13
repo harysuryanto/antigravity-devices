@@ -136,7 +136,6 @@
           <div class="stage-tabs" role="tablist" aria-label="Preview mode">
             <button type="button" class="stage-tab is-active" role="tab" aria-selected="true" data-stage-tab="video">Live 60 fps Demo</button>
             <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="interactive">Try it live</button>
-            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="theme-loop">Auto Theme</button>
           </div>
         </div>
 
@@ -149,12 +148,6 @@
           </div>
           <div class="stage-panel" data-stage-panel="interactive" hidden>
             <iframe class="stage-iframe" id="demo-pane-frame" src="demo-pane.html" title="Interactive Devices for Antigravity pane demo" loading="lazy"></iframe>
-          </div>
-          <div class="stage-panel" data-stage-panel="theme-loop" hidden>
-            <div class="crossfade-stage crossfade-stage--hero">
-              <img class="crossfade-img crossfade-img--base" src="assets/img/live-ios-light.png" alt="Antigravity window in Light appearance with iPhone Settings live and Pixel tab ready" width="1597" height="959" loading="lazy">
-              <img class="crossfade-img crossfade-img--top" src="assets/img/live-android-dark.webp" alt="Antigravity window in Dark appearance with Pixel 6 display settings live and iPhone tab ready" width="1597" height="959" loading="lazy">
-            </div>
           </div>
         </div>
       </div>
@@ -304,6 +297,26 @@
         <figure class="feature-media">
           <img src="assets/img/agent-control.png" alt="Antigravity executing device_open, device_snapshot, and device_act to inspect and tap General in iPhone Settings beside the live Devices pane" width="956" height="662" loading="lazy">
           <figcaption>Antigravity calling <code>device_open</code>, <code>device_snapshot</code>, and <code>device_act</code> beside the live iPhone 17 Pro preview.</figcaption>
+        </figure>
+      </article>
+
+      <!-- Feature 5: Native Antigravity Styling & Auto Theme -->
+      <article class="feature-row">
+        <div class="feature-text">
+          <h3 class="feature-title">Feels built into Antigravity—never like a third-party bolt-on</h3>
+          <p>Devices inherits Antigravity’s live Appearance theme, typography, and monochrome Auxiliary Pane language automatically, so you feel right at home from the first click.</p>
+          <ul class="feature-bullets">
+            <li><strong>Live Light &amp; Dark sync:</strong> Switches seamlessly with Antigravity Appearance—no separate theme toggles or mismatched chrome.</li>
+            <li><strong>Native Auxiliary Pane craft:</strong> Uses Antigravity’s own underline tabs, crisp <code>1.5px</code> iconography, and dynamic zoom scaling.</li>
+            <li><strong>Built-in self-updater:</strong> Checks GitHub Releases and updates in one click right from the picker.</li>
+          </ul>
+        </div>
+        <figure class="feature-media">
+          <div class="crossfade-stage">
+            <img class="crossfade-img crossfade-img--base" src="assets/img/live-ios-light.png" alt="Antigravity window in Light appearance with iPhone Settings live and Pixel tab ready" width="1597" height="959" loading="lazy">
+            <img class="crossfade-img crossfade-img--top" src="assets/img/live-android-dark.webp" alt="Antigravity window in Dark appearance with Pixel 6 display settings live and iPhone tab ready" width="1597" height="959" loading="lazy">
+          </div>
+          <figcaption>Seamless Light and Dark Appearance synchronization inside Antigravity’s Auxiliary Pane.</figcaption>
         </figure>
       </article>
     </div>
