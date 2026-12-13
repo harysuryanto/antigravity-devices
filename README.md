@@ -114,7 +114,7 @@ flowchart LR
 Download and install the latest release into Antigravity using `agy`:
 
 ```sh
-curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.7.1.tar.gz | tar -xz \
+curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.7.2.tar.gz | tar -xz \
   && agy plugin install ./antigravity-devices \
   && rm -rf ./antigravity-devices
 ```

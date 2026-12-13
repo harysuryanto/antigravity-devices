@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-14
+
 ### Added
-- Marketing landing page in `site/`, published to GitHub Pages by `.github/workflows/pages.yml`: light and dark appearances that follow the system setting, real product captures, a patchable feed monitor, and the one-line install command with copy-to-clipboard.
+- Display the current plugin version in the device picker footer.
+- Marketing landing page in `site/`, published to GitHub Pages by `.github/workflows/pages.yml`: light and dark appearances that follow the system setting, real product captures, an interactive Devices pane demo, and the one-line install command with copy-to-clipboard.
+
+### Fixed
+- Pass a safe working directory (`cwd`) when spawning `agent-device` so agent control commands don't fail when the host process inherits a restricted or missing directory.
 
 ## [0.7.1] - 2026-12-13
 
@@ -68,7 +74,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Persistent multi-device tabs with zero-flicker switching, full-stage `contain` scaling, live resolution/FPS telemetry, and live Light/Dark theme sync.
 - Portable Node.js 22+ launcher, bundled `rules/AGENTS.md` auto-open rule, and automated release archive packaging (`tar.gz`, `zip`, `SHA256SUMS.txt`).
 
-[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.1...v0.7.2
+[0.7.1]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/harysuryanto/antigravity-devices/releases/tag/v0.5.0
