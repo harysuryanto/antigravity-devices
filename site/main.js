@@ -98,4 +98,56 @@
       }
     });
   });
+
+  // Fullscreen Screenshot Lightbox
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxCaption = document.getElementById('lightbox-caption');
+  const lightboxClose = document.getElementById('lightbox-close');
+
+  if (lightbox && lightboxImg && lightboxCaption && lightboxClose) {
+    let closeTimer = null;
+
+    function openLightbox(img) {
+      clearTimeout(closeTimer);
+      lightboxImg.src = img.currentSrc || img.src;
+      lightboxImg.alt = img.alt || '';
+      const fig = img.closest('figure');
+      const cap = fig ? fig.querySelector('figcaption') : null;
+      lightboxCaption.textContent = cap ? cap.textContent.trim() : (img.alt || '');
+      lightbox.hidden = false;
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        lightbox.classList.add('is-open');
+      });
+      lightboxClose.focus();
+    }
+
+    function closeLightbox() {
+      if (lightbox.hidden) return;
+      lightbox.classList.remove('is-open');
+      document.body.style.overflow = '';
+      closeTimer = setTimeout(() => {
+        lightbox.hidden = true;
+        lightboxImg.src = '';
+      }, 220);
+    }
+
+    document.querySelectorAll('.feature-media img, .device-shot img').forEach((img) => {
+      img.addEventListener('click', () => openLightbox(img));
+    });
+
+    lightboxClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeLightbox();
+    });
+
+    lightbox.addEventListener('click', () => closeLightbox());
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !lightbox.hidden) {
+        closeLightbox();
+      }
+    });
+  }
 })();
