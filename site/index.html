@@ -157,47 +157,7 @@
             </video>
           </div>
           <div class="stage-panel" data-stage-panel="interactive" hidden>
-            <div class="sim-pane" id="sim-pane">
-              <div class="sim-topbar">
-                <button type="button" class="sim-all-btn is-active" id="sim-all-btn">
-                  <span>All devices</span>
-                  <span class="sim-count" id="sim-open-count">0</span>
-                </button>
-                <div class="sim-tab-strip" id="sim-tabs" role="tablist" aria-label="Open device tabs"></div>
-              </div>
-
-              <div class="sim-body">
-                <div class="sim-picker" id="sim-picker">
-                  <div class="sim-picker-controls">
-                    <input type="search" class="sim-search" id="sim-search" placeholder="Filter iOS simulators &amp; Android emulators…" aria-label="Filter devices">
-                    <label class="sim-agent-toggle">
-                      <input type="checkbox" id="sim-agent-control" checked>
-                      <span>Agent control</span>
-                    </label>
-                  </div>
-                  <div class="sim-groups" id="sim-groups"></div>
-                </div>
-
-                <div class="sim-viewer" id="sim-viewer" hidden>
-                  <div class="sim-telemetry">
-                    <span class="sim-telemetry-left" id="sim-telemetry-info"></span>
-                    <span class="sim-telemetry-right">60 fps · 127.0.0.1</span>
-                  </div>
-                  <div class="sim-canvas-wrap">
-                    <div class="sim-device-frame" id="sim-device-frame">
-                      <img id="sim-device-img" src="assets/img/iphone-preview.webp" alt="Interactive device preview">
-                      <div class="sim-flash" id="sim-flash" aria-hidden="true"></div>
-                    </div>
-                  </div>
-                  <div class="sim-dock" role="toolbar" aria-label="Device controls">
-                    <button type="button" class="sim-dock-btn" data-sim-action="home">Home</button>
-                    <button type="button" class="sim-dock-btn" data-sim-action="rotate">Rotate</button>
-                    <button type="button" class="sim-dock-btn" data-sim-action="bezel">Bezel</button>
-                    <button type="button" class="sim-dock-btn" data-sim-action="screenshot">Screenshot</button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <iframe class="stage-iframe" id="demo-pane-frame" src="demo-pane.html" title="Interactive Devices for Antigravity pane demo" loading="lazy"></iframe>
           </div>
           <div class="stage-panel" data-stage-panel="ios" hidden>
             <img class="stage-media" src="assets/img/live-ios-light.png" alt="Full Antigravity window in Light appearance with iPhone Settings live, iPhone and Pixel tabs, and iOS controls" width="1597" height="959" loading="lazy">
