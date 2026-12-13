@@ -676,6 +676,146 @@ section {
   background: var(--surface);
 }
 
+/* Fake Antigravity Window Shell for "Try it live" */
+
+.ag-window {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+
+.ag-titlebar {
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+.ag-titlebar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ag-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ag-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.ag-dots span:nth-child(1) { background: #ff5f57; }
+.ag-dots span:nth-child(2) { background: #febc2e; }
+.ag-dots span:nth-child(3) { background: #28c840; }
+
+.ag-conv-title {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ag-pane-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ag-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+.ag-chat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ag-chat-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ag-bubble-user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.ag-bubble-ai {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ag-bubble-ai p {
+  margin: 0;
+}
+
+.ag-bubble-ai strong {
+  color: var(--ink);
+}
+
+.ag-composer {
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.ag-aux-pane {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+@media (max-width: 760px) {
+  .ag-split {
+    grid-template-columns: 1fr;
+  }
+
+  .ag-chat {
+    display: none;
+  }
+}
+
 /* ==========================================================================
    Before vs After
    ========================================================================== */

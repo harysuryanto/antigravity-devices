@@ -25,7 +25,7 @@
 <link rel="preload" href="assets/fonts/archivo-100_900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 <script defer src="main.js?v=2"></script>
 <script type="application/ld+json">
 {
@@ -147,7 +147,37 @@
             </video>
           </div>
           <div class="stage-panel" data-stage-panel="interactive" hidden>
-            <iframe class="stage-iframe" id="demo-pane-frame" src="demo-pane.html" title="Interactive Devices for Antigravity pane demo" loading="lazy"></iframe>
+            <div class="ag-window">
+              <div class="ag-titlebar">
+                <div class="ag-titlebar-left">
+                  <span class="ag-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span class="ag-conv-title">Mobile App Preview Demo</span>
+                </div>
+                <div class="ag-titlebar-right">
+                  <span class="ag-pane-pill">
+                    <img src="assets/logo.svg" alt="" width="14" height="14">
+                    <span>Devices</span>
+                  </span>
+                </div>
+              </div>
+              <div class="ag-split">
+                <div class="ag-chat" aria-hidden="true">
+                  <div class="ag-chat-feed">
+                    <div class="ag-bubble-user">Open Devices so I can test my iOS and Android builds side by side.</div>
+                    <div class="ag-bubble-ai">
+                      <p>Opened the <strong>Devices</strong> pane on the right with your local simulators and emulators.</p>
+                      <p>Try clicking <strong>Open</strong> or <strong>Start</strong>, switching tabs, or using the bottom dock controls.</p>
+                    </div>
+                  </div>
+                  <div class="ag-composer">
+                    <span>Ask anything, @ to mention, / for actions</span>
+                  </div>
+                </div>
+                <div class="ag-aux-pane">
+                  <iframe class="stage-iframe" id="demo-pane-frame" src="demo-pane.html" title="Interactive Devices for Antigravity pane demo" loading="lazy"></iframe>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
