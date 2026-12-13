@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /demo-pane.html
 
 Sitemap: https://harysuryanto.github.io/antigravity-devices/sitemap.xml

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Devices for Antigravity — 60 fps iOS &amp; Android previews inside your chat</title>
 <meta name="description" content="Run local iOS simulators and Android emulators at 60 fps directly inside Antigravity's Auxiliary Pane. Zero alt-tabbing, persistent tabs, agent control, 100% local over 127.0.0.1. Free and MIT.">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://harysuryanto.github.io/antigravity-devices/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Devices for Antigravity">
@@ -24,6 +25,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/archivo-100_900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/hero-poster.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="styles.css?v=3">
 <script defer src="main.js?v=2"></script>
@@ -32,15 +34,60 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Devices for Antigravity",
+  "url": "https://harysuryanto.github.io/antigravity-devices/",
+  "image": "https://harysuryanto.github.io/antigravity-devices/assets/og.png",
+  "screenshot": "https://harysuryanto.github.io/antigravity-devices/assets/img/device-picker.webp",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS",
-  "description": "Preview and interact with local iOS simulators and Android emulators beside an Antigravity conversation on macOS.",
+  "description": "Preview and interact with local iOS simulators and Android emulators at 60 fps beside an Antigravity conversation on macOS.",
   "softwareVersion": "0.7.1",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
   "downloadUrl": "https://github.com/harysuryanto/antigravity-devices/releases/latest",
   "codeRepository": "https://github.com/harysuryanto/antigravity-devices",
-  "author": { "@type": "Person", "name": "Hary Suryanto", "url": "https://github.com/harysuryanto" }
+  "author": { "@type": "Person", "name": "Hary Suryanto", "url": "https://github.com/harysuryanto" },
+  "subjectOf": {
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does Devices send my screen or data to the cloud?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All HTTP and WebSocket preview streams bind strictly to 127.0.0.1 (local loopback). Screen contents and authentication tokens are never logged or sent externally."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need FFmpeg or agent-device to use it?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No—both are optional enhancements. Out of the box, iOS runs on native framebuffer capture and Android streams at up to 60 fps via bundled scrcpy + WebCodecs. Installing ffmpeg unlocks zero-latency mmap shared memory on Android, and installing agent-device unlocks UI snapshots, taps, typing, and scrolling for agents."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does closing a tab kill my running simulator or emulator?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Closing a tab, returning to All devices, or restarting the MCP server leaves your underlying iOS simulator or Android emulator running so you never lose app state. Use the explicit Stop button in the picker when you want to shut a device down."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do updates work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Devices includes an in-panel self-updater that checks GitHub Releases for newer versions and lets you update in one click directly from the Devices picker."
+        }
+      }
+    ]
+  }
 }
 </script>
 </head>
