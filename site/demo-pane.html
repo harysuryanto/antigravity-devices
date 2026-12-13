@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Devices — Interactive Demo</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ag-bg-fallback: #f7f7f8;
+    --ag-card-fallback: #ffffff;
+    --ag-muted-fallback: #eff0f1;
+    --ag-fg-fallback: #1d1f21;
+    --ag-fg-2-fallback: #3d4348;
+    --ag-fg-muted-fallback: #555e66;
+    --ag-border-fallback: rgba(0, 0, 0, 0.08);
+    --ag-card-border-fallback: rgba(0, 0, 0, 0.11);
+    --ag-primary-fallback: #007acc;
+    --ag-success-fallback: #4d853b;
+    --hover-mix: 5%;
+    --press-mix: 9%;
+    --fill-mix: 6.5%;
+    --field-mix: 4.8%;
+
+    --ag-bg: var(--ag-bg-fallback);
+    --ag-card: var(--ag-card-fallback);
+    --ag-muted: var(--ag-muted-fallback);
+    --ag-fg: var(--ag-fg-fallback);
+    --ag-fg-2: var(--ag-fg-2-fallback);
+    --ag-fg-muted: var(--ag-fg-muted-fallback);
+    --ag-border: var(--ag-border-fallback);
+    --ag-card-border: var(--ag-card-border-fallback);
+    --ag-primary: var(--ag-primary-fallback);
+    --ag-success: var(--ag-success-fallback);
+
+    --ag-hover: color-mix(in srgb, var(--ag-fg) var(--hover-mix), transparent);
+    --ag-press: color-mix(in srgb, var(--ag-fg) var(--press-mix), transparent);
+    --ag-line: color-mix(in srgb, var(--ag-fg) 8%, transparent);
+    --ag-fill: color-mix(in srgb, var(--ag-fg) var(--fill-mix), transparent);
+    --ag-field: color-mix(in srgb, var(--ag-fg) var(--field-mix), transparent);
+    --ag-ring: color-mix(in srgb, var(--ag-primary) 72%, transparent);
+
+    --ag-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --ag-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --text-2xs: 0.6875rem;
+    --text-xs: 0.75rem;
+    --text-sm: 0.8125rem;
+    --text-base: 0.875rem;
+    --weight-normal: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+
+    --r-sm: 4px;
+    --r-md: 6px;
+    --r-lg: 8px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ag-bg-fallback: #131313;
+      --ag-card-fallback: #1a1a1c;
+      --ag-muted-fallback: #202023;
+      --ag-fg-fallback: #fafafa;
+      --ag-fg-2-fallback: #d4d4d8;
+      --ag-fg-muted-fallback: #9e9ea6;
+      --ag-border-fallback: rgba(255, 255, 255, 0.08);
+      --ag-card-border-fallback: rgba(255, 255, 255, 0.11);
+      --ag-primary-fallback: #4da3ff;
+      --ag-success-fallback: #7aae66;
+      --hover-mix: 6.5%;
+      --press-mix: 11%;
+      --fill-mix: 8.5%;
+      --field-mix: 7%;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ag-bg-fallback: #131313;
+    --ag-card-fallback: #1a1a1c;
+    --ag-muted-fallback: #202023;
+    --ag-fg-fallback: #fafafa;
+    --ag-fg-2-fallback: #d4d4d8;
+    --ag-fg-muted-fallback: #9e9ea6;
+    --ag-border-fallback: rgba(255, 255, 255, 0.08);
+    --ag-card-border-fallback: rgba(255, 255, 255, 0.11);
+    --ag-primary-fallback: #4da3ff;
+    --ag-success-fallback: #7aae66;
+    --hover-mix: 6.5%;
+    --press-mix: 11%;
+    --fill-mix: 8.5%;
+    --field-mix: 7%;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ag-fg) 22%, transparent) transparent;
+  }
+  [hidden] { display: none !important; }
+  html { background: var(--ag-bg); }
+  body {
+    margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--ag-bg);
+    color: var(--ag-fg);
+    font-family: var(--ag-font);
+    font-size: var(--text-base);
+    font-weight: var(--weight-normal);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button, input { font: inherit; color: inherit; }
+  button {
+    border: 1px solid transparent;
+    border-radius: var(--r-md);
+    background: transparent;
+    cursor: pointer;
+    padding: 0 0.625rem;
+    min-height: 1.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+  }
+  button:focus, input:focus { outline: none; }
+  button:focus-visible { outline: 2px solid var(--ag-ring); outline-offset: 1px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+
+  .icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Aux Pane Underline Tab Bar */
+  .views {
+    flex: none;
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+    min-height: 2.25rem;
+    background: var(--ag-bg);
+    border-bottom: 1px solid var(--ag-line);
+  }
+  .views-divider {
+    flex: none;
+    width: 1px;
+    height: 0.875rem;
+    align-self: center;
+    background: var(--ag-line);
+  }
+  .nav-tab {
+    position: relative;
+    flex: none;
+    min-height: 2.25rem;
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ag-fg-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+  .nav-tab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: transparent;
+    transition: background-color 140ms var(--ease);
+  }
+  .nav-tab:hover:not(:disabled) { color: var(--ag-fg); background: transparent; }
+  .nav-tab[aria-current="true"] { color: var(--ag-fg); }
+  .nav-tab[aria-current="true"]::after { background: var(--ag-fg); }
+  .tab-count {
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-normal);
+    font-variant-numeric: tabular-nums;
+    color: var(--ag-fg-muted);
+    background: var(--ag-fill);
+    padding: 0.0625rem 0.375rem;
+    border-radius: 999px;
+    line-height: 1.3;
+  }
+
+  .tabs {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 0.75rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .device-tab {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+    min-height: 2.25rem;
+    user-select: none;
+  }
+  .device-tab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: transparent;
+    transition: background-color 140ms var(--ease);
+    pointer-events: none;
+  }
+  .device-tab:has([aria-current="true"])::after { background: var(--ag-fg); }
+  .tab-name {
+    border: 0;
+    border-radius: var(--r-sm);
+    padding: 0 0.25rem;
+    min-height: 1.75rem;
+    color: var(--ag-fg-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    max-width: 11rem;
+  }
+  .tab-name-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab-name:hover:not(:disabled) { color: var(--ag-fg); background: transparent; }
+  .tab-name[aria-current="true"] { color: var(--ag-fg); }
+  .tab-close {
+    width: 1.375rem;
+    height: 1.375rem;
+    min-height: 1.375rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    color: var(--ag-fg-muted);
+  }
+  .tab-close:hover:not(:disabled) { background: var(--ag-hover); color: var(--ag-fg); }
+
+  /* Picker */
+  .stage {
+    position: relative;
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .picker {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    width: 100%;
+    padding: 0 1rem 1.5rem;
+    background: var(--ag-bg);
+  }
+  .picker-inner {
+    width: 100%;
+    max-width: 44rem;
+    min-height: 100%;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .picker-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--ag-bg);
+    padding: 0.875rem 0 0.625rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .toolbar-actions { display: inline-flex; align-items: center; gap: 0.375rem; flex: none; }
+  .ghost-btn { color: var(--ag-fg-muted); padding: 0 0.5rem; flex: none; }
+  .ghost-btn:hover:not(:disabled) { background: var(--ag-hover); color: var(--ag-fg); }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding: 0 0.625rem;
+    border-radius: var(--r-lg);
+    background: var(--ag-field);
+    border: 1px solid transparent;
+    color: var(--ag-fg-muted);
+    transition: border-color 140ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
+  }
+  .search:focus-within {
+    background: var(--ag-card);
+    border-color: color-mix(in srgb, var(--ag-primary) 55%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ag-primary) 14%, transparent);
+    color: var(--ag-fg);
+  }
+  .search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 0.25rem 0;
+    font-size: var(--text-sm);
+    color: var(--ag-fg);
+    caret-color: var(--ag-primary);
+  }
+  .search input::placeholder { color: var(--ag-fg-muted); }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search-kbd {
+    flex: none;
+    font-family: var(--ag-mono);
+    font-size: var(--text-2xs);
+    color: var(--ag-fg-muted);
+    background: var(--ag-fill);
+    border-radius: var(--r-sm);
+    padding: 0.0625rem 0.3125rem;
+    line-height: 1.3;
+    pointer-events: none;
+  }
+  .search:focus-within .search-kbd { display: none; }
+
+  /* Agent Control Strip */
+  .agent-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.6875rem;
+    margin-bottom: 0.625rem;
+    border-radius: var(--r-lg);
+    background: var(--ag-card);
+    border: 1px solid var(--ag-card-border);
+  }
+  .agent-control-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.0625rem; }
+  .agent-control-title { font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--ag-fg); line-height: 1.3; }
+  .agent-control-subtitle { margin: 0; font-size: var(--text-2xs); color: var(--ag-fg-muted); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .switch {
+    position: relative;
+    flex: none;
+    width: 2rem;
+    height: 1.125rem;
+    min-height: 1.125rem;
+    padding: 0;
+    border: 1px solid var(--ag-card-border);
+    border-radius: 999px;
+    background: var(--ag-muted);
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: var(--ag-fg-muted);
+    transition: transform 150ms var(--ease), background-color 150ms var(--ease);
+  }
+  .switch[aria-checked="true"] { background: var(--ag-primary); border-color: transparent; }
+  .switch[aria-checked="true"]::after { transform: translateX(0.875rem); background: #ffffff; }
+
+  /* Platform Groups & Device Rows */
+  .platform-group { margin-top: 1.125rem; }
+  .platform-group:first-child { margin-top: 0.25rem; }
+  .group-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4375rem; padding-inline: 0.125rem; }
+  .group-title { display: inline-flex; align-items: center; gap: 0.375rem; margin: 0; font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--ag-fg-2); }
+  .group-count { font-size: var(--text-xs); color: var(--ag-fg-muted); font-variant-numeric: tabular-nums; }
+
+  .group-card {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--ag-card);
+    border: 1px solid var(--ag-card-border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+  }
+  .device-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.625rem;
+    padding: 0.5625rem 0.75rem;
+    align-items: center;
+    transition: background-color 120ms var(--ease);
+  }
+  .device-row + .device-row { border-top: 1px solid var(--ag-line); }
+  .device-row:hover { background: color-mix(in srgb, var(--ag-fg) 2.2%, transparent); }
+
+  .device-glyph {
+    position: relative;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--r-md);
+    background: var(--ag-fill);
+    color: var(--ag-fg-muted);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .device-glyph[data-running="true"] { background: color-mix(in srgb, var(--ag-fg) 9%, transparent); color: var(--ag-fg); }
+  .device-running-indicator {
+    position: absolute;
+    right: -0.125rem;
+    bottom: -0.125rem;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border: 1.5px solid var(--ag-card);
+    border-radius: 50%;
+    background: var(--ag-success);
+  }
+
+  .device-info { min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+  .device-title-row { display: flex; align-items: center; gap: 0.375rem; min-width: 0; flex-wrap: wrap; }
+  .device-name { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ag-fg); line-height: 1.35; }
+  .tab-badge { font-size: var(--text-2xs); font-weight: var(--weight-medium); color: var(--ag-fg-2); background: var(--ag-fill); padding: 0.0625rem 0.375rem; border-radius: var(--r-sm); line-height: 1.3; flex: none; }
+  .metadata { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--ag-fg-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; line-height: 1.35; }
+
+  .row-actions { display: inline-flex; align-items: center; gap: 0.375rem; flex: none; }
+  .stop-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--ag-fg-muted);
+    border-color: var(--ag-card-border);
+  }
+  .stop-btn:hover:not(:disabled) { background: var(--ag-hover); color: var(--ag-fg); }
+  .open { min-width: 4.125rem; padding: 0 0.6875rem; min-height: 1.75rem; border-radius: var(--r-md); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+  .open[data-variant="primary"] { background: var(--ag-fill); color: var(--ag-fg); border-color: transparent; }
+  .open[data-variant="primary"]:hover:not(:disabled) { background: var(--ag-press); }
+  .open[data-variant="secondary"] { background: transparent; color: var(--ag-fg-2); border-color: var(--ag-card-border); }
+  .open[data-variant="secondary"]:hover:not(:disabled) { background: var(--ag-hover); color: var(--ag-fg); }
+
+  /* Live Preview Stage */
+  .viewer {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--ag-bg);
+  }
+  .viewer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.3125rem 0.75rem;
+    border-bottom: 1px solid var(--ag-line);
+    font-size: var(--text-xs);
+    color: var(--ag-fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .viewer-meta { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .viewer-tools { display: inline-flex; align-items: center; gap: 0.25rem; }
+  .viewer-tool-btn {
+    color: var(--ag-fg-muted);
+    padding: 0 0.4375rem;
+    min-height: 1.5rem;
+    font-size: var(--text-xs);
+    border-radius: var(--r-sm);
+  }
+  .viewer-tool-btn:hover { background: var(--ag-hover); color: var(--ag-fg); }
+  .viewer-canvas {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.875rem;
+    overflow: hidden;
+  }
+  .device-frame {
+    position: relative;
+    height: 100%;
+    max-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    background: #14161a;
+    transition: transform 220ms var(--ease), padding 140ms var(--ease);
+  }
+  .device-frame[data-platform="ios"] { border-radius: 16.2% / 7.5%; }
+  .device-frame[data-platform="ios"] img { border-radius: 13.7% / 6.3%; }
+  .device-frame[data-platform="android"] { border-radius: 9.2% / 4.2%; }
+  .device-frame[data-platform="android"] img { border-radius: 6.8% / 3.06%; }
+  .device-frame.no-bezel { padding: 0; background: transparent; }
+  .device-frame.no-bezel[data-platform="ios"],
+  .device-frame.no-bezel[data-platform="ios"] img { border-radius: 13.7% / 6.3%; }
+  .device-frame.no-bezel[data-platform="android"],
+  .device-frame.no-bezel[data-platform="android"] img { border-radius: 6.8% / 3.06%; }
+  .device-frame.is-rotated { transform: rotate(-90deg) scale(0.72); }
+  .device-frame img { height: 100%; width: auto; max-height: 100%; object-fit: contain; }
+  .flash { position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
+  .flash.is-flashing { opacity: 0.75; }
+
+  .dock {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1875rem;
+    margin: 0 auto 0.625rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: 10px;
+    border: 1px solid var(--ag-card-border);
+    background: var(--ag-card);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  .dock-btn {
+    width: 1.875rem;
+    height: 1.875rem;
+    min-height: 1.875rem;
+    padding: 0;
+    color: var(--ag-fg-muted);
+    border-radius: var(--r-md);
+  }
+  .dock-btn .icon { width: 0.9375rem; height: 0.9375rem; }
+  .dock-btn:hover { background: var(--ag-hover); color: var(--ag-fg); }
+  .dock-btn.is-active { background: var(--ag-fill); color: var(--ag-fg); }
+
+  .toast {
+    position: fixed;
+    bottom: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    background: var(--ag-fg);
+    color: var(--ag-bg);
+    padding: 0.375rem 0.75rem;
+    border-radius: 999px;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <nav class="views" aria-label="Device views">
+    <button type="button" class="nav-tab" id="all-btn" aria-current="true">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+      <span>All devices</span>
+      <span class="tab-count" id="tab-count">1</span>
+    </button>
+    <span class="views-divider" aria-hidden="true"></span>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Open device tabs"></div>
+  </nav>
+
+  <main class="stage">
+    <section class="picker" id="picker" aria-label="Device picker">
+      <div class="picker-inner">
+        <div class="picker-header">
+          <div class="toolbar">
+            <h1>Devices</h1>
+            <div class="toolbar-actions">
+              <button type="button" class="ghost-btn" id="refresh-btn">Refresh</button>
+            </div>
+          </div>
+          <label class="search">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+            <input type="search" id="search" placeholder="Filter simulators and emulators" aria-label="Filter devices">
+            <span class="search-kbd" aria-hidden="true">/</span>
+          </label>
+        </div>
+
+        <div class="agent-control">
+          <div class="agent-control-copy">
+            <span class="agent-control-title">Agent control</span>
+            <p class="agent-control-subtitle" id="agent-sub">Allow Antigravity to list, boot, and inspect devices</p>
+          </div>
+          <button type="button" class="switch" id="agent-switch" role="switch" aria-checked="true" aria-label="Toggle Agent control"></button>
+        </div>
+
+        <div id="groups"></div>
+      </div>
+    </section>
+
+    <section class="viewer" id="viewer" hidden aria-label="Live device preview">
+      <div class="viewer-bar">
+        <span class="viewer-meta" id="viewer-meta"></span>
+        <div class="viewer-tools" id="viewer-tools"></div>
+      </div>
+      <div class="viewer-canvas">
+        <div class="device-frame" id="device-frame">
+          <img id="device-img" src="assets/img/iphone-preview.png" alt="Device preview">
+          <div class="flash" id="flash" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="dock" id="dock" role="toolbar" aria-label="Device controls"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(() => {
+  const theme = new URLSearchParams(window.location.search).get('theme');
+  if (theme === 'dark' || theme === 'light') {
+    document.documentElement.setAttribute('data-theme', theme);
+  }
+
+  const devices = [
+    { id: 'iphone-17-pro', name: 'iPhone 17 Pro', platform: 'ios', runtime: 'iOS 26.0', status: 'running', res: '1206×2622 · 60 fps', img: 'assets/img/iphone-preview.png' },
+    { id: 'iphone-16', name: 'iPhone 16', platform: 'ios', runtime: 'iOS 26.0', status: 'stopped', res: '1179×2556 · 60 fps', img: 'assets/img/iphone-preview.png' },
+    { id: 'pixel-6', name: 'Pixel 6', platform: 'android', runtime: 'API 35 · Metal', status: 'running', res: '1080×2400 · 60 fps', img: 'assets/img/pixel-preview.png' },
+    { id: 'pixel-9-pro', name: 'Pixel 9 Pro', platform: 'android', runtime: 'API 35 · Metal', status: 'stopped', res: '1280×2856 · 60 fps', img: 'assets/img/pixel-preview.png' },
+  ];
+
+  let openTabs = ['iphone-17-pro'];
+  let active = 'picker';
+  let query = '';
+  let rotated = false;
+  let bezel = true;
+  let toastTimer = null;
+
+  const allBtn = document.getElementById('all-btn');
+  const tabCount = document.getElementById('tab-count');
+  const tabsEl = document.getElementById('tabs');
+  const pickerEl = document.getElementById('picker');
+  const viewerEl = document.getElementById('viewer');
+  const groupsEl = document.getElementById('groups');
+  const searchEl = document.getElementById('search');
+  const agentSwitch = document.getElementById('agent-switch');
+  const agentSub = document.getElementById('agent-sub');
+  const viewerMeta = document.getElementById('viewer-meta');
+  const viewerTools = document.getElementById('viewer-tools');
+  const dockEl = document.getElementById('dock');
+  const deviceFrame = document.getElementById('device-frame');
+  const deviceImg = document.getElementById('device-img');
+  const flashEl = document.getElementById('flash');
+  const toastEl = document.getElementById('toast');
+
+  const dockIcons = {
+    back: '<svg class="icon" viewBox="0 0 16 16"><path d="M10.5 3.5 6 8l4.5 4.5"/></svg>',
+    home: '<svg class="icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>',
+    recents: '<svg class="icon" viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>',
+    keyboard: '<svg class="icon" viewBox="0 0 16 16"><rect x="1.75" y="4" width="12.5" height="8" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M11.5 7h.01M5.5 9.5h5"/></svg>',
+    rotate: '<svg class="icon" viewBox="0 0 16 16"><path d="M12.5 8a4.5 4.5 0 1 1-1.3-3.2L13 6.5"/><path d="M13 3.5v3h-3"/></svg>',
+    screenshot: '<svg class="icon" viewBox="0 0 16 16"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h1.3l1-1.25h3.4L10.7 4H12a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-6Z"/><circle cx="8" cy="8.5" r="2.25"/></svg>',
+    bezel: '<svg class="icon" viewBox="0 0 16 16"><rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75"/><path d="M7 12h2"/></svg>',
+    inspect: '<svg class="icon" viewBox="0 0 16 16"><circle cx="7.5" cy="7.5" r="4.25"/><path d="m10.75 10.75 2.75 2.75"/></svg>',
+    power: '<svg class="icon" viewBox="0 0 16 16"><path d="M8 2.25v5.25"/><path d="M11.5 4.25a5 5 0 1 1-7 0"/></svg>',
+  };
+
+  function handleDockAction(act, d) {
+    if (act === 'rotate') {
+      rotated = !rotated;
+      render();
+    } else if (act === 'bezel') {
+      bezel = !bezel;
+      render();
+    } else if (act === 'screenshot') {
+      flashEl.classList.add('is-flashing');
+      setTimeout(() => flashEl.classList.remove('is-flashing'), 160);
+      toast('Screenshot saved to Desktop');
+    } else if (d) {
+      const label = act.charAt(0).toUpperCase() + act.slice(1);
+      toast(`${label} sent to ${d.name}`);
+    }
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2000);
+  }
+
+  const byId = (id) => devices.find((d) => d.id === id);
+
+  function openDevice(id) {
+    if (!openTabs.includes(id)) openTabs.push(id);
+    active = id;
+    render();
+  }
+
+  function closeTab(id) {
+    const d = byId(id);
+    openTabs = openTabs.filter((t) => t !== id);
+    if (active === id) active = openTabs.length ? openTabs[openTabs.length - 1] : 'picker';
+    if (d && d.status === 'running') toast(`Tab closed · ${d.name} is still running`);
+    render();
+  }
+
+  function startDevice(id) {
+    const d = byId(id);
+    if (!d || d.status !== 'stopped') return;
+    d.status = 'booting';
+    render();
+    setTimeout(() => {
+      d.status = 'running';
+      openDevice(id);
+      toast(`${d.name} started`);
+    }, 550);
+  }
+
+  function stopDevice(id) {
+    const d = byId(id);
+    if (!d) return;
+    d.status = 'stopped';
+    openTabs = openTabs.filter((t) => t !== id);
+    if (active === id) active = 'picker';
+    toast(`${d.name} stopped`);
+    render();
+  }
+
+  function render() {
+    tabCount.textContent = String(openTabs.length);
+    allBtn.setAttribute('aria-current', String(active === 'picker'));
+
+    tabsEl.innerHTML = '';
+    openTabs.forEach((id) => {
+      const d = byId(id);
+      if (!d) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'device-tab';
+      wrap.innerHTML = `
+        <button type="button" class="tab-name" aria-current="${active === id}">
+          <span class="tab-name-label">${d.name}</span>
+        </button>
+        <button type="button" class="tab-close" aria-label="Close ${d.name}">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+        </button>
+      `;
+      wrap.querySelector('.tab-name').addEventListener('click', () => { active = id; render(); });
+      wrap.querySelector('.tab-close').addEventListener('click', () => closeTab(id));
+      wrap.addEventListener('auxclick', (e) => { if (e.button === 1) { e.preventDefault(); closeTab(id); } });
+      tabsEl.appendChild(wrap);
+    });
+
+    const onPicker = active === 'picker';
+    pickerEl.hidden = !onPicker;
+    viewerEl.hidden = onPicker;
+
+    if (onPicker) {
+      const q = query.trim().toLowerCase();
+      groupsEl.innerHTML = '';
+      [
+        { key: 'ios', label: 'iOS simulators' },
+        { key: 'android', label: 'Android emulators' },
+      ].forEach((g) => {
+        const list = devices.filter((d) => d.platform === g.key && (!q || d.name.toLowerCase().includes(q) || d.runtime.toLowerCase().includes(q)));
+        const sec = document.createElement('section');
+        sec.className = 'platform-group';
+        sec.innerHTML = `
+          <div class="group-header">
+            <h2 class="group-title">${g.label}</h2>
+            <span class="group-count">${list.length}</span>
+          </div>
+          <ul class="group-card"></ul>
+        `;
+        const ul = sec.querySelector('.group-card');
+        list.forEach((d) => {
+          const li = document.createElement('li');
+          li.className = 'device-row';
+          const status = d.status === 'running' ? 'Running' : d.status === 'booting' ? 'Starting…' : 'Stopped';
+          const inTab = openTabs.includes(d.id);
+          li.innerHTML = `
+            <div class="device-glyph" data-running="${d.status === 'running'}">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4.5" y="1.75" width="7" height="12.5" rx="1.5"/><path d="M7 12h2"/></svg>
+              ${d.status === 'running' ? '<span class="device-running-indicator" aria-hidden="true"></span>' : ''}
+            </div>
+            <div class="device-info">
+              <div class="device-title-row">
+                <span class="device-name">${d.name}</span>
+                ${inTab ? '<span class="tab-badge">Open</span>' : ''}
+              </div>
+              <div class="metadata">${d.runtime} · ${status}</div>
+            </div>
+            <div class="row-actions"></div>
+          `;
+          const actions = li.querySelector('.row-actions');
+          if (d.status === 'running') {
+            const stopBtn = document.createElement('button');
+            stopBtn.type = 'button';
+            stopBtn.className = 'stop-btn';
+            stopBtn.title = `Stop ${d.name}`;
+            stopBtn.setAttribute('aria-label', `Stop ${d.name}`);
+            stopBtn.innerHTML = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.25"/></svg>';
+            stopBtn.addEventListener('click', () => stopDevice(d.id));
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'open';
+            openBtn.dataset.variant = 'primary';
+            openBtn.textContent = 'Open';
+            openBtn.addEventListener('click', () => openDevice(d.id));
+            actions.append(stopBtn, openBtn);
+          } else {
+            const startBtn = document.createElement('button');
+            startBtn.type = 'button';
+            startBtn.className = 'open';
+            startBtn.dataset.variant = 'secondary';
+            startBtn.textContent = d.status === 'booting' ? 'Starting…' : 'Start';
+            startBtn.disabled = d.status === 'booting';
+            startBtn.addEventListener('click', () => startDevice(d.id));
+            actions.append(startBtn);
+          }
+          ul.appendChild(li);
+        });
+        groupsEl.appendChild(sec);
+      });
+    } else {
+      const d = byId(active);
+      if (d) {
+        viewerMeta.textContent = d.res;
+        deviceImg.src = d.img;
+        deviceImg.alt = `${d.name} preview`;
+        deviceFrame.dataset.platform = d.platform;
+        deviceFrame.classList.toggle('is-rotated', rotated);
+        deviceFrame.classList.toggle('no-bezel', !bezel);
+
+        const devtoolsIcon = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
+        const slidersIcon = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.5" fill="var(--ag-bg)"/><circle cx="10.5" cy="8" r="1.5" fill="var(--ag-bg)"/><circle cx="6.5" cy="11.5" r="1.5" fill="var(--ag-bg)"/></svg>';
+        const chevronIcon = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.75 6.5 8 9.75 11.25 6.5"/></svg>';
+        viewerTools.innerHTML = d.platform === 'ios'
+          ? `<button type="button" class="viewer-tool-btn" data-tool="Inspector">${devtoolsIcon}<span>Inspector</span></button><button type="button" class="viewer-tool-btn" data-tool="iOS tools">${slidersIcon}<span>iOS tools</span>${chevronIcon}</button>`
+          : `<button type="button" class="viewer-tool-btn" data-tool="Android tools">${slidersIcon}<span>Android tools</span>${chevronIcon}</button>`;
+        viewerTools.querySelectorAll('.viewer-tool-btn').forEach((b) => {
+          b.addEventListener('click', () => toast(`${b.dataset.tool} (available in Antigravity)`));
+        });
+
+        const dockItems = d.platform === 'ios'
+          ? [
+              { id: 'home', label: 'Home' },
+              { id: 'rotate', label: 'Rotate', active: rotated },
+              { id: 'screenshot', label: 'Screenshot' },
+              { id: 'bezel', label: 'Bezel', active: !bezel },
+              { id: 'inspect', label: 'Inspect' },
+            ]
+          : [
+              { id: 'back', label: 'Back' },
+              { id: 'home', label: 'Home' },
+              { id: 'recents', label: 'Recents' },
+              { id: 'keyboard', label: 'Virtual Keyboard' },
+              { id: 'rotate', label: 'Rotate', active: rotated },
+              { id: 'screenshot', label: 'Screenshot' },
+              { id: 'bezel', label: 'Bezel', active: !bezel },
+              { id: 'power', label: 'Power' },
+            ];
+        dockEl.innerHTML = '';
+        dockItems.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dock-btn' + (item.active ? ' is-active' : '');
+          btn.title = item.label;
+          btn.setAttribute('aria-label', item.label);
+          btn.innerHTML = dockIcons[item.id];
+          btn.addEventListener('click', () => handleDockAction(item.id, d));
+          dockEl.appendChild(btn);
+        });
+      }
+    }
+  }
+
+  allBtn.addEventListener('click', () => { active = 'picker'; render(); });
+  searchEl.addEventListener('input', (e) => { query = e.target.value; render(); });
+  document.getElementById('refresh-btn').addEventListener('click', () => toast('Device list refreshed'));
+  agentSwitch.addEventListener('click', () => {
+    const next = agentSwitch.getAttribute('aria-checked') !== 'true';
+    agentSwitch.setAttribute('aria-checked', String(next));
+    agentSub.textContent = next
+      ? 'Allow Antigravity to list, boot, and inspect devices'
+      : 'Manual-only previews (agent tools disabled)';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
