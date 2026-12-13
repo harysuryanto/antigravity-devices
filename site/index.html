@@ -83,7 +83,7 @@
         <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
         <span class="icon-link-label">GitHub</span>
       </a>
-      <a class="btn btn-primary btn-sm" href="#install">Install Free</a>
+      <a class="btn btn-primary btn-sm" href="#install">Install</a>
     </div>
   </div>
 </header>
@@ -255,10 +255,10 @@
           </ul>
         </div>
         <figure class="feature-media">
-          <picture>
-            <source srcset="assets/img/live-android-dark.webp" media="(prefers-color-scheme: dark)">
-            <img src="assets/img/live-ios-light.png" alt="Antigravity window showing live device preview with iPhone and Pixel tabs matching system appearance" width="1597" height="959" loading="lazy">
-          </picture>
+          <div class="crossfade-stage">
+            <img class="crossfade-img crossfade-img--base" src="assets/img/live-ios-light.png" alt="Antigravity window in Light appearance with iPhone Settings live and Pixel tab ready" width="1597" height="959" loading="lazy">
+            <img class="crossfade-img crossfade-img--top" src="assets/img/live-android-dark.webp" alt="Antigravity window in Dark appearance with Pixel 6 display settings live and iPhone tab ready" width="1597" height="959" loading="lazy">
+          </div>
           <figcaption>Automatically adapts to Light and Dark Appearance with persistent iPhone and Pixel tabs.</figcaption>
         </figure>
       </article>
