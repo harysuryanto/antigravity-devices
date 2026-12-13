@@ -136,6 +136,7 @@
         <div class="stage-chrome">
           <div class="stage-tabs" role="tablist" aria-label="Preview mode">
             <button type="button" class="stage-tab is-active" role="tab" aria-selected="true" data-stage-tab="video">Live 60 fps Demo</button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="interactive">Try it live</button>
             <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="ios">Light Mode · iOS</button>
             <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="android">Dark Mode · Android</button>
           </div>
@@ -154,6 +155,49 @@
               <source src="assets/img/hero-demo.webm" type="video/webm">
               <source src="assets/img/hero-demo.mp4" type="video/mp4">
             </video>
+          </div>
+          <div class="stage-panel" data-stage-panel="interactive" hidden>
+            <div class="sim-pane" id="sim-pane">
+              <div class="sim-topbar">
+                <button type="button" class="sim-all-btn is-active" id="sim-all-btn">
+                  <span>All devices</span>
+                  <span class="sim-count" id="sim-open-count">0</span>
+                </button>
+                <div class="sim-tab-strip" id="sim-tabs" role="tablist" aria-label="Open device tabs"></div>
+              </div>
+
+              <div class="sim-body">
+                <div class="sim-picker" id="sim-picker">
+                  <div class="sim-picker-controls">
+                    <input type="search" class="sim-search" id="sim-search" placeholder="Filter iOS simulators &amp; Android emulators…" aria-label="Filter devices">
+                    <label class="sim-agent-toggle">
+                      <input type="checkbox" id="sim-agent-control" checked>
+                      <span>Agent control</span>
+                    </label>
+                  </div>
+                  <div class="sim-groups" id="sim-groups"></div>
+                </div>
+
+                <div class="sim-viewer" id="sim-viewer" hidden>
+                  <div class="sim-telemetry">
+                    <span class="sim-telemetry-left" id="sim-telemetry-info"></span>
+                    <span class="sim-telemetry-right">60 fps · 127.0.0.1</span>
+                  </div>
+                  <div class="sim-canvas-wrap">
+                    <div class="sim-device-frame" id="sim-device-frame">
+                      <img id="sim-device-img" src="assets/img/iphone-preview.webp" alt="Interactive device preview">
+                      <div class="sim-flash" id="sim-flash" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                  <div class="sim-dock" role="toolbar" aria-label="Device controls">
+                    <button type="button" class="sim-dock-btn" data-sim-action="home">Home</button>
+                    <button type="button" class="sim-dock-btn" data-sim-action="rotate">Rotate</button>
+                    <button type="button" class="sim-dock-btn" data-sim-action="bezel">Bezel</button>
+                    <button type="button" class="sim-dock-btn" data-sim-action="screenshot">Screenshot</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="stage-panel" data-stage-panel="ios" hidden>
             <img class="stage-media" src="assets/img/live-ios-light.png" alt="Full Antigravity window in Light appearance with iPhone Settings live, iPhone and Pixel tabs, and iOS controls" width="1597" height="959" loading="lazy">
