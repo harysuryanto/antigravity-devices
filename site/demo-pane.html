@@ -489,7 +489,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.375rem 0.75rem;
+    padding: 0.3125rem 0.75rem;
     border-bottom: 1px solid var(--ag-line);
     font-size: var(--text-xs);
     color: var(--ag-fg-muted);
@@ -497,6 +497,15 @@
   }
   .viewer-meta { display: inline-flex; align-items: center; gap: 0.375rem; }
   .viewer-dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--ag-success); }
+  .viewer-tools { display: inline-flex; align-items: center; gap: 0.25rem; }
+  .viewer-tool-btn {
+    color: var(--ag-fg-muted);
+    padding: 0 0.4375rem;
+    min-height: 1.5rem;
+    font-size: var(--text-xs);
+    border-radius: var(--r-sm);
+  }
+  .viewer-tool-btn:hover { background: var(--ag-hover); color: var(--ag-fg); }
   .viewer-canvas {
     flex: 1 1 0%;
     min-height: 0;
@@ -536,16 +545,19 @@
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    padding: 0.4375rem 0.75rem;
+    padding: 0.375rem 0.75rem;
     border-top: 1px solid var(--ag-line);
     background: var(--ag-bg);
   }
   .dock-btn {
+    width: 1.875rem;
+    height: 1.875rem;
+    min-height: 1.875rem;
+    padding: 0;
     color: var(--ag-fg-muted);
-    padding: 0 0.5625rem;
-    min-height: 1.75rem;
     border-radius: var(--r-md);
   }
+  .dock-btn .icon { width: 0.9375rem; height: 0.9375rem; }
   .dock-btn:hover { background: var(--ag-hover); color: var(--ag-fg); }
   .dock-btn.is-active { background: var(--ag-fill); color: var(--ag-fg); }
 
@@ -608,7 +620,7 @@
     <section class="viewer" id="viewer" hidden aria-label="Live device preview">
       <div class="viewer-bar">
         <span class="viewer-meta"><span class="viewer-dot" aria-hidden="true"></span><span id="viewer-meta"></span></span>
-        <span>60 fps</span>
+        <div class="viewer-tools" id="viewer-tools"></div>
       </div>
       <div class="viewer-canvas">
         <div class="device-frame" id="device-frame">
@@ -616,12 +628,7 @@
           <div class="flash" id="flash" aria-hidden="true"></div>
         </div>
       </div>
-      <div class="dock" role="toolbar" aria-label="Device controls">
-        <button type="button" class="dock-btn" data-act="home">Home</button>
-        <button type="button" class="dock-btn" data-act="rotate">Rotate</button>
-        <button type="button" class="dock-btn" data-act="bezel">Bezel</button>
-        <button type="button" class="dock-btn" data-act="screenshot">Screenshot</button>
-      </div>
+      <div class="dock" id="dock" role="toolbar" aria-label="Device controls"></div>
     </section>
   </main>
 
@@ -635,10 +642,10 @@
   }
 
   const devices = [
-    { id: 'iphone-17-pro', name: 'iPhone 17 Pro', platform: 'ios', runtime: 'iOS 26.0', status: 'running', res: '1206×2622 · serve-sim', img: 'assets/img/iphone-preview.png' },
-    { id: 'iphone-16', name: 'iPhone 16', platform: 'ios', runtime: 'iOS 26.0', status: 'stopped', res: '1179×2556 · serve-sim', img: 'assets/img/iphone-preview.png' },
-    { id: 'pixel-6', name: 'Pixel 6', platform: 'android', runtime: 'API 35 · Metal', status: 'running', res: '1080×2400 · mmap + libx264', img: 'assets/img/pixel-preview.png' },
-    { id: 'pixel-9-pro', name: 'Pixel 9 Pro', platform: 'android', runtime: 'API 35 · Metal', status: 'stopped', res: '1280×2856 · mmap + libx264', img: 'assets/img/pixel-preview.png' },
+    { id: 'iphone-17-pro', name: 'iPhone 17 Pro', platform: 'ios', runtime: 'iOS 26.0', status: 'running', res: '1206×2622 · 60 fps', img: 'assets/img/iphone-preview.png' },
+    { id: 'iphone-16', name: 'iPhone 16', platform: 'ios', runtime: 'iOS 26.0', status: 'stopped', res: '1179×2556 · 60 fps', img: 'assets/img/iphone-preview.png' },
+    { id: 'pixel-6', name: 'Pixel 6', platform: 'android', runtime: 'API 35 · Metal', status: 'running', res: '1080×2400 · 60 fps', img: 'assets/img/pixel-preview.png' },
+    { id: 'pixel-9-pro', name: 'Pixel 9 Pro', platform: 'android', runtime: 'API 35 · Metal', status: 'stopped', res: '1280×2856 · 60 fps', img: 'assets/img/pixel-preview.png' },
   ];
 
   let openTabs = ['iphone-17-pro'];
@@ -658,10 +665,41 @@
   const agentSwitch = document.getElementById('agent-switch');
   const agentSub = document.getElementById('agent-sub');
   const viewerMeta = document.getElementById('viewer-meta');
+  const viewerTools = document.getElementById('viewer-tools');
+  const dockEl = document.getElementById('dock');
   const deviceFrame = document.getElementById('device-frame');
   const deviceImg = document.getElementById('device-img');
   const flashEl = document.getElementById('flash');
   const toastEl = document.getElementById('toast');
+
+  const dockIcons = {
+    back: '<svg class="icon" viewBox="0 0 16 16"><path d="M10.5 3.5 6 8l4.5 4.5"/></svg>',
+    home: '<svg class="icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>',
+    recents: '<svg class="icon" viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>',
+    keyboard: '<svg class="icon" viewBox="0 0 16 16"><rect x="1.75" y="4" width="12.5" height="8" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M11.5 7h.01M5.5 9.5h5"/></svg>',
+    rotate: '<svg class="icon" viewBox="0 0 16 16"><path d="M12.5 8a4.5 4.5 0 1 1-1.3-3.2L13 6.5"/><path d="M13 3.5v3h-3"/></svg>',
+    screenshot: '<svg class="icon" viewBox="0 0 16 16"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h1.3l1-1.25h3.4L10.7 4H12a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-6Z"/><circle cx="8" cy="8.5" r="2.25"/></svg>',
+    bezel: '<svg class="icon" viewBox="0 0 16 16"><rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75"/><path d="M7 12h2"/></svg>',
+    inspect: '<svg class="icon" viewBox="0 0 16 16"><circle cx="7.5" cy="7.5" r="4.25"/><path d="m10.75 10.75 2.75 2.75"/></svg>',
+    power: '<svg class="icon" viewBox="0 0 16 16"><path d="M8 2.25v5.25"/><path d="M11.5 4.25a5 5 0 1 1-7 0"/></svg>',
+  };
+
+  function handleDockAction(act, d) {
+    if (act === 'rotate') {
+      rotated = !rotated;
+      render();
+    } else if (act === 'bezel') {
+      bezel = !bezel;
+      render();
+    } else if (act === 'screenshot') {
+      flashEl.classList.add('is-flashing');
+      setTimeout(() => flashEl.classList.remove('is-flashing'), 160);
+      toast('Screenshot saved to Desktop');
+    } else if (d) {
+      const label = act.charAt(0).toUpperCase() + act.slice(1);
+      toast(`${label} sent to ${d.name}`);
+    }
+  }
 
   function toast(msg) {
     toastEl.textContent = msg;
@@ -806,12 +844,49 @@
     } else {
       const d = byId(active);
       if (d) {
-        viewerMeta.textContent = `${d.name} · ${d.res}`;
+        viewerMeta.textContent = d.res;
         deviceImg.src = d.img;
         deviceImg.alt = `${d.name} preview`;
         deviceFrame.dataset.platform = d.platform;
         deviceFrame.classList.toggle('is-rotated', rotated);
         deviceFrame.classList.toggle('no-bezel', !bezel);
+
+        viewerTools.innerHTML = d.platform === 'ios'
+          ? `<button type="button" class="viewer-tool-btn" data-tool="Inspector">Inspector</button><button type="button" class="viewer-tool-btn" data-tool="iOS tools">iOS tools ▾</button>`
+          : `<button type="button" class="viewer-tool-btn" data-tool="Android tools">Android tools ▾</button>`;
+        viewerTools.querySelectorAll('.viewer-tool-btn').forEach((b) => {
+          b.addEventListener('click', () => toast(`${b.dataset.tool} (available in Antigravity)`));
+        });
+
+        const dockItems = d.platform === 'ios'
+          ? [
+              { id: 'home', label: 'Home' },
+              { id: 'rotate', label: 'Rotate', active: rotated },
+              { id: 'screenshot', label: 'Screenshot' },
+              { id: 'bezel', label: 'Bezel', active: !bezel },
+              { id: 'inspect', label: 'Inspect' },
+            ]
+          : [
+              { id: 'back', label: 'Back' },
+              { id: 'home', label: 'Home' },
+              { id: 'recents', label: 'Recents' },
+              { id: 'keyboard', label: 'Virtual Keyboard' },
+              { id: 'rotate', label: 'Rotate', active: rotated },
+              { id: 'screenshot', label: 'Screenshot' },
+              { id: 'bezel', label: 'Bezel', active: !bezel },
+              { id: 'power', label: 'Power' },
+            ];
+        dockEl.innerHTML = '';
+        dockItems.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dock-btn' + (item.active ? ' is-active' : '');
+          btn.title = item.label;
+          btn.setAttribute('aria-label', item.label);
+          btn.innerHTML = dockIcons[item.id];
+          btn.addEventListener('click', () => handleDockAction(item.id, d));
+          dockEl.appendChild(btn);
+        });
       }
     }
   }
@@ -825,28 +900,6 @@
     agentSub.textContent = next
       ? 'Allow Antigravity to list, boot, and inspect devices'
       : 'Manual-only previews (agent tools disabled)';
-  });
-
-  document.querySelectorAll('[data-act]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const act = btn.getAttribute('data-act');
-      const d = byId(active);
-      if (act === 'rotate') {
-        rotated = !rotated;
-        btn.classList.toggle('is-active', rotated);
-        render();
-      } else if (act === 'bezel') {
-        bezel = !bezel;
-        btn.classList.toggle('is-active', !bezel);
-        render();
-      } else if (act === 'screenshot') {
-        flashEl.classList.add('is-flashing');
-        setTimeout(() => flashEl.classList.remove('is-flashing'), 160);
-        toast('Screenshot saved to Desktop');
-      } else if (act === 'home' && d) {
-        toast(`Home sent to ${d.name}`);
-      }
-    });
   });
 
   render();
