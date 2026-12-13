@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { promisify } from "node:util";
 import { resolveDevice } from "./devices.mjs";
 import { findAgentDevice } from "./settings.mjs";
@@ -69,6 +71,18 @@ export function buildWaitArgs({ mode = "stable", value, timeoutMs }) {
   return args;
 }
 
+export function resolveSafeCwd() {
+  try {
+    const cwd = process.cwd();
+    if (cwd && existsSync(cwd)) return cwd;
+  } catch {
+    // process.cwd() throws ENOENT (uv_cwd) if the MCP server's working directory was deleted.
+  }
+  const home = homedir();
+  if (home && existsSync(home)) return home;
+  return tmpdir();
+}
+
 async function runAgentDevice(device, commandArgs, timeout = 30_000) {
   const bin = findAgentDevice();
   if (!bin) {
@@ -80,6 +94,7 @@ async function runAgentDevice(device, commandArgs, timeout = 30_000) {
   const args = [...commandArgs, ...buildTargetArgs(device)];
   try {
     const { stdout, stderr } = await exec(bin, args, {
+      cwd: resolveSafeCwd(),
       timeout,
       maxBuffer: 10 * 1024 * 1024
     });
