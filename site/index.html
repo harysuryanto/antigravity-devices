@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Devices for Antigravity — iOS &amp; Android, live in the conversation</title>
-<meta name="description" content="Devices puts local iOS simulators and Android emulators inside Antigravity's Auxiliary Pane. 60 fps, persistent tabs, touch and keyboard control, local loopback, no cloud. Free and MIT.">
+<title>Devices for Antigravity — 60 fps iOS &amp; Android previews inside your chat</title>
+<meta name="description" content="Run local iOS simulators and Android emulators at 60 fps directly inside Antigravity's Auxiliary Pane. Zero alt-tabbing, persistent tabs, agent control, 100% local over 127.0.0.1. Free and MIT.">
 <link rel="canonical" href="https://harysuryanto.github.io/antigravity-devices/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Devices for Antigravity">
-<meta property="og:title" content="iOS and Android. One pane.">
-<meta property="og:description" content="Live simulators and emulators inside Antigravity's Auxiliary Pane. 60 fps, persistent tabs, local loopback, no cloud.">
+<meta property="og:title" content="iOS &amp; Android at 60 fps. Right inside Antigravity.">
+<meta property="og:description" content="Embed local iOS simulators and Android emulators directly beside your Antigravity conversation. Ultra-low touch latency, persistent tabs, 100% local.">
 <meta property="og:url" content="https://harysuryanto.github.io/antigravity-devices/">
 <meta property="og:image" content="https://harysuryanto.github.io/antigravity-devices/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Devices for Antigravity">
-<meta name="twitter:description" content="iOS and Android. One pane. Live at 60 fps beside your agent.">
+<meta name="twitter:description" content="iOS &amp; Android at 60 fps right inside Antigravity. Zero alt-tabbing, 100% local.">
 <meta name="twitter:image" content="https://harysuryanto.github.io/antigravity-devices/assets/og.png">
-<meta name="theme-color" content="#d6d2c9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1c20" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preload" href="assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-100_900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
 <script defer src="main.js"></script>
@@ -50,615 +50,526 @@
 <svg class="sprite" aria-hidden="true" focusable="false">
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4H6.5A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M4 17.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M9.5 20.5c-4 1.2-4-2.2-5.5-2.7m11 5v-3.4c0-1 .1-1.4-.5-2 2.3-.3 4.6-1.1 4.6-5.1 0-1.1-.4-2.1-1-2.9.1-.3.5-1.4-.1-2.9 0 0-.9-.3-2.9 1.1a10 10 0 0 0-5.2 0C7.9 6.2 7 6.5 7 6.5c-.6 1.5-.2 2.6-.1 2.9a4.3 4.3 0 0 0-1 2.9c0 4 2.3 4.8 4.6 5.1-.4.4-.6.9-.6 1.6v3.5"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-5-6-5M12 19h8"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6.5V12c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/></symbol>
 </svg>
 
-<header class="topbar" id="top">
-  <div class="topbar-inner">
-    <a class="brand" href="#top" aria-label="Devices for Antigravity — top of page">
+<header class="site-header" id="top">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="Devices for Antigravity — back to top">
       <img src="assets/logo.svg" alt="" width="28" height="28">
-      <span class="brand-text">
-        <span class="brand-name">Devices</span>
-        <span class="brand-for">for Antigravity</span>
-      </span>
+      <span class="brand-name">Devices</span>
+      <span class="brand-tag">for Antigravity</span>
     </a>
 
-    <nav class="topnav" aria-label="Sections">
-      <a href="#pane">The pane</a>
-      <a href="#signal">Signal</a>
-      <a href="#spec">Spec</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#performance">Performance</a>
+      <a href="#quickstart">Quick Start</a>
       <a href="#faq">FAQ</a>
     </nav>
 
-    <div class="topbar-actions">
-      <a class="iconbtn gh-link" href="https://github.com/harysuryanto/antigravity-devices" aria-label="Devices on GitHub">
+    <div class="header-actions">
+      <a class="icon-link" href="https://github.com/harysuryanto/antigravity-devices" aria-label="View source on GitHub">
         <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+        <span class="icon-link-label">GitHub</span>
       </a>
-      <a class="btn btn--primary btn--sm" href="#install">Patch in</a>
+      <a class="btn btn-primary btn-sm" href="#install">Install Free</a>
     </div>
   </div>
 </header>
 
-<main id="main" class="rack">
+<main id="main">
 
-  <!-- ============ U01 · MAIN OUT (hero) ============ -->
-  <section class="unit unit--hero" id="hero" aria-labelledby="hero-title">
-    <div class="unit-strip">
-      <span class="u-tag">U01 <span class="u-sep">/</span> MAIN OUT</span>
-      <span class="u-name">ANTIGRAVITY AUXILIARY PANE · FEED MONITOR</span>
-      <span class="u-status">
-        <span class="led led--live" aria-hidden="true"></span>
-        <span>LIVE</span>
-        <span class="u-dim">60 FPS</span>
-        <span class="u-dim">127.0.0.1</span>
-      </span>
-    </div>
-
-    <div class="hero-deck">
+  <!-- ============ HERO ============ -->
+  <section class="hero" aria-labelledby="hero-heading">
+    <div class="container">
       <div class="hero-copy">
-        <h1 id="hero-title" class="display">iOS and Android.<br><span class="display-em">One pane<span class="dot">.</span></span></h1>
-        <p class="hero-spec">
-          <span>iOS simulators</span><span>Android emulators</span><span>60 fps</span><span>100% local</span>
-        </p>
-      </div>
+        <h1 id="hero-heading" class="hero-title">iOS &amp; Android at 60 fps.<br>Right inside Antigravity.</h1>
+        <p class="hero-subtitle">Stop alt-tabbing between chat, Xcode Simulator, and Android Emulator. Devices embeds your local simulators and emulators into Antigravity’s Auxiliary Pane—with native-feel touch, persistent tabs, and zero cloud lag.</p>
 
-      <div class="hero-buy">
-        <p class="lede">Live simulators and emulators inside Antigravity, beside the conversation that tests them. Tap, type, rotate, screenshot — at 60 fps, over local loopback, with no cloud in the path.</p>
-
-        <div class="installfield" data-install>
-          <div class="installfield-bar">
-            <span class="label">INSTALL · TERMINAL</span>
-            <span class="label label--dim">macOS</span>
+        <div class="install-box" id="install">
+          <div class="install-box-header">
+            <span class="install-box-label">
+              <svg class="icon icon-xs" aria-hidden="true"><use href="#i-terminal"/></svg>
+              Quick install · macOS Terminal
+            </span>
+            <span class="install-box-version">v0.7.1 · MIT</span>
           </div>
-          <pre class="cmd" id="cmd-hero" tabindex="0"><code>curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.7.1.tar.gz | tar -xz \
+          <div class="install-box-body">
+            <pre class="install-code" id="cmd-hero" tabindex="0"><code>curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.7.1.tar.gz | tar -xz \
   &amp;&amp; agy plugin install ./antigravity-devices \
   &amp;&amp; rm -rf ./antigravity-devices</code></pre>
-          <div class="installfield-actions">
-            <button class="btn btn--primary" type="button" data-copy="cmd-hero">
-              <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
-              <span data-copy-label>Copy install command</span>
+            <button type="button" class="btn btn-primary copy-btn" data-copy-target="cmd-hero" aria-label="Copy install command">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg>
+              <span class="copy-label">Copy</span>
             </button>
-            <a class="btn btn--ghost" href="https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.7.1.tar.gz">
-              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-              v0.7.1
-            </a>
           </div>
-          <p class="micro">Paste in Terminal, then reopen Antigravity → <b>+</b> → <b>Plugins</b> → <b>Devices</b>.</p>
         </div>
 
-        <p class="chips" aria-label="Requirements">
-          <span class="chip">Apple silicon &amp; Intel</span>
-          <span class="chip">Node 22+</span>
-          <span class="chip">Free · MIT</span>
-        </p>
-      </div>
-    </div>
-
-    <!-- Monitor hardware -->
-    <figure class="monitor" data-monitor>
-      <div class="monitor-top">
-        <span class="monitor-brand">
-          <span class="monitor-mark" aria-hidden="true"></span>
-          <span class="monitor-model">PANE MONITOR <span class="mono">PM-2</span></span>
-        </span>
-
-        <div class="inputs" role="group" aria-label="Patch the monitor feed">
-          <span class="inputs-label">INPUT</span>
-          <button class="jack is-active" type="button" data-feed="a" aria-pressed="true" aria-controls="feed-stage">
-            <span class="jack-face" aria-hidden="true"><span class="jack-hole"></span></span>
-            <span class="jack-text"><span class="jack-id">A</span> iPhone 17 Pro</span>
-            <span class="led led--amber" aria-hidden="true"></span>
-          </button>
-          <button class="jack" type="button" data-feed="b" aria-pressed="false" aria-controls="feed-stage">
-            <span class="jack-face" aria-hidden="true"><span class="jack-hole"></span></span>
-            <span class="jack-text"><span class="jack-id">B</span> Pixel 6</span>
-            <span class="led" aria-hidden="true"></span>
-          </button>
+        <div class="hero-actions">
+          <a class="btn btn-secondary" href="https://github.com/harysuryanto/antigravity-devices/releases/latest">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg>
+            Download release archive
+          </a>
+          <a class="btn btn-ghost" href="#features">Explore features</a>
         </div>
 
-        <div class="monitor-state">
-          <span class="led led--live" aria-hidden="true"></span>
-          <span class="mono">LIVE</span>
-        </div>
-      </div>
-
-      <div class="monitor-screen" id="feed-stage" data-feed-stage>
-        <video class="feed" id="feed-a" data-feed-el="a" autoplay muted loop playsinline poster="assets/img/hero-poster.webp" width="1360" height="816" aria-label="Screen recording: an Antigravity conversation opens the Devices pane, navigates iPhone Settings, switches to the Pixel 6 tab, and opens Android display settings.">
-          <source src="assets/img/hero-demo.webm" type="video/webm">
-          <source src="assets/img/hero-demo.mp4" type="video/mp4">
-        </video>
-        <img class="feed" id="feed-b" data-feed-el="b" src="assets/img/live-android-dark.webp" width="1597" height="959" alt="Dark appearance Antigravity window: the conversation reports the Android Settings screen while the Pixel 6 Discrete tab shows Display size and text." hidden>
-        <span class="screen-glare" aria-hidden="true"></span>
-      </div>
-
-      <figcaption class="monitor-bottom">
-        <span class="feed-source" data-feed-source aria-live="polite">FEED A · iPhone 17 Pro · iOS 26.2</span>
-        <span class="monitor-hint">Tap an input to patch the feed</span>
-        <span class="monitor-meta"><span data-feed-fps>60</span> FPS · LOOPBACK</span>
-        <button class="feed-toggle" type="button" data-feed-toggle aria-label="Pause the demo recording">
-          <svg class="icon icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
-          <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
-        </button>
-      </figcaption>
-    </figure>
-  </section>
-
-  <!-- ============ U02 · WHY ============ -->
-  <section class="unit" id="why" aria-labelledby="why-title">
-    <div class="unit-strip">
-      <span class="u-tag">U02 <span class="u-sep">/</span> INPUT</span>
-      <span class="u-name">THE WINDOW TAX</span>
-      <span class="u-status"><span class="u-dim">BEFORE / AFTER</span></span>
-    </div>
-
-    <div class="split split--why">
-      <div>
-        <h2 id="why-title" class="h2">Every check was<br>a window switch.</h2>
-      </div>
-      <div class="prose">
-        <p>Ask your agent to test the app. Watch the chat. Switch to the Simulator. Wait for a frame. Switch back to say what you saw. The loop costs attention — the one thing you had in reserve.</p>
-        <p><strong>Devices removes the trip.</strong> The device lives in the Auxiliary Pane, next to the message that asked for it. No second window, no remote desktop, no hub app.</p>
-      </div>
-    </div>
-
-    <div class="flow" role="img" aria-label="Before: conversation, window switch, simulator, window switch, return. After: conversation and device inside one pane.">
-      <div class="flow-row flow-row--before">
-        <span class="flow-tag">BEFORE</span>
-        <span class="flow-node">Conversation</span>
-        <span class="flow-link flow-link--broken"><span>⌘ Tab</span></span>
-        <span class="flow-node">Simulator</span>
-        <span class="flow-link flow-link--broken"><span>⌘ Tab</span></span>
-        <span class="flow-node flow-node--ghost">Back to chat</span>
-      </div>
-      <div class="flow-row flow-row--after">
-        <span class="flow-tag">AFTER</span>
-        <span class="pane-box">
-          <span class="flow-node flow-node--ink">Conversation</span>
-          <span class="flow-link flow-link--live"><span class="flow-packet"></span></span>
-          <span class="flow-node flow-node--ink">Device</span>
-          <span class="pane-box-label">ONE AUXILIARY PANE</span>
-        </span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ U03 · PANE ============ -->
-  <section class="unit" id="pane" aria-labelledby="pane-title">
-    <div class="unit-strip">
-      <span class="u-tag">U03 <span class="u-sep">/</span> PANE</span>
-      <span class="u-name">BOTH PLATFORMS · PERSISTENT TABS</span>
-      <span class="u-status"><span class="u-dim">iOS + ANDROID</span></span>
-    </div>
-
-    <div class="split">
-      <div>
-        <h2 id="pane-title" class="h2">Both platforms,<br>one pane.</h2>
-      </div>
-      <div class="prose">
-        <p>The picker finds every local Xcode simulator and Android AVD in one list, running devices first. <strong>Open</strong> a running device or <strong>Start</strong> a stopped one without touching Xcode or Android Studio.</p>
-      </div>
-    </div>
-
-    <figure class="capture capture--full">
-      <div class="capture-frame">
-        <img src="assets/img/device-picker.webp" width="1597" height="959" loading="lazy" decoding="async" alt="Antigravity window with a conversation and the Devices pane open: the picker lists iPhone 17 Pro (running) under iOS simulators and Pixel 6 (running) under Android emulators.">
-      </div>
-      <figcaption>
-        <span class="cap-num">01</span>
-        <span><strong>One pane, every device.</strong> iOS simulators and Android emulators stay mounted as tabs; the picker lists every local device, running first, with live refresh. Shown in the app's light appearance.</span>
-      </figcaption>
-    </figure>
-
-    <div class="split split--detail">
-      <div class="detail-copy">
-        <dl class="features">
-          <div class="feature">
-            <dt>Discover &amp; boot</dt>
-            <dd>Search one inventory of simulators and AVDs. Start a stopped device without opening Xcode or Android Studio; stopped Android AVDs boot headless on macOS Metal.</dd>
-          </div>
-          <div class="feature">
-            <dt>Keep tabs live</dt>
-            <dd>An iPhone and a Pixel stay mounted in persistent tabs. Switch with zero reconnect flicker, drag to reorder, middle-click to close.</dd>
-          </div>
-          <div class="feature">
-            <dt>Nothing gets killed</dt>
-            <dd>Returning to <em>All devices</em> or closing a tab leaves the simulator or emulator running. The next look is instant.</dd>
-          </div>
-        </dl>
-      </div>
-      <figure class="capture capture--portrait">
-        <div class="capture-frame">
-          <img src="assets/img/picker-detail.webp" width="602" height="430" loading="lazy" decoding="async" alt="Detail of the Devices picker: search field, iOS simulators group with iPhone 17 Pro running, a stopped simulator with a Start button, and an Android emulators group with Pixel 6 running.">
-        </div>
-        <figcaption><span class="cap-num">02</span><span>The picker at native size: running devices first, <strong>Open</strong> or <strong>Start</strong> in one click.</span></figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- ============ U04 · HANDS ============ -->
-  <section class="unit" id="hands" aria-labelledby="hands-title">
-    <div class="unit-strip">
-      <span class="u-tag">U04 <span class="u-sep">/</span> CONTROL</span>
-      <span class="u-name">TOUCH · TYPE · ROTATE · CAPTURE</span>
-      <span class="u-status"><span class="u-dim">BOTH DEVICES</span></span>
-    </div>
-
-    <div class="split">
-      <div>
-        <h2 id="hands-title" class="h2">Your hands stay<br>on the device.</h2>
-      </div>
-      <div class="prose">
-        <p>Click, drag and scroll at the stream's own speed. Type with your Mac keyboard, rotate, and take a screenshot without opening another app. Two device docks, one habit.</p>
-      </div>
-    </div>
-
-    <div class="device-bay">
-      <article class="device-slot">
-        <div class="device-slot-head">
-          <span class="device-label">iOS</span>
-          <span class="device-model">iPhone 17 Pro · Light</span>
-          <span class="led led--live" aria-hidden="true"></span>
-        </div>
-        <div class="device-plate">
-          <img src="assets/img/iphone-preview.webp" width="352" height="656" loading="lazy" decoding="async" alt="The iPhone 17 Pro preview in light appearance, showing the iOS Settings app inside a rounded phone bezel.">
-        </div>
-        <ul class="controls">
-          <li>Home</li><li>Rotate</li><li>Screenshot</li><li>Bezel</li><li>Inspect</li><li>Hot reload <span>Flutter</span></li>
+        <ul class="trust-strip" aria-label="Key highlights">
+          <li>Free &amp; MIT Open Source</li>
+          <li>macOS Apple Silicon &amp; Intel</li>
+          <li>100% Local (<code>127.0.0.1</code>)</li>
+          <li>React Native · Expo · Flutter · Swift · Kotlin</li>
         </ul>
-        <p class="device-note">WebKit Inspector and an iOS tools drawer sit in the same top bar.</p>
-      </article>
+      </div>
 
-      <article class="device-slot">
-        <div class="device-slot-head">
-          <span class="device-label">ANDROID</span>
-          <span class="device-model">Pixel 6 · Dark</span>
-          <span class="led led--live" aria-hidden="true"></span>
-        </div>
-        <div class="device-plate device-plate--dark">
-          <img src="assets/img/pixel-preview.webp" width="352" height="704" loading="lazy" decoding="async" alt="The Pixel 6 preview in dark appearance, showing Android's Display size and text settings inside the device frame.">
-        </div>
-        <ul class="controls">
-          <li>Back</li><li>Home</li><li>Recents</li><li>Keyboard</li><li>Rotate</li><li>Screenshot</li><li>Bezel</li><li>Power</li>
-        </ul>
-        <p class="device-note">Screenshots save to the Desktop with a Finder reveal. Flutter hot reload is one click.</p>
-      </article>
-
-      <div class="device-copy">
-        <p class="label">INPUT PATHS</p>
-        <p><strong>iOS</strong> goes straight to the simulator's HID socket. <strong>Android</strong> dispatches touch over <code>TCP_NODELAY</code> and keeps the encoder off the guest CPU.</p>
-        <p>The result is a preview that answers your hand instead of buffering it.</p>
-        <figure class="chat-capture">
-          <div class="capture-frame">
-            <img class="shot-light" src="assets/img/conversation.webp" width="770" height="330" loading="lazy" decoding="async" alt="An Antigravity conversation turn: the agent reports that Settings is open on the iPhone 17 Pro and the Pixel 6 and that both previews are ready.">
-            <img class="shot-dark" src="assets/img/conversation-dark.webp" width="770" height="330" loading="lazy" decoding="async" alt="The same Antigravity conversation in dark appearance: the agent reports that Settings is open on the iPhone 17 Pro and the Pixel 6 and that both previews are ready.">
+      <div class="hero-stage">
+        <div class="stage-chrome">
+          <div class="stage-tabs" role="tablist" aria-label="Preview mode">
+            <button type="button" class="stage-tab is-active" role="tab" aria-selected="true" data-stage-tab="video">Live 60 fps Demo</button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="ios">Light Mode · iOS</button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="android">Dark Mode · Android</button>
           </div>
-          <figcaption><span class="cap-num">03</span><span>The agent reports what it sees on both devices.</span></figcaption>
+          <div class="stage-meta">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="mono-meta" id="stage-readout">60 fps · 127.0.0.1 loopback</span>
+            <button type="button" class="stage-play-btn" id="hero-video-toggle" aria-label="Pause demo video">
+              <svg class="icon icon-xs" aria-hidden="true"><use href="#i-pause"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-viewport">
+          <div class="stage-panel is-active" data-stage-panel="video">
+            <video id="hero-video" class="stage-media" autoplay muted loop playsinline poster="assets/img/hero-poster.webp" width="1360" height="817" aria-label="Antigravity conversation beside the Devices pane navigating iPhone Settings, switching to Pixel 6, and opening Android display settings">
+              <source src="assets/img/hero-demo.webm" type="video/webm">
+              <source src="assets/img/hero-demo.mp4" type="video/mp4">
+            </video>
+          </div>
+          <div class="stage-panel" data-stage-panel="ios" hidden>
+            <img class="stage-media" src="assets/img/live-ios-light.png" alt="Full Antigravity window in Light appearance with iPhone Settings live, iPhone and Pixel tabs, and iOS controls" width="1597" height="959" loading="lazy">
+          </div>
+          <div class="stage-panel" data-stage-panel="android" hidden>
+            <img class="stage-media" src="assets/img/live-android-dark.webp" alt="Full Antigravity window in Dark appearance with Pixel 6 display settings live, iPhone and Pixel tabs, and Android hardware controls" width="1597" height="959" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BEFORE VS AFTER ============ -->
+  <section class="section section-alt" aria-labelledby="compare-heading">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="compare-heading" class="section-title">Stop losing flow to window juggling and laggy previews</h2>
+        <p class="section-lead">When you build mobile apps with an AI agent, every alt-tab breaks context—and typical embedded previews feel like slow remote desktops. Devices fixes both.</p>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-col compare-col--before">
+          <h3 class="compare-heading">The old workflow</h3>
+          <ul class="compare-list">
+            <li>
+              <svg class="icon icon-sm icon-muted" aria-hidden="true"><use href="#i-x"/></svg>
+              <span>Constantly alt-tabbing between Antigravity chat, Xcode Simulator, and Android Emulator windows.</span>
+            </li>
+            <li>
+              <svg class="icon icon-sm icon-muted" aria-hidden="true"><use href="#i-x"/></svg>
+              <span>Choppy <code>adb</code> screenshot loops or guest-CPU screen recorders that spike fan noise and add lag.</span>
+            </li>
+            <li>
+              <svg class="icon icon-sm icon-muted" aria-hidden="true"><use href="#i-x"/></svg>
+              <span>Switching between iOS and Android tears down streams and forces slow reconnects.</span>
+            </li>
+            <li>
+              <svg class="icon icon-sm icon-muted" aria-hidden="true"><use href="#i-x"/></svg>
+              <span>Running a separate external hub app just to view a local device.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="compare-col compare-col--after">
+          <h3 class="compare-heading">With Devices for Antigravity</h3>
+          <ul class="compare-list">
+            <li>
+              <svg class="icon icon-sm icon-accent" aria-hidden="true"><use href="#i-check"/></svg>
+              <span>Watch your agent tap, scroll, type, and verify UI changes live at 60 fps beside the conversation.</span>
+            </li>
+            <li>
+              <svg class="icon icon-sm icon-accent" aria-hidden="true"><use href="#i-check"/></svg>
+              <span>Native iOS framebuffer capture and Android <code>mmap</code> shared memory + host <code>libx264</code> keep guest CPU untouched.</span>
+            </li>
+            <li>
+              <svg class="icon icon-sm icon-accent" aria-hidden="true"><use href="#i-check"/></svg>
+              <span>Persistent multi-device tabs switch between iPhone and Pixel with zero reconnect flicker.</span>
+            </li>
+            <li>
+              <svg class="icon icon-sm icon-accent" aria-hidden="true"><use href="#i-check"/></svg>
+              <span>100% local loopback over <code>127.0.0.1</code>—zero cloud hops, zero external hub apps.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section class="section" id="features" aria-labelledby="features-heading">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="features-heading" class="section-title">Everything you need to build, test, and dogfood mobile apps</h2>
+        <p class="section-lead">Designed to disappear into Antigravity’s Auxiliary Pane—inheriting your Light or Dark Appearance automatically while putting full device control one click away.</p>
+      </div>
+
+      <!-- Feature 1: Unified Picker -->
+      <article class="feature-row">
+        <div class="feature-text">
+          <h3 class="feature-title">iOS and Android in one searchable picker</h3>
+          <p>Discover every local Xcode iOS simulator and Android SDK AVD in a single list grouped by platform. Running targets surface at the top with live status cues.</p>
+          <ul class="feature-bullets">
+            <li>Boot stopped devices with <strong>Start</strong>, attach to running ones with <strong>Open</strong>, or shut down with <strong>Stop</strong> / <strong>Stop all</strong>.</li>
+            <li>Auto-refreshes when the panel opens, regains focus, or stays visible—without dropping your open tabs.</li>
+            <li>Boots stopped Android AVDs headless with <code>-no-window -gpu host</code> on macOS Metal so no duplicate emulator window clutters your desktop.</li>
+          </ul>
+        </div>
+        <figure class="feature-media">
+          <img src="assets/img/device-picker.webp" alt="Antigravity window with the Devices picker showing iOS simulators and Android emulators grouped by platform" width="1597" height="959" loading="lazy">
+          <figcaption>Grouped iOS and Android discovery with one-click Start, Open, and Stop controls.</figcaption>
         </figure>
-      </div>
-    </div>
-  </section>
+      </article>
 
-  <!-- ============ U05 · SIGNAL ============ -->
-  <section class="unit unit--screen" id="signal" aria-labelledby="signal-title">
-    <div class="unit-strip unit-strip--screen">
-      <span class="u-tag">U05 <span class="u-sep">/</span> SIGNAL</span>
-      <span class="u-name">CAPTURE → ENCODE → LOOPBACK → WEBCODECS</span>
-      <span class="u-status"><span class="led led--live" aria-hidden="true"></span><span class="u-dim">NO CLOUD</span></span>
-    </div>
-
-    <div class="split">
-      <div>
-        <h2 id="signal-title" class="h2">Sixty frames,<br>mostly nothing<br>in between.</h2>
-      </div>
-      <div class="prose">
-        <p>Most embedded previews lose time in three places: slow screen capture, an encoder queue with lookahead, and a buffered render. Devices cuts all three out of the path.</p>
-        <p class="signal-quote">The only network interface is <code>127.0.0.1</code>.</p>
-      </div>
-    </div>
-
-    <ol class="chain" aria-label="Streaming pipeline">
-      <li class="chain-node">
-        <span class="chain-step">01</span>
-        <span class="chain-name">Source</span>
-        <span class="chain-ios">iOS · native framebuffer</span>
-        <span class="chain-android">Android · emulator mmap</span>
-      </li>
-      <li class="chain-link" aria-hidden="true"><span class="packet"></span></li>
-      <li class="chain-node">
-        <span class="chain-step">02</span>
-        <span class="chain-name">Capture</span>
-        <span class="chain-ios">serve-sim · arm64 / x86_64</span>
-        <span class="chain-android">gRPC shared memory</span>
-      </li>
-      <li class="chain-link" aria-hidden="true"><span class="packet"></span></li>
-      <li class="chain-node">
-        <span class="chain-step">03</span>
-        <span class="chain-name">Encode</span>
-        <span class="chain-ios">H.264, host side</span>
-        <span class="chain-android">libx264 · <b>1 ms</b> flush</span>
-      </li>
-      <li class="chain-link" aria-hidden="true"><span class="packet"></span></li>
-      <li class="chain-node">
-        <span class="chain-step">04</span>
-        <span class="chain-name">Loopback</span>
-        <span class="chain-ios">127.0.0.1</span>
-        <span class="chain-android">TCP_NODELAY</span>
-      </li>
-      <li class="chain-link" aria-hidden="true"><span class="packet"></span></li>
-      <li class="chain-node">
-        <span class="chain-step">05</span>
-        <span class="chain-name">Decode</span>
-        <span class="chain-ios">WebCodecs</span>
-        <span class="chain-android">OffscreenCanvas</span>
-      </li>
-      <li class="chain-link" aria-hidden="true"><span class="packet"></span></li>
-      <li class="chain-node chain-node--out">
-        <span class="chain-step">06</span>
-        <span class="chain-name">Pane</span>
-        <span class="chain-ios">60 fps</span>
-        <span class="chain-android">persistent tabs</span>
-      </li>
-    </ol>
-
-    <div class="signal-notes">
-      <div class="signal-note">
-        <span class="label">ANDROID FALLBACK</span>
-        <p>No FFmpeg? Bundled <code>scrcpy</code> + WebCodecs still streams at up to 60 fps. Install FFmpeg and the mmap path switches on by itself.</p>
-      </div>
-      <div class="signal-note">
-        <span class="label">INPUT</span>
-        <p>Direct HID on iOS, <code>TCP_NODELAY</code> gRPC on Android. No shell command queue between your finger and the device.</p>
-      </div>
-      <div class="signal-note">
-        <span class="label">PRIVACY</span>
-        <p>Preview HTTP and WebSocket listeners bind to loopback only. Screen contents and tokens are never logged or sent outward.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ U06 · AGENT ============ -->
-  <section class="unit" id="agent" aria-labelledby="agent-title">
-    <div class="unit-strip">
-      <span class="u-tag">U06 <span class="u-sep">/</span> REMOTE</span>
-      <span class="u-name">AGENT CONTROL</span>
-      <span class="u-status"><span class="u-dim">TOOLS · GATED</span></span>
-    </div>
-
-    <div class="split">
-      <div>
-        <h2 id="agent-title" class="h2">Your agent can<br>drive, too.</h2>
-      </div>
-      <div class="prose">
-        <p>Turn on <strong>Agent control</strong> and Antigravity can list, boot, open and screenshot devices itself. With <code>agent-device</code> installed it can also launch apps, read a UI snapshot, tap, type, scroll and wait.</p>
-      </div>
-    </div>
-
-    <div class="agent-grid">
-      <div class="tool-rack">
-        <div class="tool-group">
-          <span class="label">TIER 1 · NO EXTRA TOOLS</span>
-          <ul>
-            <li><code>device_list</code></li>
-            <li><code>device_open</code></li>
-            <li><code>device_stop</code></li>
-            <li><code>device_screenshot</code></li>
+      <!-- Feature 2: Multi-Device Tabs + Auto Theme -->
+      <article class="feature-row feature-row--reverse">
+        <div class="feature-text">
+          <h3 class="feature-title">Instant multi-device tabs that match your theme</h3>
+          <p>Keep an iPhone and a Pixel live side-by-side in persistent tabs. Switch between platforms instantly with zero reconnect flicker.</p>
+          <ul class="feature-bullets">
+            <li>Drag tabs to reorder or middle-click to close—Chrome-style.</li>
+            <li>Returning to <strong>All devices</strong> or closing a tab never kills your underlying simulator or emulator.</li>
+            <li>Synchronizes live with Antigravity Light and Dark Appearance themes, typography, and zoom scale.</li>
           </ul>
         </div>
-        <div class="tool-group">
-          <span class="label">TIER 2 · WITH <code>agent-device</code></span>
-          <ul>
-            <li><code>device_open_app</code></li>
-            <li><code>device_snapshot</code></li>
-            <li><code>device_act</code></li>
-            <li><code>device_wait</code></li>
+        <figure class="feature-media">
+          <picture>
+            <source srcset="assets/img/live-android-dark.webp" media="(prefers-color-scheme: dark)">
+            <img src="assets/img/live-ios-light.png" alt="Antigravity window showing live device preview with iPhone and Pixel tabs matching system appearance" width="1597" height="959" loading="lazy">
+          </picture>
+          <figcaption>Automatically adapts to Light and Dark Appearance with persistent iPhone and Pixel tabs.</figcaption>
+        </figure>
+      </article>
+
+      <!-- Feature 3: Native Hardware & Dev Controls -->
+      <article class="feature-row">
+        <div class="feature-text">
+          <h3 class="feature-title">Compact hardware &amp; dev controls—never in the way</h3>
+          <p>Full-stage <code>contain</code> scaling maximizes the live device canvas even in narrow side panes, while keeping essential hardware keys and hot-reload actions one click away.</p>
+          <div class="platform-specs">
+            <div class="platform-spec">
+              <h4>iOS Controls</h4>
+              <p>Home, Rotate, Screenshot, Bezel, Inspect, Reload React Native, Hot reload Flutter, plus top-bar <strong>WebKit Inspector</strong> and <strong>iOS tools</strong> drawer.</p>
+            </div>
+            <div class="platform-spec">
+              <h4>Android Controls</h4>
+              <p>Back, Home, Recents, Virtual Keyboard, Rotate, Screenshot (saves to Desktop with Finder reveal toast), Bezel, Power, Hot reload Flutter, plus <strong>Android tools</strong> drawer.</p>
+            </div>
+          </div>
+        </div>
+        <div class="device-pair">
+          <figure class="device-shot">
+            <img src="assets/img/iphone-preview.webp" alt="Close-up of iPhone simulator preview with compact iOS bottom dock" width="372" height="650" loading="lazy">
+            <figcaption>iOS Simulator</figcaption>
+          </figure>
+          <figure class="device-shot">
+            <img src="assets/img/pixel-preview.webp" alt="Close-up of Pixel Android emulator preview with compact Android hardware dock" width="366" height="804" loading="lazy">
+            <figcaption>Android Emulator</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- Feature 4: Agent Control (with Screenshot Placeholder) -->
+      <article class="feature-row feature-row--reverse">
+        <div class="feature-text">
+          <h3 class="feature-title">Agent control for autonomous mobile testing</h3>
+          <p>Flip the <strong>Agent control</strong> switch in the picker to let Antigravity drive your devices directly—or switch it off anytime to keep previews manual-only.</p>
+          <ul class="feature-bullets">
+            <li><strong>Built-in tools:</strong> <code>device_list</code>, <code>device_open</code>, <code>device_stop</code>, and <code>device_screenshot</code> work out of the box.</li>
+            <li><strong>Full UI automation:</strong> Install <code>agent-device</code> to unlock <code>device_open_app</code>, <code>device_snapshot</code>, <code>device_act</code>, and <code>device_wait</code>.</li>
+            <li><strong>Auto-opens on mobile tasks:</strong> Bundles the <code>devices</code> skill so Antigravity reaches for your simulators automatically when you ask it to test or debug.</li>
           </ul>
         </div>
-        <p class="tool-note">Agent control is on by default in the picker. Switch it off for manual-only previews.</p>
-      </div>
-      <figure class="capture agent-capture">
-        <div class="capture-frame capture-frame--chat">
-          <img src="assets/img/live-android-dark.webp" width="1597" height="959" loading="lazy" decoding="async" alt="Antigravity in dark appearance with a conversation on the left and the live Pixel 6 preview on the right, showing Android's Display size and text settings, with the Android tools menu open.">
-        </div>
-        <figcaption><span class="cap-num">04</span><span>One conversation, one pane: the agent reports and the Pixel stays in view, Android tools included. Shown in the app's dark appearance.</span></figcaption>
-      </figure>
-    </div>
-
-    <p class="prompt-strip"><span class="label">TRY</span> <span>“Open the Devices panel to preview my running iOS simulator.”</span> <span>“Start an Android emulator and test the login flow.”</span></p>
-  </section>
-
-  <!-- ============ U07 · SPEC ============ -->
-  <section class="unit" id="spec" aria-labelledby="spec-title">
-    <div class="unit-strip">
-      <span class="u-tag">U07 <span class="u-sep">/</span> SPEC</span>
-      <span class="u-name">BUILT LIKE HARDWARE</span>
-      <span class="u-status"><span class="u-dim">v0.7.1 · MIT</span></span>
-    </div>
-
-    <div class="split">
-      <div>
-        <h2 id="spec-title" class="h2">The short version<br>of a fast path.</h2>
-      </div>
-      <div class="prose">
-        <p>No adb screenshot loops. No guest-CPU recording. No external hub app. Each layer is replaced with the fastest local option, then wired together under one picker and one tab bar.</p>
-      </div>
-    </div>
-
-    <div class="table-wrap">
-      <table class="spec-table">
-        <caption>Common embedded preview approaches compared with Devices</caption>
-        <thead>
-          <tr><th scope="col">Layer</th><th scope="col">Common preview tools</th><th scope="col">Devices</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Frame capture</th><td data-label="Common preview tools">adb screenshot loops or guest-CPU recording</td><td data-label="Devices">iOS native framebuffer · Android emulator mmap</td></tr>
-          <tr><th scope="row">Encoding</th><td data-label="Common preview tools">Hardware queues with lookahead buffering</td><td data-label="Devices">Host libx264 · <code>1 ms</code> trailing flush</td></tr>
-          <tr><th scope="row">Rendering</th><td data-label="Common preview tools"><code>&lt;img&gt;</code> or MJPEG repaints on the main thread</td><td data-label="Devices">WebCodecs → <code>desynchronized</code> OffscreenCanvas</td></tr>
-          <tr><th scope="row">Input</th><td data-label="Common preview tools">Buffered shell commands or delayed sockets</td><td data-label="Devices">Direct HID · <code>TCP_NODELAY</code> gRPC</td></tr>
-          <tr><th scope="row">Mode switching</th><td data-label="Common preview tools">Tear down and reconnect the stream</td><td data-label="Devices">Persistent iframes and workers · zero reconnect</td></tr>
-          <tr><th scope="row">Network</th><td data-label="Common preview tools">Cloud relay or external companion app</td><td data-label="Devices"><code>127.0.0.1</code> only · no cloud hop</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="spec-facts">
-      <div><span class="label">VERSION</span><span>0.7.1</span></div>
-      <div><span class="label">PLATFORM</span><span>macOS · arm64 + x86_64</span></div>
-      <div><span class="label">LICENSE</span><span>MIT</span></div>
-      <div><span class="label">PRICE</span><span>Free. No account.</span></div>
+        <figure class="feature-media">
+          <div class="screenshot-placeholder" role="img" aria-label="Screenshot placeholder for Agent Control in action">
+            <div class="placeholder-inner">
+              <svg class="icon icon-lg" aria-hidden="true"><use href="#i-camera"/></svg>
+              <p class="placeholder-title">Screenshot placeholder · Agent Control</p>
+              <p class="placeholder-note">Drop in a 1200×750 capture showing the <strong>Agent control</strong> toggle enabled in the picker while Antigravity executes <code>device_snapshot</code> / <code>device_act</code>.</p>
+              <code class="placeholder-path">site/assets/img/agent-control.webp</code>
+            </div>
+          </div>
+          <figcaption>Planned capture: Agent Control toggle and autonomous verification loop.</figcaption>
+        </figure>
+      </article>
     </div>
   </section>
 
-  <!-- ============ U08 · PATCH IN ============ -->
-  <section class="unit unit--install" id="install" aria-labelledby="install-title">
-    <div class="unit-strip">
-      <span class="u-tag">U08 <span class="u-sep">/</span> PATCH IN</span>
-      <span class="u-name">INSTALL · REQUIREMENTS · FIRST RUN</span>
-      <span class="u-status"><span class="led led--amber" aria-hidden="true"></span><span class="u-dim">READY</span></span>
-    </div>
-
-    <div class="install-hero">
-      <div>
-        <h2 id="install-title" class="display display--install">Patch in.</h2>
-        <p class="lede">One command, no account, no license key. The plugin is a folder; <code>agy</code> installs it and keeps its update path.</p>
+  <!-- ============ PERFORMANCE ARCHITECTURE ============ -->
+  <section class="section section-alt" id="performance" aria-labelledby="perf-heading">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="perf-heading" class="section-title">Engineered to feel native at 60 fps</h2>
+        <p class="section-lead">Most embedded previews rely on slow screenshot loops or buffered video queues. Devices eliminates every bottleneck from framebuffer to canvas.</p>
       </div>
-      <div class="installfield installfield--big" data-install>
-        <div class="installfield-bar">
-          <span class="label">INSTALL</span>
-          <span class="label label--dim">v0.7.1 · 13 DEC 2026</span>
+
+      <div class="engine-grid">
+        <div class="engine-item">
+          <h3>iOS Native Framebuffer</h3>
+          <p>Universal macOS binaries (<code>serve-sim</code>, <code>arm64</code> &amp; <code>x86_64</code>) capture directly from the iOS Simulator framebuffer and inject HID touch and keyboard events with minimal CPU overhead.</p>
         </div>
-        <pre class="cmd" id="cmd-install" tabindex="0"><code>curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.7.1.tar.gz | tar -xz \
-  &amp;&amp; agy plugin install ./antigravity-devices \
-  &amp;&amp; rm -rf ./antigravity-devices</code></pre>
-        <div class="installfield-actions">
-          <button class="btn btn--primary" type="button" data-copy="cmd-install">
-            <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
-            <span data-copy-label>Copy install command</span>
+        <div class="engine-item">
+          <h3>Android <code>mmap</code> + Host <code>libx264</code></h3>
+          <p>Automatic when <code>ffmpeg</code> is installed. Reads raw frames from emulator shared memory over local gRPC, encodes on the host with <code>zerolatency</code> and a <strong>1 ms</strong> flush, and dispatches touch over <code>TCP_NODELAY</code>.</p>
+        </div>
+        <div class="engine-item">
+          <h3>60 fps <code>scrcpy</code> Fallback</h3>
+          <p>Zero extra tools required. When <code>ffmpeg</code> isn’t installed, Devices seamlessly streams up to 60 fps via bundled <code>serve-emu</code> (<code>scrcpy</code> H.264) decoded by hardware <code>WebCodecs</code> onto a <code>desynchronized</code> <code>OffscreenCanvas</code>.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="Performance bottleneck comparison" tabindex="0">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th scope="col">Bottleneck</th>
+              <th scope="col">Typical Embedded Previews</th>
+              <th scope="col">Devices for Antigravity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Frame capture</th>
+              <td>Slow <code>adb</code> screenshots or guest-CPU capture</td>
+              <td><strong>iOS:</strong> native framebuffer · <strong>Android:</strong> emulator <code>mmap</code> shared memory</td>
+            </tr>
+            <tr>
+              <th scope="row">Encoding lag</th>
+              <td>Hardware encoder queues &amp; lookahead buffering</td>
+              <td>Host <code>libx264</code> (<code>ultrafast</code>, <code>zerolatency</code>, <code>nobuffer</code>, <strong>1 ms</strong> flush)</td>
+            </tr>
+            <tr>
+              <th scope="row">Rendering</th>
+              <td>Main-thread <code>&lt;img&gt;</code> / MJPEG repaints</td>
+              <td>Hardware <strong>WebCodecs</strong> decode straight to <code>desynchronized</code> <code>OffscreenCanvas</code></td>
+            </tr>
+            <tr>
+              <th scope="row">Input latency</th>
+              <td>Buffered shell commands or Nagle-delayed sockets</td>
+              <td>Direct HID (iOS) / <code>TCP_NODELAY</code> gRPC touch dispatch (Android)</td>
+            </tr>
+            <tr>
+              <th scope="row">Emulator overhead</th>
+              <td>Duplicate host window + software rendering</td>
+              <td>Headless <code>-no-window -gpu host</code> (macOS Metal)</td>
+            </tr>
+            <tr>
+              <th scope="row">Switching devices</th>
+              <td>Tear down &amp; reconnect stream every switch</td>
+              <td>Persistent tab iframes &amp; worker reuse (zero reconnect flicker)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QUICK START ============ -->
+  <section class="section" id="quickstart" aria-labelledby="quickstart-heading">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="quickstart-heading" class="section-title">Up and running in under a minute</h2>
+        <p class="section-lead">Install the plugin once, then open it from the menu or simply ask Antigravity to preview your app.</p>
+      </div>
+
+      <ol class="steps-grid">
+        <li class="step-item">
+          <span class="step-num" aria-hidden="true">1</span>
+          <h3>Install via <code>agy</code></h3>
+          <p>Run the one-line terminal command above, or download the <code>.tar.gz</code> / <code>.zip</code> archive from GitHub Releases and run <code>agy plugin install ./antigravity-devices</code>.</p>
+        </li>
+        <li class="step-item">
+          <span class="step-num" aria-hidden="true">2</span>
+          <h3>Open Devices</h3>
+          <p>Click <strong>+ → Plugins → Devices</strong> in any Antigravity conversation, or ask Antigravity to open a simulator—the bundled skill opens the panel automatically.</p>
+        </li>
+        <li class="step-item">
+          <span class="step-num" aria-hidden="true">3</span>
+          <h3>Unlock peak Android speed</h3>
+          <p>Works out of the box at 60 fps. Run <code>brew install ffmpeg</code> anytime to enable the zero-latency <code>mmap</code> + host <code>libx264</code> engine with zero configuration.</p>
+        </li>
+      </ol>
+
+      <div class="prompts-panel">
+        <div class="prompts-head">
+          <h3>Try asking Antigravity</h3>
+          <p>Click any prompt to copy it straight to your clipboard.</p>
+        </div>
+        <div class="prompts-list">
+          <button type="button" class="prompt-chip" data-copy-text="Open the Devices panel to preview my running iOS simulator">
+            <span>“Open the Devices panel to preview my running iOS simulator”</span>
+            <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
           </button>
-          <a class="btn btn--ghost" href="https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.7.1.tar.gz">
-            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-            Download archive
-          </a>
-          <a class="btn btn--ghost" href="https://github.com/harysuryanto/antigravity-devices">
-            <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
-            Source
-          </a>
+          <button type="button" class="prompt-chip" data-copy-text="Start an Android emulator and test the login flow of my app">
+            <span>“Start an Android emulator and test the login flow of my app”</span>
+            <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+          </button>
+          <button type="button" class="prompt-chip" data-copy-text="List available iOS simulators and Android emulators">
+            <span>“List available iOS simulators and Android emulators”</span>
+            <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="prereqs-wrap">
+        <h3 class="prereqs-title">Prerequisites</h3>
+        <div class="table-wrap" role="region" aria-label="System prerequisites" tabindex="0">
+          <table class="spec-table spec-table--compact">
+            <tbody>
+              <tr>
+                <th scope="row">macOS</th>
+                <td>Apple Silicon (<code>arm64</code>) or Intel (<code>x86_64</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row">Antigravity App</th>
+                <td>Standalone macOS desktop app with the <code>agy</code> CLI enabled</td>
+              </tr>
+              <tr>
+                <th scope="row">Node.js 22+</th>
+                <td>Auto-detected across <code>PATH</code>, Homebrew, <code>nvm</code>, <code>fnm</code>, <code>volta</code>, <code>asdf</code>, and <code>mise</code></td>
+              </tr>
+              <tr>
+                <th scope="row">Xcode <span class="muted">(iOS)</span></th>
+                <td>Xcode with at least one iOS Simulator runtime installed</td>
+              </tr>
+              <tr>
+                <th scope="row">Android SDK + Bun <span class="muted">(Android)</span></th>
+                <td><code>adb</code>, <code>emulator</code>, at least one AVD, and <a href="https://bun.sh/">Bun</a></td>
+              </tr>
+              <tr>
+                <th scope="row">FFmpeg <span class="muted">(optional)</span></th>
+                <td><code>brew install ffmpeg</code> enables zero-latency <code>mmap</code> + host <code>libx264</code> streaming</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
-
-    <ol class="steps">
-      <li>
-        <span class="step-num">1</span>
-        <h3>Run the command</h3>
-        <p>It downloads the latest archive, extracts it, installs the plugin, and removes the temporary folder.</p>
-      </li>
-      <li>
-        <span class="step-num">2</span>
-        <h3>Reopen Antigravity</h3>
-        <p>In any conversation choose <b>+</b> → <b>Plugins</b> → <b>Devices</b>. The pane opens on the device picker.</p>
-      </li>
-      <li>
-        <span class="step-num">3</span>
-        <h3>Open or start a device</h3>
-        <p>Pick a running simulator or emulator, or press <b>Start</b> on a stopped one. Then ask the agent to test something.</p>
-      </li>
-    </ol>
-
-    <div class="req-grid">
-      <div class="req-block">
-        <h3 class="req-title">Requirements</h3>
-        <dl class="req-list">
-          <div><dt>macOS</dt><dd>Apple silicon or Intel</dd></div>
-          <div><dt>Antigravity app</dt><dd>Standalone macOS desktop app with the <code>agy</code> CLI</dd></div>
-          <div><dt>Node.js 22+</dt><dd>Detected across PATH, Homebrew, nvm, fnm, volta, asdf and mise</dd></div>
-          <div><dt>Xcode <span>for iOS</span></dt><dd>Xcode plus at least one simulator runtime</dd></div>
-          <div><dt>Android SDK + Bun <span>for Android</span></dt><dd>Platform-tools, emulator, one AVD, Bun installed</dd></div>
-          <div><dt>FFmpeg <span>optional</span></dt><dd><code>brew install ffmpeg</code> unlocks the zero-latency Android path</dd></div>
-        </dl>
-      </div>
-      <div class="req-block req-block--prompts">
-        <h3 class="req-title">Then just ask</h3>
-        <ul class="ask-list">
-          <li>“Open the Devices panel to preview my running iOS simulator.”</li>
-          <li>“Start an Android emulator and test the login flow of my app.”</li>
-          <li>“List available iOS simulators and Android emulators.”</li>
-        </ul>
-        <a class="textlink" href="https://github.com/harysuryanto/antigravity-devices#troubleshooting">Troubleshooting notes <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </div>
-    </div>
   </section>
 
-  <!-- ============ U09 · FAQ ============ -->
-  <section class="unit" id="faq" aria-labelledby="faq-title">
-    <div class="unit-strip">
-      <span class="u-tag">U09 <span class="u-sep">/</span> FAQ</span>
-      <span class="u-name">BEFORE YOU INSTALL</span>
-      <span class="u-status"><span class="u-dim">6 ANSWERS</span></span>
-    </div>
-
-    <div class="split split--tight">
-      <div>
-        <h2 id="faq-title" class="h2">Straight answers.</h2>
+  <!-- ============ FAQ ============ -->
+  <section class="section section-alt" id="faq" aria-labelledby="faq-heading">
+    <div class="container container--narrow">
+      <div class="section-head">
+        <h2 id="faq-heading" class="section-title">Frequently asked questions</h2>
       </div>
-      <div class="faq">
-        <details>
-          <summary>Does it work in Cursor, VS Code or Antigravity IDE?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-          <p>No. Devices is built for the standalone Antigravity desktop chat app, the one with the Auxiliary Pane and the <code>agy</code> CLI. The IDE has a different surface.</p>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>
+            <span>Does Devices send my screen or data to the cloud?</span>
+            <svg class="icon icon-sm faq-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </summary>
+          <div class="faq-body">
+            <p>Never. All HTTP and WebSocket preview streams bind strictly to <code>127.0.0.1</code> (local loopback). Screen contents and authentication tokens are never logged or sent externally.</p>
+          </div>
         </details>
-        <details>
-          <summary>Do I need Xcode and Android Studio?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-          <p>You need an iOS Simulator runtime for iOS, and the Android SDK with at least one AVD for Android. Xcode and Android Studio are the usual way to install those; Devices only needs the runtimes and tools they leave behind.</p>
+
+        <details class="faq-item">
+          <summary>
+            <span>Do I need FFmpeg or <code>agent-device</code> to use it?</span>
+            <svg class="icon icon-sm faq-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </summary>
+          <div class="faq-body">
+            <p>No—both are optional enhancements. Out of the box, iOS runs on native framebuffer capture and Android streams at up to 60 fps via bundled <code>scrcpy</code> + <code>WebCodecs</code>. Installing <code>ffmpeg</code> unlocks zero-latency <code>mmap</code> shared memory on Android, and installing <code>agent-device</code> unlocks UI snapshots, taps, typing, and scrolling for agents.</p>
+          </div>
         </details>
-        <details>
-          <summary>Is FFmpeg required?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-          <p>No. Android streams up to 60 fps out of the box through bundled <code>scrcpy</code> + WebCodecs. Install FFmpeg and Devices switches automatically to emulator shared memory with host <code>libx264</code> encoding.</p>
+
+        <details class="faq-item">
+          <summary>
+            <span>Does closing a tab kill my running simulator or emulator?</span>
+            <svg class="icon icon-sm faq-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </summary>
+          <div class="faq-body">
+            <p>No. Closing a tab, returning to <strong>All devices</strong>, or restarting the MCP server leaves your underlying iOS simulator or Android emulator running so you never lose app state. Use the explicit <strong>Stop</strong> button in the picker when you want to shut a device down.</p>
+          </div>
         </details>
-        <details>
-          <summary>Does it support Intel Macs?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-          <p>Yes. The iOS capture binary ships for <code>arm64</code> and <code>x86_64</code>, and the launcher resolves Node.js on both.</p>
-        </details>
-        <details>
-          <summary>Does anything leave my machine?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-          <p>No screen contents, tokens or device data. Preview HTTP and WebSocket listeners bind to <code>127.0.0.1</code>, and nothing is logged or relayed. The plugin’s self-updater contacts GitHub Releases to check for a new version.</p>
-        </details>
-        <details>
-          <summary>Can I keep previews manual-only?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-          <p>Yes. Turn off <strong>Agent control</strong> in the picker and the model-only <code>device_*</code> tools stay unavailable. The pane keeps working for you.</p>
+
+        <details class="faq-item">
+          <summary>
+            <span>How do updates work?</span>
+            <svg class="icon icon-sm faq-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </summary>
+          <div class="faq-body">
+            <p>Devices includes an in-panel self-updater that checks GitHub Releases for newer versions and lets you update in one click directly from the Devices picker.</p>
+          </div>
         </details>
       </div>
     </div>
   </section>
 
-  <footer class="footer">
-    <div class="footer-cta">
-      <div>
-        <p class="footer-line">Stop switching windows.</p>
-        <p class="footer-sub">One pane, both platforms, local loopback.</p>
+  <!-- ============ FINAL CTA ============ -->
+  <section class="section cta-band" aria-labelledby="cta-heading">
+    <div class="container container--narrow cta-inner">
+      <h2 id="cta-heading" class="cta-title">Keep your chat, code, and live devices in one window.</h2>
+      <p class="cta-subtitle">Free, MIT-licensed, and 100% local on macOS.</p>
+
+      <div class="install-box install-box--compact">
+        <div class="install-box-body">
+          <pre class="install-code" id="cmd-footer" tabindex="0"><code>curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/download/antigravity-devices-v0.7.1.tar.gz | tar -xz &amp;&amp; agy plugin install ./antigravity-devices &amp;&amp; rm -rf ./antigravity-devices</code></pre>
+          <button type="button" class="btn btn-primary copy-btn" data-copy-target="cmd-footer" aria-label="Copy install command">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg>
+            <span class="copy-label">Copy</span>
+          </button>
+        </div>
       </div>
-      <a class="btn btn--primary btn--lg" href="#install">Patch in <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-    </div>
-    <div class="footer-meta">
-      <div class="footer-brand">
-        <img src="assets/logo.svg" alt="" width="22" height="22">
-        <span>Devices for Antigravity <span class="footer-version">v0.7.1</span></span>
+
+      <div class="cta-links">
+        <a class="btn btn-secondary" href="https://github.com/harysuryanto/antigravity-devices">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-github"/></svg>
+          Star on GitHub
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/harysuryanto/antigravity-devices/releases">
+          All Releases
+          <svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+        </a>
       </div>
-      <nav class="footer-links" aria-label="Project links">
-        <a href="https://github.com/harysuryanto/antigravity-devices">GitHub</a>
-        <a href="https://github.com/harysuryanto/antigravity-devices/releases">Releases</a>
-        <a href="https://github.com/harysuryanto/antigravity-devices/blob/main/CHANGELOG.md">Changelog</a>
-        <a href="https://github.com/harysuryanto/antigravity-devices/blob/main/LICENSE">MIT license</a>
-        <a href="https://github.com/harysuryanto/antigravity-devices/blob/main/SECURITY.md">Security</a>
-      </nav>
-      <p class="footer-fine">Independent project by Hary Suryanto. Not affiliated with Google. Antigravity is a Google product.</p>
     </div>
-  </footer>
+  </section>
+
 </main>
 
-<div class="copy-toast" role="status" aria-live="polite" data-toast></div>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <img src="assets/logo.svg" alt="" width="22" height="22">
+      <span>Devices for Antigravity</span>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <span>MIT License © Hary Suryanto</span>
+    </div>
+    <p class="footer-credits">
+      Bundles <a href="https://www.npmjs.com/package/serve-sim">serve-sim</a>, <a href="https://www.npmjs.com/package/serve-emu">serve-emu</a>, and the vendored Android gRPC streamer from <a href="https://www.npmjs.com/package/expo-device-hub">expo-device-hub</a>.
+    </p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>Copied to clipboard</div>
+
 </body>
 </html>

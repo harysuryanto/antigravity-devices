@@ -1,181 +1,160 @@
-/* Devices for Antigravity — landing page behaviour
-   No dependencies. Everything degrades to a readable page without JS. */
-
-(function () {
-  "use strict";
-
-  var mqMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var toast = document.querySelector("[data-toast]");
-  var toastTimer = null;
-
-  /* Warm the appearance-swapped captures after load so a theme change never
-     shows an empty frame. The hidden variants stay out of the first viewport. */
-  function warmAlternates() {
-    document.querySelectorAll(".capture-frame .shot-light, .capture-frame .shot-dark").forEach(function (img) {
-      var src = img.getAttribute("src");
-      if (!src) return;
-      var pre = new Image();
-      pre.src = src;
-    });
-  }
-  if ("requestIdleCallback" in window) {
-    window.requestIdleCallback(warmAlternates, { timeout: 2500 });
-  } else {
-    window.addEventListener("load", warmAlternates);
+(() => {
+  const themeParam = new URLSearchParams(window.location.search).get('theme');
+  if (themeParam === 'dark' || themeParam === 'light') {
+    document.documentElement.setAttribute('data-theme', themeParam);
   }
 
-  /* ---------- Live lamps ---------- */
-  document.querySelectorAll(".led--live").forEach(function (led) {
-    led.classList.add("is-pulsing");
-  });
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
 
-  /* ---------- Monitor feed patching ---------- */
-  var monitor = document.querySelector("[data-monitor]");
-  if (monitor) {
-    var jacks = Array.prototype.slice.call(monitor.querySelectorAll("[data-feed]"));
-    var feeds = Array.prototype.slice.call(monitor.querySelectorAll("[data-feed-el]"));
-    var sourceLabel = monitor.querySelector("[data-feed-source]");
-    var fpsLabel = monitor.querySelector("[data-feed-fps]");
-    var toggle = monitor.querySelector("[data-feed-toggle]");
-    var video = monitor.querySelector("#feed-a");
-    var labels = {
-      a: "FEED A · iPhone 17 Pro · iOS 26.2",
-      b: "FEED B · Pixel 6 · Android 16"
-    };
-    var userPaused = mqMotion.matches;
-    var heroVisible = true;
-
-    function syncVideo() {
-      if (!video) return;
-      var activeFeed = monitor.querySelector('[data-feed][aria-pressed="true"]');
-      var active = activeFeed ? activeFeed.getAttribute("data-feed") : "a";
-      var shouldPlay = active === "a" && heroVisible && !userPaused && !mqMotion.matches;
-      if (shouldPlay) {
-        var p = video.play();
-        if (p && typeof p.catch === "function") p.catch(function () { setPaused(true); });
-      } else {
-        video.pause();
-      }
-      if (toggle) {
-        toggle.hidden = active !== "a";
-        toggle.setAttribute("data-paused", userPaused || video.paused ? "true" : "false");
-        toggle.setAttribute("aria-label", userPaused || video.paused ? "Play the demo recording" : "Pause the demo recording");
-      }
-    }
-
-    function setPaused(paused) {
-      userPaused = paused;
-      syncVideo();
-    }
-
-    function patch(feed) {
-      jacks.forEach(function (jack) {
-        jack.setAttribute("aria-pressed", jack.getAttribute("data-feed") === feed ? "true" : "false");
-      });
-      feeds.forEach(function (el) {
-        var isActive = el.getAttribute("data-feed-el") === feed;
-        el.hidden = !isActive;
-      });
-      if (sourceLabel) sourceLabel.textContent = labels[feed] || labels.a;
-      if (fpsLabel) fpsLabel.textContent = "60";
-      syncVideo();
-    }
-
-    jacks.forEach(function (jack) {
-      jack.addEventListener("click", function () {
-        patch(jack.getAttribute("data-feed"));
-      });
-    });
-
-    if (toggle) {
-      toggle.hidden = false;
-      toggle.addEventListener("click", function () {
-        setPaused(!userPaused);
-      });
-    }
-
-    if (video) {
-      video.addEventListener("play", function () {
-        if (toggle) { toggle.setAttribute("data-paused", "false"); toggle.setAttribute("aria-label", "Pause the demo recording"); }
-      });
-      video.addEventListener("pause", function () {
-        if (toggle) { toggle.setAttribute("data-paused", "true"); toggle.setAttribute("aria-label", "Play the demo recording"); }
-      });
-    }
-
-    mqMotion.addEventListener("change", function (event) {
-      if (event.matches) { userPaused = true; }
-      syncVideo();
-    });
-
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
-        heroVisible = entries[0].isIntersecting;
-        syncVideo();
-      }, { threshold: 0.05 }).observe(monitor);
-    }
-
-    syncVideo();
-  }
-
-  /* ---------- Copy install command ---------- */
   function showToast(message) {
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.add("is-visible");
-    window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      toast.classList.remove("is-visible");
-    }, 2600);
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2200);
   }
 
-  function fallbackCopy(text) {
-    var area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.top = "-1000px";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    document.body.removeChild(area);
-    return ok;
-  }
-
-  function copyText(text) {
+  async function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).then(function () { return true; }, function () {
-        return fallbackCopy(text);
-      });
+      await navigator.clipboard.writeText(text);
+      return;
     }
-    return Promise.resolve(fallbackCopy(text));
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
   }
 
-  document.querySelectorAll("[data-copy]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      var target = document.getElementById(button.getAttribute("data-copy"));
+  // Copy buttons for install commands
+  document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const targetId = btn.getAttribute('data-copy-target');
+      const target = targetId ? document.getElementById(targetId) : null;
       if (!target) return;
-      var text = target.innerText.replace(/\s+$/, "");
-      copyText(text).then(function (ok) {
-        if (!ok) {
-          showToast("Copy failed — select the command instead");
-          return;
-        }
-        showToast("Install command copied");
-        var label = button.querySelector("[data-copy-label]");
-        var icon = button.querySelector("use");
-        if (label) {
-          var original = label.textContent;
-          label.textContent = "Copied";
-          if (icon) icon.setAttribute("href", "#i-check");
-          window.setTimeout(function () {
-            label.textContent = original;
-            if (icon) icon.setAttribute("href", "#i-copy");
-          }, 2400);
-        }
-      });
+      const text = target.textContent.trim();
+      try {
+        await copyText(text);
+        const label = btn.querySelector('.copy-label');
+        const original = label ? label.textContent : 'Copy';
+        if (label) label.textContent = 'Copied';
+        showToast('Install command copied');
+        setTimeout(() => {
+          if (label) label.textContent = original;
+        }, 1800);
+      } catch {
+        showToast('Press Cmd+C to copy');
+      }
     });
   });
+
+  // Copyable prompt chips
+  document.querySelectorAll('[data-copy-text]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const text = btn.getAttribute('data-copy-text');
+      if (!text) return;
+      try {
+        await copyText(text);
+        showToast('Prompt copied to clipboard');
+      } catch {
+        showToast('Could not copy prompt');
+      }
+    });
+  });
+
+  // Hero stage tab switcher
+  const stageTabs = document.querySelectorAll('[data-stage-tab]');
+  const stagePanels = document.querySelectorAll('[data-stage-panel]');
+  const heroVideo = document.getElementById('hero-video');
+  const videoToggle = document.getElementById('hero-video-toggle');
+  const stageReadout = document.getElementById('stage-readout');
+
+  const readouts = {
+    video: '60 fps · 127.0.0.1 loopback',
+    ios: 'Light Appearance · iOS Simulator',
+    android: 'Dark Appearance · Pixel 6 Emulator',
+  };
+
+  function updatePlayButton() {
+    if (!heroVideo || !videoToggle) return;
+    const use = videoToggle.querySelector('use');
+    if (heroVideo.paused) {
+      videoToggle.setAttribute('aria-label', 'Play demo video');
+      if (use) use.setAttribute('href', '#i-play');
+    } else {
+      videoToggle.setAttribute('aria-label', 'Pause demo video');
+      if (use) use.setAttribute('href', '#i-pause');
+    }
+  }
+
+  stageTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.getAttribute('data-stage-tab');
+      stageTabs.forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+      stagePanels.forEach((panel) => {
+        const match = panel.getAttribute('data-stage-panel') === key;
+        panel.hidden = !match;
+        panel.classList.toggle('is-active', match);
+      });
+      if (stageReadout && key && readouts[key]) {
+        stageReadout.textContent = readouts[key];
+      }
+      if (heroVideo && videoToggle) {
+        if (key === 'video') {
+          videoToggle.hidden = false;
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            heroVideo.play().catch(() => {});
+          }
+        } else {
+          videoToggle.hidden = true;
+          heroVideo.pause();
+        }
+        updatePlayButton();
+      }
+    });
+  });
+
+  if (heroVideo && videoToggle) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      heroVideo.pause();
+      updatePlayButton();
+    }
+
+    videoToggle.addEventListener('click', () => {
+      if (heroVideo.paused) {
+        heroVideo.play().catch(() => {});
+      } else {
+        heroVideo.pause();
+      }
+      updatePlayButton();
+    });
+
+    heroVideo.addEventListener('play', updatePlayButton);
+    heroVideo.addEventListener('pause', updatePlayButton);
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting && !heroVideo.paused) {
+              heroVideo.pause();
+            }
+          });
+        },
+        { threshold: 0.15 }
+      );
+      observer.observe(heroVideo);
+    }
+  }
 })();
