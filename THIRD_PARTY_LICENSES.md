@@ -14,6 +14,23 @@ Distributable plugin packages (`dist/plugin` and release archives) bundle third-
 | [`expo-device-hub`](https://github.com/expo/expo-device-hub) (vendored `serve-emu`) | MIT / Apache-2.0 | 650 Industries, Inc. (Expo) / `serve-emu` contributors | Vendored Android gRPC streamer copied to `runtime-tools/accelerated-serve-emu` with modifications applied from `patches/expo-device-hub/*.patch` (Apache-2.0 §4(b)). |
 | Transitive runtime dependencies (`@fastify/busboy`, `inspect-webkit`, `js-tokens`, `loose-envify`, `react`, `react-dom`, `scheduler`, `sonner`, `typescript`, `ws`) | MIT / Apache-2.0 | Respective authors | Individual license files are preserved under `runtime-tools/node_modules/<package>/`. |
 
+## Copyright Notices (Apache-2.0 §4(c))
+
+```text
+serve-sim
+Copyright 2026 Evan Bacon
+
+serve-emu (bundled package and the copy vendored in expo-device-hub)
+Copyright 2026 serve-emu contributors
+
+scrcpy-server
+Copyright (C) 2018 Genymobile
+Copyright (C) 2018-2026 Romain Vimont
+
+expo-device-hub
+Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
+```
+
 ## Summary of Modifications to Apache-2.0 Files (§4(b))
 
 Each modified file carries a prominent modification notice at the top of the file:

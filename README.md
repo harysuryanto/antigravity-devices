@@ -201,6 +201,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#architecture--source-map) for the full sou
 
 ---
 
+## Privacy
+
+Devices runs entirely on your machine: previews stream over `127.0.0.1`, and the plugin collects no telemetry or analytics. Its only network request is the update check, which queries the GitHub Releases API (`api.github.com`) for this repository and, when you choose to update, downloads the release archive from GitHub and verifies its SHA-256 checksum.
+
+---
+
 ## License
 
 [MIT](LICENSE) © Hary Suryanto. Bundles [`serve-sim`](https://www.npmjs.com/package/serve-sim), [`serve-emu`](https://www.npmjs.com/package/serve-emu), and the vendored Android gRPC streamer from [`expo-device-hub`](https://www.npmjs.com/package/expo-device-hub) under their respective Apache-2.0 and MIT licenses — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
