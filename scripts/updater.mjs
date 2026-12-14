@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { constants as fsConstants, readFileSync } from "node:fs";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -30,7 +30,9 @@ function parseRepoSlug(repository) {
 }
 
 function parseVersion(value) {
-  const cleaned = String(value || "").trim().replace(/^v/i, "");
+  const cleaned = String(value || "")
+    .trim()
+    .replace(/^v/i, "");
   const [core, prerelease = ""] = cleaned.split("-", 2);
   const parts = core.split(".").map((segment) => Number.parseInt(segment, 10));
   if (parts.length < 3 || parts.some((num) => !Number.isFinite(num) || num < 0)) return null;
@@ -97,7 +99,7 @@ function buildPublicResult(record) {
       releaseUrl: record?.releaseUrl || `https://github.com/${REPO_SLUG}/releases`
     };
   }
-  if (!record || !record.latestVersion) {
+  if (!record?.latestVersion) {
     return {
       currentVersion: CURRENT_VERSION,
       latestVersion: CURRENT_VERSION,
@@ -148,19 +150,25 @@ async function fetchLatestRelease() {
   const tarAsset =
     assets.find((asset) => asset?.name === `${PLUGIN_NAME}-v${latestVersion}.tar.gz`) ||
     assets.find((asset) => asset?.name === `${PLUGIN_NAME}-latest.tar.gz`) ||
-    assets.find((asset) => typeof asset?.name === "string" && asset.name.startsWith(`${PLUGIN_NAME}-`) && asset.name.endsWith(".tar.gz"));
+    assets.find(
+      (asset) =>
+        typeof asset?.name === "string" && asset.name.startsWith(`${PLUGIN_NAME}-`) && asset.name.endsWith(".tar.gz")
+    );
 
   const checksumAsset = assets.find((asset) => asset?.name === "SHA256SUMS.txt");
 
-  const assetUrl = tarAsset?.browser_download_url && isAllowedDownloadUrl(tarAsset.browser_download_url)
-    ? tarAsset.browser_download_url
-    : "";
-  const checksumUrl = checksumAsset?.browser_download_url && isAllowedDownloadUrl(checksumAsset.browser_download_url)
-    ? checksumAsset.browser_download_url
-    : "";
-  const releaseUrl = typeof release?.html_url === "string" && isAllowedDownloadUrl(release.html_url)
-    ? release.html_url
-    : `https://github.com/${REPO_SLUG}/releases`;
+  const assetUrl =
+    tarAsset?.browser_download_url && isAllowedDownloadUrl(tarAsset.browser_download_url)
+      ? tarAsset.browser_download_url
+      : "";
+  const checksumUrl =
+    checksumAsset?.browser_download_url && isAllowedDownloadUrl(checksumAsset.browser_download_url)
+      ? checksumAsset.browser_download_url
+      : "";
+  const releaseUrl =
+    typeof release?.html_url === "string" && isAllowedDownloadUrl(release.html_url)
+      ? release.html_url
+      : `https://github.com/${REPO_SLUG}/releases`;
 
   return {
     repo: REPO_SLUG,
@@ -292,7 +300,9 @@ async function performInstall() {
 
   const agyBin = await findAgyBinary();
   if (!agyBin) {
-    throw new Error("Could not find the `agy` CLI to install the update. Run `agy install` or update from GitHub Releases.");
+    throw new Error(
+      "Could not find the `agy` CLI to install the update. Run `agy install` or update from GitHub Releases."
+    );
   }
 
   const stage = await mkdtemp(join(tmpdir(), `${PLUGIN_NAME}-update-`));

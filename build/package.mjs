@@ -26,10 +26,17 @@ try {
   rmSync(join(runtime, "node_modules/.bin"), { recursive: true, force: true });
   const serveEmu = join(runtime, "node_modules/serve-emu");
   run("patch", ["-p1", "-i", join(root, "patches/serve-emu-compact.patch")], serveEmu);
-  run(process.execPath, [
-    join(root, "node_modules/vite/bin/vite.js"), "build",
-    join(serveEmu, "src/ui"), "--config", join(root, "build/vite.config.mjs")
-  ], root);
+  run(
+    process.execPath,
+    [
+      join(root, "node_modules/vite/bin/vite.js"),
+      "build",
+      join(serveEmu, "src/ui"),
+      "--config",
+      join(root, "build/vite.config.mjs")
+    ],
+    root
+  );
 
   const accelerated = join(runtime, "accelerated-serve-emu");
   cpSync(join(root, "node_modules/expo-device-hub/vendor/serve-emu"), accelerated, { recursive: true });

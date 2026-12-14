@@ -1368,7 +1368,9 @@ function wrapCompactHtmlResponse(req, res) {
 
   res.write = function patchedWrite(chunk, encoding, cb) {
     if (intercept && chunk) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === "string" ? encoding : "utf8"));
+      chunks.push(
+        Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === "string" ? encoding : "utf8")
+      );
       if (typeof encoding === "function") encoding();
       else if (typeof cb === "function") cb();
       return true;
@@ -1379,15 +1381,16 @@ function wrapCompactHtmlResponse(req, res) {
   res.end = function patchedEnd(chunk, encoding, cb) {
     if (!intercept) return origEnd(chunk, encoding, cb);
     if (chunk && typeof chunk !== "function") {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === "string" ? encoding : "utf8"));
+      chunks.push(
+        Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === "string" ? encoding : "utf8")
+      );
     }
     const callback = typeof chunk === "function" ? chunk : typeof encoding === "function" ? encoding : cb;
     if (req.method === "HEAD") return origEnd(callback);
     let html = Buffer.concat(chunks).toString("utf8");
     const closeBody = html.lastIndexOf("</body>");
-    html = closeBody !== -1
-      ? html.slice(0, closeBody) + AG_IOS_INJECTION + html.slice(closeBody)
-      : html + AG_IOS_INJECTION;
+    html =
+      closeBody !== -1 ? html.slice(0, closeBody) + AG_IOS_INJECTION + html.slice(closeBody) : html + AG_IOS_INJECTION;
     return origEnd(html, "utf8", callback);
   };
 }
@@ -1396,7 +1399,14 @@ function wrapCompactHtmlResponse(req, res) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const [serveSimCli, portText, target] = process.argv.slice(2);
   const port = Number(portText);
-  if (!serveSimCli || !existsSync(serveSimCli) || !Number.isInteger(port) || port < 1024 || port > 65535 || !udidPattern.test(target ?? "")) {
+  if (
+    !serveSimCli ||
+    !existsSync(serveSimCli) ||
+    !Number.isInteger(port) ||
+    port < 1024 ||
+    port > 65535 ||
+    !udidPattern.test(target ?? "")
+  ) {
     throw new Error("Expected a valid serve-sim CLI path, local preview port, and simulator UDID.");
   }
 
@@ -1414,7 +1424,10 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
           }
           if (req.method === "POST") {
             const result = hotReloadFlutter();
-            res.writeHead(result.ok ? 200 : 404, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+            res.writeHead(result.ok ? 200 : 404, {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store"
+            });
             res.end(JSON.stringify(result));
             return true;
           }
@@ -1422,7 +1435,11 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
           res.end("method not allowed");
           return true;
         }
-        if ((req.method === "GET" || req.method === "HEAD") && (parsed.pathname === "/" || parsed.pathname === "/index.html") && parsed.searchParams.get("layout") === "compact") {
+        if (
+          (req.method === "GET" || req.method === "HEAD") &&
+          (parsed.pathname === "/" || parsed.pathname === "/index.html") &&
+          parsed.searchParams.get("layout") === "compact"
+        ) {
           wrapCompactHtmlResponse(req, res);
         }
       } catch {
@@ -1444,15 +1461,30 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
         timeout: 5000,
         stdio: "ignore"
       });
-      execFileSync("/usr/bin/xcrun", ["simctl", "spawn", target, "launchctl", "kickstart", "-k", "system/com.apple.backboardd"], {
-        timeout: 5000,
-        stdio: "ignore"
-      });
+      execFileSync(
+        "/usr/bin/xcrun",
+        ["simctl", "spawn", target, "launchctl", "kickstart", "-k", "system/com.apple.backboardd"],
+        {
+          timeout: 5000,
+          stdio: "ignore"
+        }
+      );
     }
   } catch {
     // Older runtimes or unavailable simctl; continue with default HID path.
   }
 
-  process.argv = [process.execPath, serveSimCli, "--host", "127.0.0.1", "--port", String(port), "--panes", "none", "--fit", target];
+  process.argv = [
+    process.execPath,
+    serveSimCli,
+    "--host",
+    "127.0.0.1",
+    "--port",
+    String(port),
+    "--panes",
+    "none",
+    "--fit",
+    target
+  ];
   await import(pathToFileURL(serveSimCli).href);
 }

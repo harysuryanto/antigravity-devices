@@ -32,16 +32,28 @@ const baseTools = [
     }
   },
   {
-    name: "list_devices", description: "Refresh the local device list.", inputSchema: noArgs, _meta: appOnly
+    name: "list_devices",
+    description: "Refresh the local device list.",
+    inputSchema: noArgs,
+    _meta: appOnly
   },
   {
-    name: "open_device", description: "Open the selected device in the picker.", inputSchema: deviceIdSchema, _meta: appOnly
+    name: "open_device",
+    description: "Open the selected device in the picker.",
+    inputSchema: deviceIdSchema,
+    _meta: appOnly
   },
   {
-    name: "stop_device", description: "Stop the selected running simulator or emulator.", inputSchema: deviceIdSchema, _meta: appOnly
+    name: "stop_device",
+    description: "Stop the selected running simulator or emulator.",
+    inputSchema: deviceIdSchema,
+    _meta: appOnly
   },
   {
-    name: "get_settings", description: "Read Devices plugin settings and agent-device availability.", inputSchema: noArgs, _meta: appOnly
+    name: "get_settings",
+    description: "Read Devices plugin settings and agent-device availability.",
+    inputSchema: noArgs,
+    _meta: appOnly
   },
   {
     name: "update_settings",
@@ -56,23 +68,31 @@ const baseTools = [
     _meta: appOnly
   },
   {
-    name: "check_update", description: "Check GitHub Releases for a newer version of Devices.", inputSchema: noArgs, _meta: appOnly
+    name: "check_update",
+    description: "Check GitHub Releases for a newer version of Devices.",
+    inputSchema: noArgs,
+    _meta: appOnly
   },
   {
-    name: "update_plugin", description: "Download, verify, and install the latest GitHub release of Devices.", inputSchema: noArgs, _meta: appOnly
+    name: "update_plugin",
+    description: "Download, verify, and install the latest GitHub release of Devices.",
+    inputSchema: noArgs,
+    _meta: appOnly
   }
 ];
 
 const agentTools = [
   {
     name: "device_list",
-    description: "List available local iOS simulators and Android emulators with their IDs, platform, OS detail, and running/stopped state.",
+    description:
+      "List available local iOS simulators and Android emulators with their IDs, platform, OS detail, and running/stopped state.",
     inputSchema: noArgs,
     _meta: modelOnly
   },
   {
     name: "device_open",
-    description: "Boot (if stopped) and attach a preview stream for a simulator or emulator by ID from device_list. Also call device_picker so the Devices side panel opens beside the conversation.",
+    description:
+      "Boot (if stopped) and attach a preview stream for a simulator or emulator by ID from device_list. Also call device_picker so the Devices side panel opens beside the conversation.",
     inputSchema: deviceIdSchema,
     _meta: modelOnly
   },
@@ -84,13 +104,15 @@ const agentTools = [
   },
   {
     name: "device_screenshot",
-    description: "Capture a PNG screenshot of a running iOS simulator or Android emulator and return it as an image for visual inspection.",
+    description:
+      "Capture a PNG screenshot of a running iOS simulator or Android emulator and return it as an image for visual inspection.",
     inputSchema: deviceIdSchema,
     _meta: modelOnly
   },
   {
     name: "device_open_app",
-    description: "Launch an app (bundle ID, package name, or deep-link URL) in the foreground on a running device via agent-device and return the initial UI snapshot.",
+    description:
+      "Launch an app (bundle ID, package name, or deep-link URL) in the foreground on a running device via agent-device and return the initial UI snapshot.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -118,19 +140,36 @@ const agentTools = [
   },
   {
     name: "device_act",
-    description: "Perform a UI or hardware action on a running device: press, click, fill, longpress, scroll, back, home (via agent-device), or fold/unfold (on foldable Android emulators and iPhone Duo simulators).",
+    description:
+      "Perform a UI or hardware action on a running device: press, click, fill, longpress, scroll, back, home (via agent-device), or fold/unfold (on foldable Android emulators and iPhone Duo simulators).",
     inputSchema: {
       type: "object",
       additionalProperties: false,
       required: ["id", "action"],
       properties: {
         id: { type: "string", maxLength: 200 },
-        action: { type: "string", enum: ["press", "click", "fill", "longpress", "scroll", "back", "home", "fold", "unfold"] },
-        target: { type: "string", maxLength: 500, description: "Element @ref, label, or selector for press/click/fill/longpress." },
+        action: {
+          type: "string",
+          enum: ["press", "click", "fill", "longpress", "scroll", "back", "home", "fold", "unfold"]
+        },
+        target: {
+          type: "string",
+          maxLength: 500,
+          description: "Element @ref, label, or selector for press/click/fill/longpress."
+        },
         text: { type: "string", maxLength: 2000, description: "Text to enter when action is fill." },
-        direction: { type: "string", enum: ["up", "down", "left", "right", "top", "bottom"], description: "Scroll direction when action is scroll." },
+        direction: {
+          type: "string",
+          enum: ["up", "down", "left", "right", "top", "bottom"],
+          description: "Scroll direction when action is scroll."
+        },
         until: { type: "string", maxLength: 500, description: "Optional selector to scroll until visible." },
-        angle: { type: "number", minimum: 0, maximum: 180, description: "Optional hinge angle in degrees (0 closed, 130 book, 180 open) when action is fold/unfold." },
+        angle: {
+          type: "number",
+          minimum: 0,
+          maximum: 180,
+          description: "Optional hinge angle in degrees (0 closed, 130 book, 180 open) when action is fold/unfold."
+        },
         settle: { type: "boolean", description: "Wait for UI to settle after acting (default true)." }
       }
     },
@@ -159,9 +198,7 @@ function visibleTools() {
 }
 
 function notify(method, params) {
-  const payload = params === undefined
-    ? { jsonrpc: "2.0", method }
-    : { jsonrpc: "2.0", method, params };
+  const payload = params === undefined ? { jsonrpc: "2.0", method } : { jsonrpc: "2.0", method, params };
   process.stdout.write(JSON.stringify(payload) + "\n");
 }
 
@@ -174,7 +211,9 @@ function result(data, text) {
 
 function requireAgentControl() {
   if (!getSettings().agentControl) {
-    throw new Error("Agent control is disabled. Enable 'Agent control' in the Devices panel to allow agents to control devices.");
+    throw new Error(
+      "Agent control is disabled. Enable 'Agent control' in the Devices panel to allow agents to control devices."
+    );
   }
 }
 
@@ -212,11 +251,13 @@ async function callTool(name, args) {
         return result(await listDevices());
       case "device_open":
         requireAgentControl();
-        if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device ID from device_list.");
+        if (typeof args?.id !== "string" || args.id.length > 200)
+          throw new Error("Select a device ID from device_list.");
         return result(await openDevice(args.id, { source: "agent" }));
       case "device_stop":
         requireAgentControl();
-        if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device ID from device_list.");
+        if (typeof args?.id !== "string" || args.id.length > 200)
+          throw new Error("Select a device ID from device_list.");
         return result(await stopDevice(args.id));
       case "device_screenshot": {
         requireAgentControl();
@@ -277,13 +318,18 @@ async function respond({ method, params, id }) {
       return { prompts: [] };
     case "resources/read":
       if (params?.uri === uri) {
-        return { contents: [{
-          uri, mimeType,
-          text: readFileSync(new URL("./preview.html", import.meta.url), "utf8")
-            .replace("/*__PICKER_ICONS__*/", JSON.stringify(PICKER_ICONS))
-            .replaceAll("__APP_VERSION__", CURRENT_VERSION),
-          _meta: { ui: { csp: { frameDomains }, prefersBorder: false } }
-        }] };
+        return {
+          contents: [
+            {
+              uri,
+              mimeType,
+              text: readFileSync(new URL("./preview.html", import.meta.url), "utf8")
+                .replace("/*__PICKER_ICONS__*/", JSON.stringify(PICKER_ICONS))
+                .replaceAll("__APP_VERSION__", CURRENT_VERSION),
+              _meta: { ui: { csp: { frameDomains }, prefersBorder: false } }
+            }
+          ]
+        };
       }
       throw Object.assign(new Error("Unknown MCP resource."), { code: -32002 });
     case "tools/call":
@@ -304,10 +350,13 @@ input.on("line", async (line) => {
     }
   } catch (error) {
     if (message && message.id === undefined) return;
-    process.stdout.write(JSON.stringify({
-      jsonrpc: "2.0", id: message?.id ?? null,
-      error: { code: typeof error?.code === "number" ? error.code : -32603, message: error.message }
-    }) + "\n");
+    process.stdout.write(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: message?.id ?? null,
+        error: { code: typeof error?.code === "number" ? error.code : -32603, message: error.message }
+      }) + "\n"
+    );
   }
 });
 input.on("close", () => process.exit(0));

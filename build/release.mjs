@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,15 +23,17 @@ try {
   cpSync(pluginDir, namedDir, { recursive: true });
 
   execFileSync("tar", ["-czf", join(releaseDir, tarName), "-C", stage, manifest.name], {
-    stdio: "inherit",
+    stdio: "inherit"
   });
   execFileSync("zip", ["-rq", join(releaseDir, zipName), manifest.name], {
     cwd: stage,
-    stdio: "inherit",
+    stdio: "inherit"
   });
 
   const shaLines = [tarName, zipName].map((file) => {
-    const hash = createHash("sha256").update(readFileSync(join(releaseDir, file))).digest("hex");
+    const hash = createHash("sha256")
+      .update(readFileSync(join(releaseDir, file)))
+      .digest("hex");
     return `${hash}  ${file}`;
   });
   writeFileSync(join(releaseDir, "SHA256SUMS.txt"), shaLines.join("\n") + "\n");

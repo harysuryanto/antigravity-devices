@@ -10,15 +10,15 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const exec = promisify(execFile);
-const run = async (command, args, timeout = 8_000) =>
-  (await exec(command, args, { timeout })).stdout;
+const run = async (command, args, timeout = 8_000) => (await exec(command, args, { timeout })).stdout;
 const ranges = { ios: [3200, 3201, 3202, 3203], android: [3300, 3301, 3302, 3303] };
 const origin = (port) => "http://127.0.0.1:" + port;
 export const frameDomains = Object.values(ranges).flat().map(origin);
 
 const home = homedir();
-const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(home, "Library/Android/sdk")]
-  .find((dir) => dir && existsSync(join(dir, "platform-tools/adb")));
+const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(home, "Library/Android/sdk")].find(
+  (dir) => dir && existsSync(join(dir, "platform-tools/adb"))
+);
 const adbPath = sdk ? join(sdk, "platform-tools/adb") : "adb";
 const emulator = sdk ? join(sdk, "emulator/emulator") : "emulator";
 const adb = (args) => run(adbPath, args);
@@ -35,7 +35,10 @@ async function listIOS() {
     const version = runtime.match(/\.iOS-(.+)$/)?.[1];
     if (!version) return [];
     return entries.map(({ udid, name, state }) => ({
-      id: "ios:" + udid, target: udid, name, platform: "ios",
+      id: "ios:" + udid,
+      target: udid,
+      name,
+      platform: "ios",
       detail: "iOS " + version.replaceAll("-", "."),
       state: state === "Booted" ? "running" : state === "Booting" ? "starting" : "stopped"
     }));
@@ -50,9 +53,22 @@ const avdHome = [
 ].find((dir) => dir && existsSync(dir));
 
 const androidApiVersions = {
-  21: "5.0", 22: "5.1", 23: "6.0", 24: "7.0", 25: "7.1",
-  26: "8.0", 27: "8.1", 28: "9", 29: "10", 30: "11",
-  31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16"
+  21: "5.0",
+  22: "5.1",
+  23: "6.0",
+  24: "7.0",
+  25: "7.1",
+  26: "8.0",
+  27: "8.1",
+  28: "9",
+  29: "10",
+  30: "11",
+  31: "12",
+  32: "12L",
+  33: "13",
+  34: "14",
+  35: "15",
+  36: "16"
 };
 
 const readText = (path) => readFile(path, "utf8").catch(() => "");
@@ -96,62 +112,88 @@ async function avdDetail(name) {
 async function runningAndroid() {
   const output = await adb(["devices"]);
   const serials = [...output.matchAll(/^(emulator-\d+)\s+device\s*$/gm)].map((match) => match[1]);
-  return Promise.all(serials.map(async (serial) => {
-    const [name, release, api] = await Promise.all([
-      adb(["-s", serial, "emu", "avd", "name"])
-        .then((output) => output.split(/\r?\n/)[0].trim()).catch(() => ""),
-      adb(["-s", serial, "shell", "getprop", "ro.build.version.release"])
-        .then((output) => output.trim()).catch(() => ""),
-      adb(["-s", serial, "shell", "getprop", "ro.build.version.sdk"])
-        .then((output) => output.trim()).catch(() => "")
-    ]);
-    return { serial, name, release, api };
-  }));
+  return Promise.all(
+    serials.map(async (serial) => {
+      const [name, release, api] = await Promise.all([
+        adb(["-s", serial, "emu", "avd", "name"])
+          .then((output) => output.split(/\r?\n/)[0].trim())
+          .catch(() => ""),
+        adb(["-s", serial, "shell", "getprop", "ro.build.version.release"])
+          .then((output) => output.trim())
+          .catch(() => ""),
+        adb(["-s", serial, "shell", "getprop", "ro.build.version.sdk"])
+          .then((output) => output.trim())
+          .catch(() => "")
+      ]);
+      return { serial, name, release, api };
+    })
+  );
 }
 
 async function listAndroid() {
-  const [running, avds] = await Promise.all([
-    runningAndroid(),
-    run(emulator, ["-list-avds"])
-  ]);
-  const names = new Set(avds.split(/\r?\n/).map((name) => name.trim()).filter(Boolean));
+  const [running, avds] = await Promise.all([runningAndroid(), run(emulator, ["-list-avds"])]);
+  const names = new Set(
+    avds
+      .split(/\r?\n/)
+      .map((name) => name.trim())
+      .filter(Boolean)
+  );
   const found = new Set();
-  const devices = await Promise.all(running.map(async ({ serial, name, release, api }) => {
-    // If multiple instances of an AVD are open, keep each visible and addressable.
-    const primary = name && !found.has(name);
-    if (name) found.add(name);
-    const detail = (release || api) ? formatAndroidDetail(release, api) : await avdDetail(name);
-    return {
-      id: primary ? "avd:" + name : "android:" + serial,
-      target: serial, name: primary ? name : name ? name + " (" + serial + ")" : serial,
-      platform: "android", detail, state: "running"
-    };
-  }));
+  const devices = await Promise.all(
+    running.map(async ({ serial, name, release, api }) => {
+      // If multiple instances of an AVD are open, keep each visible and addressable.
+      const primary = name && !found.has(name);
+      if (name) found.add(name);
+      const detail = release || api ? formatAndroidDetail(release, api) : await avdDetail(name);
+      return {
+        id: primary ? "avd:" + name : "android:" + serial,
+        target: serial,
+        name: primary ? name : name ? name + " (" + serial + ")" : serial,
+        platform: "android",
+        detail,
+        state: "running"
+      };
+    })
+  );
   const stoppedNames = [...names].filter((name) => !found.has(name));
-  const stopped = await Promise.all(stoppedNames.map(async (name) => ({
-    id: "avd:" + name, target: name, name, platform: "android",
-    detail: await avdDetail(name), state: "stopped"
-  })));
+  const stopped = await Promise.all(
+    stoppedNames.map(async (name) => ({
+      id: "avd:" + name,
+      target: name,
+      name,
+      platform: "android",
+      detail: await avdDetail(name),
+      state: "stopped"
+    }))
+  );
   devices.push(...stopped);
   return devices;
 }
 
 async function queryDevices() {
   const [ios, android] = await Promise.allSettled([listIOS(), listAndroid()]);
-  const platforms = [[ios, "ios"], [android, "android"]];
+  const platforms = [
+    [ios, "ios"],
+    [android, "android"]
+  ];
   const issues = {};
   const devices = [];
   for (const [listing, platform] of platforms) {
     if (listing.status === "fulfilled") {
       devices.push(...listing.value);
     } else {
-      issues[platform] = platform === "ios"
-        ? "Couldn’t list simulators. Check the selected Xcode installation."
-        : "Couldn’t list emulators. Check Android SDK Platform-Tools and Emulator.";
+      issues[platform] =
+        platform === "ios"
+          ? "Couldn’t list simulators. Check the selected Xcode installation."
+          : "Couldn’t list emulators. Check Android SDK Platform-Tools and Emulator.";
     }
   }
-  devices.sort((a, b) => Number(b.state === "running") - Number(a.state === "running")
-    || a.name.localeCompare(b.name) || a.detail.localeCompare(b.detail));
+  devices.sort(
+    (a, b) =>
+      Number(b.state === "running") - Number(a.state === "running") ||
+      a.name.localeCompare(b.name) ||
+      a.detail.localeCompare(b.detail)
+  );
   return { devices, issues, serverInstanceId, ...(lastAgentOpened ? { lastAgentOpened } : {}) };
 }
 
@@ -171,11 +213,16 @@ async function startAndroid(device) {
     return waitForAndroid(device.name, device.target);
   }
   const process = spawn(emulator, ["-avd", device.target, "-no-window", "-gpu", "host"], {
-    detached: true, stdio: "ignore"
+    detached: true,
+    stdio: "ignore"
   });
   let failed = false;
-  process.on("error", () => { failed = true; });
-  process.on("exit", (code) => { if (code) failed = true; });
+  process.on("error", () => {
+    failed = true;
+  });
+  process.on("exit", (code) => {
+    if (code) failed = true;
+  });
   process.unref();
   return waitForAndroid(device.target, null, () => failed);
 }
@@ -203,11 +250,15 @@ async function matches(port, platform, target) {
   const ios = platform === "ios";
   try {
     const response = await fetch(origin(port) + (ios ? "/api" : "/health"), {
-      redirect: "error", signal: AbortSignal.timeout(650)
+      redirect: "error",
+      signal: AbortSignal.timeout(650)
     });
-    const data = response.ok && await response.json();
-    return Boolean(ios ? data?.device === target && data.streamUrl
-      : data?.ok && data.serial === target && data.status === "streaming");
+    const data = response.ok && (await response.json());
+    return Boolean(
+      ios
+        ? data?.device === target && data.streamUrl
+        : data?.ok && data.serial === target && data.status === "streaming"
+    );
   } catch {
     return false;
   }
@@ -243,16 +294,24 @@ async function stream(platform, target) {
   if (!ios && (!existsSync(bun) || !existsSync(emuCli))) {
     throw new Error("The Android preview needs Bun and the bundled serve-emu package.");
   }
-  const env = sdk ? {
-    ...process.env, ANDROID_HOME: sdk, ANDROID_SDK_ROOT: sdk,
-    PATH: join(sdk, "platform-tools") + ":" + (process.env.PATH || "/usr/bin:/bin")
-  } : process.env;
+  const env = sdk
+    ? {
+        ...process.env,
+        ANDROID_HOME: sdk,
+        ANDROID_SDK_ROOT: sdk,
+        PATH: join(sdk, "platform-tools") + ":" + (process.env.PATH || "/usr/bin:/bin")
+      }
+    : process.env;
   const worker = ios
-    ? spawn(process.execPath, [iosPreview, serveSim(), String(port), target], { stdio: ["ignore", "ignore", "inherit"] })
+    ? spawn(process.execPath, [iosPreview, serveSim(), String(port), target], {
+        stdio: ["ignore", "ignore", "inherit"]
+      })
     : spawn(bun, [androidPreview, String(port), target], { stdio: ["ignore", "ignore", "inherit"], env });
   children.set(port, worker);
   let failed = false;
-  worker.on("error", () => { failed = true; });
+  worker.on("error", () => {
+    failed = true;
+  });
   worker.on("exit", () => {
     failed = true;
     if (children.get(port) === worker) children.delete(port);

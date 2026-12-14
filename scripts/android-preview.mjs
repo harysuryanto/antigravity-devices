@@ -23,18 +23,24 @@ const packageRoot = fileURLToPath(new URL("../runtime-tools/node_modules/serve-e
 const bundledCli = join(packageRoot, "src/cli.ts");
 const uiRoot = join(packageRoot, "dist/ui");
 const acceleratedRoot = fileURLToPath(new URL("../runtime-tools/accelerated-serve-emu/dist", import.meta.url));
-const settingsPath = join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "antigravity-devices", "android-settings.json");
+const settingsPath = join(
+  process.env.XDG_CACHE_HOME || join(homedir(), ".cache"),
+  "antigravity-devices",
+  "android-settings.json"
+);
 
 function readSavedSettings() {
   const defaults = { maxDimension: 800, h264Bitrate: 4_000_000 };
   try {
     const raw = JSON.parse(readFileSync(settingsPath, "utf8"));
-    const maxDimension = Number.isInteger(raw?.maxDimension) && raw.maxDimension >= 0 && raw.maxDimension <= 4096
-      ? raw.maxDimension
-      : defaults.maxDimension;
-    const h264Bitrate = Number.isInteger(raw?.h264Bitrate) && raw.h264Bitrate >= 100_000 && raw.h264Bitrate <= 50_000_000
-      ? raw.h264Bitrate
-      : defaults.h264Bitrate;
+    const maxDimension =
+      Number.isInteger(raw?.maxDimension) && raw.maxDimension >= 0 && raw.maxDimension <= 4096
+        ? raw.maxDimension
+        : defaults.maxDimension;
+    const h264Bitrate =
+      Number.isInteger(raw?.h264Bitrate) && raw.h264Bitrate >= 100_000 && raw.h264Bitrate <= 50_000_000
+        ? raw.h264Bitrate
+        : defaults.h264Bitrate;
     return { maxDimension, h264Bitrate };
   } catch {
     return defaults;
@@ -44,10 +50,17 @@ function readSavedSettings() {
 function saveSettings(settings) {
   try {
     mkdirSync(dirname(settingsPath), { recursive: true });
-    writeFileSync(settingsPath, JSON.stringify({
-      maxDimension: settings.maxDimension,
-      h264Bitrate: settings.h264Bitrate
-    }, null, 2) + "\n");
+    writeFileSync(
+      settingsPath,
+      JSON.stringify(
+        {
+          maxDimension: settings.maxDimension,
+          h264Bitrate: settings.h264Bitrate
+        },
+        null,
+        2
+      ) + "\n"
+    );
   } catch {
     // Ignore cache write errors; in-memory session settings still apply.
   }
@@ -71,10 +84,13 @@ function serveWithPluginUI(options) {
           const data = await response.json().catch(() => null);
           if (data?.softwareKeyboard?.enabled) {
             try {
-              const cur = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "secure", "default_input_method"], {
-                stdout: "pipe",
-                stderr: "pipe"
-              });
+              const cur = Bun.spawn(
+                ["adb", "-s", serial, "shell", "settings", "get", "secure", "default_input_method"],
+                {
+                  stdout: "pipe",
+                  stderr: "pipe"
+                }
+              );
               const currentIme = (await new Response(cur.stdout).text()).trim();
               await cur.exited;
               if (/imehelper|TestInputMethodService|adbkeyboard/i.test(currentIme)) {
@@ -88,7 +104,13 @@ function serveWithPluginUI(options) {
         }
         if (request.method === "POST") {
           const bodyText = await request.text();
-          const body = (() => { try { return JSON.parse(bodyText); } catch { return null; } })();
+          const body = (() => {
+            try {
+              return JSON.parse(bodyText);
+            } catch {
+              return null;
+            }
+          })();
           const forwarded = new Request(request.url, {
             method: request.method,
             headers: request.headers,
@@ -97,10 +119,13 @@ function serveWithPluginUI(options) {
           const response = await options.fetch(forwarded, server);
           if (response?.ok && body?.enabled === true) {
             try {
-              const cur = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "secure", "default_input_method"], {
-                stdout: "pipe",
-                stderr: "pipe"
-              });
+              const cur = Bun.spawn(
+                ["adb", "-s", serial, "shell", "settings", "get", "secure", "default_input_method"],
+                {
+                  stdout: "pipe",
+                  stderr: "pipe"
+                }
+              );
               const currentIme = (await new Response(cur.stdout).text()).trim();
               await cur.exited;
               if (/imehelper|TestInputMethodService|adbkeyboard/i.test(currentIme)) {
@@ -108,10 +133,14 @@ function serveWithPluginUI(options) {
                   stdout: "pipe",
                   stderr: "pipe"
                 });
-                const imes = (await new Response(list.stdout).text()).split("\n").map((s) => s.trim()).filter(Boolean);
+                const imes = (await new Response(list.stdout).text())
+                  .split("\n")
+                  .map((s) => s.trim())
+                  .filter(Boolean);
                 await list.exited;
-                const preferred = imes.find((id) => /LatinIME|Gboard/i.test(id))
-                  || imes.find((id) => !/imehelper|TestInputMethodService|VoiceInputMethodService|adbkeyboard/i.test(id));
+                const preferred =
+                  imes.find((id) => /LatinIME|Gboard/i.test(id)) ||
+                  imes.find((id) => !/imehelper|TestInputMethodService|VoiceInputMethodService|adbkeyboard/i.test(id));
                 if (preferred) {
                   const set = Bun.spawn(["adb", "-s", serial, "shell", "ime", "set", preferred], {
                     stdout: "pipe",
@@ -146,9 +175,12 @@ function serveWithPluginUI(options) {
       }
       if (url.pathname === "/api/flutter-reload") {
         if (request.method === "GET") {
-          return Response.json({ ok: true, available: findSingleFlutterRunPid() !== null }, {
-            headers: { "Cache-Control": "no-store" }
-          });
+          return Response.json(
+            { ok: true, available: findSingleFlutterRunPid() !== null },
+            {
+              headers: { "Cache-Control": "no-store" }
+            }
+          );
         }
         if (request.method === "POST") {
           const result = hotReloadFlutter();
@@ -190,10 +222,13 @@ function serveWithPluginUI(options) {
         }
       }
       if (request.method === "POST" && url.pathname === "/api/rotate") {
-        const enableAuto = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"], {
-          stdout: "pipe",
-          stderr: "pipe"
-        });
+        const enableAuto = Bun.spawn(
+          ["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"],
+          {
+            stdout: "pipe",
+            stderr: "pipe"
+          }
+        );
         await enableAuto.exited;
         let code = 0;
         for (let i = 0; i < 3; i++) {
@@ -238,11 +273,15 @@ function serveWithPluginUI(options) {
       if (request.method === "PATCH" && url.pathname === "/api/stream-settings") {
         const response = await options.fetch(request, server);
         if (response?.ok) {
-          void response.clone().json().then((data) => {
-            if (typeof data?.maxDimension === "number" && typeof data?.h264Bitrate === "number") {
-              saveSettings(data);
-            }
-          }).catch(() => {});
+          void response
+            .clone()
+            .json()
+            .then((data) => {
+              if (typeof data?.maxDimension === "number" && typeof data?.h264Bitrate === "number") {
+                saveSettings(data);
+              }
+            })
+            .catch(() => {});
         }
         return response;
       }
@@ -252,9 +291,13 @@ function serveWithPluginUI(options) {
 
       // Let the backend apply its own HTTP guards before replacing a static file.
       url.pathname = "/index.html";
-      const response = await options.fetch(new Request(url, {
-        headers: request.headers, method: request.method
-      }), server);
+      const response = await options.fetch(
+        new Request(url, {
+          headers: request.headers,
+          method: request.method
+        }),
+        server
+      );
       if (!response || (!response.ok && response.status !== 404)) return response;
       // The vendored gRPC streamer omits its HTML shell and returns 404 here.
       await response.body?.cancel();
@@ -270,8 +313,9 @@ function serveWithPluginUI(options) {
 async function openAcceleratedPreview() {
   if (process.platform !== "darwin" || !existsSync(join(acceleratedRoot, "server.js"))) return;
   if (!process.env.SERVE_EMU_FFMPEG) {
-    const ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"]
-      .find((candidate) => existsSync(candidate));
+    const ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"].find((candidate) =>
+      existsSync(candidate)
+    );
     if (ffmpeg) process.env.SERVE_EMU_FFMPEG = ffmpeg;
   }
   const { startServer } = await import(join(acceleratedRoot, "server.js"));
@@ -291,16 +335,27 @@ async function openAcceleratedPreview() {
   const resolveTouchSize = foldableDisplay
     ? (image) => resolveFoldableGrpcTouchSize(image.width, image.height, foldableDisplay)
     : undefined;
-  return startServer({
-    host, port, serial,
-    streamMode: "grpc-screenshot", grpcImageMode: "mmap", encoder: "software",
-    inputSource: "grpc", maxFps: 60, maxSize: initialSettings.maxDimension, bitRate: initialSettings.h264Bitrate
-  }, {
-    serve: serveWithPluginUI,
-    openSession: (options) => options.mode === "grpc-screenshot"
-      ? startGrpcSession({ ...options, resolveTouchSize }, { runtime: { ensureEndpoint: existingEndpoint } })
-      : startEmuSession(options)
-  });
+  return startServer(
+    {
+      host,
+      port,
+      serial,
+      streamMode: "grpc-screenshot",
+      grpcImageMode: "mmap",
+      encoder: "software",
+      inputSource: "grpc",
+      maxFps: 60,
+      maxSize: initialSettings.maxDimension,
+      bitRate: initialSettings.h264Bitrate
+    },
+    {
+      serve: serveWithPluginUI,
+      openSession: (options) =>
+        options.mode === "grpc-screenshot"
+          ? startGrpcSession({ ...options, resolveTouchSize }, { runtime: { ensureEndpoint: existingEndpoint } })
+          : startEmuSession(options)
+    }
+  );
 }
 
 const preview = await openAcceleratedPreview().catch((error) => {
@@ -315,9 +370,20 @@ if (preview) {
   }
 } else {
   process.argv = [
-    process.execPath, bundledCli,
-    "--host", host, "--port", portText, "--serial", serial,
-    "--max-fps", "60", "--max-size", String(initialSettings.maxDimension), "--bit-rate", String(initialSettings.h264Bitrate)
+    process.execPath,
+    bundledCli,
+    "--host",
+    host,
+    "--port",
+    portText,
+    "--serial",
+    serial,
+    "--max-fps",
+    "60",
+    "--max-size",
+    String(initialSettings.maxDimension),
+    "--bit-rate",
+    String(initialSettings.h264Bitrate)
   ];
   await import(bundledCli);
 }

@@ -6,17 +6,22 @@ import { basename, join, resolve } from "node:path";
 const home = homedir();
 
 function findSdkRoot() {
-  return [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(home, "Library/Android/sdk")]
-    .find((dir) => dir && existsSync(dir)) || "";
+  return (
+    [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(home, "Library/Android/sdk")].find(
+      (dir) => dir && existsSync(dir)
+    ) || ""
+  );
 }
 
 function findAvdHome() {
-  return [
-    process.env.ANDROID_AVD_HOME,
-    process.env.ANDROID_USER_HOME && join(process.env.ANDROID_USER_HOME, "avd"),
-    process.env.ANDROID_EMULATOR_HOME && join(process.env.ANDROID_EMULATOR_HOME, "avd"),
-    join(home, ".android/avd")
-  ].find((dir) => dir && existsSync(dir)) || "";
+  return (
+    [
+      process.env.ANDROID_AVD_HOME,
+      process.env.ANDROID_USER_HOME && join(process.env.ANDROID_USER_HOME, "avd"),
+      process.env.ANDROID_EMULATOR_HOME && join(process.env.ANDROID_EMULATOR_HOME, "avd"),
+      join(home, ".android/avd")
+    ].find((dir) => dir && existsSync(dir)) || ""
+  );
 }
 
 function iniValue(text, key) {
@@ -104,7 +109,10 @@ function resolveSkinDir(avdName) {
   }
 
   if (avdName && sdk) {
-    const normalized = avdName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    const normalized = avdName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "");
     candidates.push(join(sdk, "skins", normalized));
     // Strip trailing _api_34 etc.
     const withoutApi = normalized.replace(/_api_\d+.*$/, "");
