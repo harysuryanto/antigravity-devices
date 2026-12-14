@@ -68,7 +68,7 @@ try {
   cpSync(join(root, "skills"), join(stage, "skills"), { recursive: true });
   cpSync(join(root, "assets"), join(stage, "assets"), { recursive: true });
   cpSync(join(root, "docs", "images"), join(stage, "docs", "images"), { recursive: true });
-  for (const file of ["plugin.json", "mcp_config.json", "README.md", "LICENSE"]) {
+  for (const file of ["plugin.json", "mcp_config.json", "README.md", "LICENSE", "THIRD_PARTY_LICENSES.md"]) {
     cpSync(join(root, file), join(stage, file));
   }
 

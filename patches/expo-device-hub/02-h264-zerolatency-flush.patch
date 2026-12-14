@@ -1,8 +1,13 @@
 diff --git a/dist/h264-encoder.js b/dist/h264-encoder.js
-index 72c0c26..291ef51 100644
+index 72c0c26..63affb7 100644
 --- a/dist/h264-encoder.js
 +++ b/dist/h264-encoder.js
-@@ -131,6 +131,14 @@ export function ffmpegInputArgs(inputFormat, width, height, fps) {
+@@ -1,3 +1,4 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/expo-device-hub/02-h264-zerolatency-flush.patch
+ import { spawn } from "node:child_process";
+ import { access } from "node:fs/promises";
+ import { constants } from "node:fs";
+@@ -131,6 +132,14 @@ export function ffmpegInputArgs(inputFormat, width, height, fps) {
          throw new RangeError(`unsupported H.264 encoder input format ${inputFormat}`);
      }
      return [
@@ -17,7 +22,7 @@ index 72c0c26..291ef51 100644
          "-f",
          "rawvideo",
          "-pix_fmt",
-@@ -219,6 +227,7 @@ function wait(ms) {
+@@ -219,6 +228,7 @@ function wait(ms) {
      #ptsQueue = [];
      #lastPts = 0n;
      #lastConfig = null;
@@ -25,7 +30,7 @@ index 72c0c26..291ef51 100644
      constructor(opts){
          finitePositive(opts.fps, "fps", MAX_FPS);
          if (typeof opts.onFrame !== "function") {
-@@ -247,7 +256,31 @@ function wait(ms) {
+@@ -247,7 +257,31 @@ function wait(ms) {
          if (this.#pending.length > MAX_OUTPUT_WITHOUT_AUD_BYTES && !this.#nals.some((nal)=>nal.type === NAL_AUD)) {
              throw new Error(`ffmpeg H.264 output exceeded ${MAX_OUTPUT_WITHOUT_AUD_BYTES} bytes without an AUD (access unit delimiter)`);
          }
@@ -57,7 +62,7 @@ index 72c0c26..291ef51 100644
      }
      #scanNals() {
          const lastDataPos = this.#nals.at(-1)?.dataPos ?? -1;
-@@ -723,6 +756,7 @@ export class H264Encoder {
+@@ -723,6 +757,7 @@ export class H264Encoder {
      /** Idempotently stop ffmpeg, escalating to SIGKILL without hanging shutdown. */ close() {
          if (this.#closeTask) return this.#closeTask;
          this.#closed = true;

@@ -42,6 +42,7 @@ function checkDistPackage() {
     "mcp_config.json",
     "README.md",
     "LICENSE",
+    "THIRD_PARTY_LICENSES.md",
     "bin/launch-server.sh",
     "assets/logo.svg",
     "skills/devices/SKILL.md",

@@ -1,7 +1,7 @@
 export const PICKER_ICONS = {
-  ios: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.35 8.5c-.02-1.35 1.1-2.05 1.15-2.08-.63-.92-1.61-1.05-1.95-1.07-.82-.08-1.62.49-2.05.49-.43 0-1.08-.48-1.78-.47-.91.01-1.76.54-2.22 1.36-.95 1.65-.25 4.09.68 5.43.46.66 1 1.39 1.71 1.36.69-.03.95-.44 1.78-.44.82 0 1.06.44 1.78.43.74-.01 1.21-.67 1.66-1.33.52-.76.73-1.5.75-1.54-.02-.01-1.49-.57-1.51-2.14Z"/><path d="M9.6 4.1c.4-.48.66-1.12.58-1.78-.56.03-1.25.38-1.65.85-.36.42-.68 1.09-.59 1.73.63.05 1.28-.32 1.66-.8Z"/></svg>',
+  ios: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="1.75" width="8" height="12.5" rx="2"/><path d="M6.75 3.75h2.5M6.5 12.25h3"/></svg>',
   android:
-    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.25 11.5h9.5v-.75a4.75 4.75 0 0 0-9.5 0v.75ZM5.4 6.05 4.15 4.15M10.6 6.05l1.25-1.9"/><circle cx="6.25" cy="9.15" r=".65" fill="currentColor" stroke="none"/><circle cx="9.75" cy="9.15" r=".65" fill="currentColor" stroke="none"/></svg>',
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="1.75" width="8" height="12.5" rx="1.5"/><circle cx="8" cy="3.6" r=".65" fill="currentColor" stroke="none"/><path d="M6.25 12.25h3.5"/></svg>',
   device:
     '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75"/><path d="M7 12.25h2"/></svg>',
   spinner:

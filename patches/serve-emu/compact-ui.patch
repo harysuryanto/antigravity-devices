@@ -1,8 +1,13 @@
 diff --git a/src/scrcpy.ts b/src/scrcpy.ts
-index af53f94..cf1f14a 100644
+index af53f94..d4534da 100644
 --- a/src/scrcpy.ts
 +++ b/src/scrcpy.ts
-@@ -772,6 +772,7 @@ async function connectOnce(
+@@ -1,3 +1,4 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch
+ import { spawn, type ChildProcess } from "node:child_process";
+ import { createConnection, type Socket } from "node:net";
+ import { setTimeout as sleep } from "node:timers/promises";
+@@ -772,6 +773,7 @@ async function connectOnce(
  ): Promise<Socket> {
    return new Promise<Socket>((resolve, reject) => {
      const s = createConnection({ host: "127.0.0.1", port });
@@ -11,10 +16,15 @@ index af53f94..cf1f14a 100644
      const finish = (callback: () => void) => {
        if (settled) return;
 diff --git a/src/server.ts b/src/server.ts
-index 3369f52..3f1d9ae 100644
+index 3369f52..f6d4690 100644
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -1456,6 +1456,203 @@ export async function startServer(
+@@ -1,3 +1,4 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch
+ import type { ServerWebSocket } from "bun";
+ import { timingSafeEqual } from "node:crypto";
+ import { dirname, join } from "node:path";
+@@ -1456,6 +1457,203 @@ export async function startServer(
          }
        }
  
@@ -219,10 +229,15 @@ index 3369f52..3f1d9ae 100644
          const apiResponse = await apiRouter.handle(req, {
            ...apiServices,
 diff --git a/src/ui/app.tsx b/src/ui/app.tsx
-index a6ea602..610a53b 100644
+index a6ea602..79eb5e3 100644
 --- a/src/ui/app.tsx
 +++ b/src/ui/app.tsx
-@@ -54,13 +54,43 @@ const SHORTCUT_KEYCODES: Record<string, number> = {
+@@ -1,3 +1,4 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch
+ import { useDeviceSessionSnapshot } from "./lib/device-session-store";
+ import {
+   createContext,
+@@ -54,13 +55,43 @@ const SHORTCUT_KEYCODES: Record<string, number> = {
  type StreamControls = {
    canvasRef: RefObject<HTMLCanvasElement>;
    send: Sender;
@@ -266,7 +281,7 @@ index a6ea602..610a53b 100644
  
  function useStreamControls(): StreamControls {
    const controls = useContext(StreamControlsContext);
-@@ -70,19 +100,43 @@ function useStreamControls(): StreamControls {
+@@ -70,19 +101,43 @@ function useStreamControls(): StreamControls {
  
  export function App() {
    const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -312,7 +327,7 @@ index a6ea602..610a53b 100644
    );
  
    return (
-@@ -96,7 +150,7 @@ export function App() {
+@@ -96,7 +151,7 @@ export function App() {
  }
  
  const AppShell = memo(function AppShell() {
@@ -321,7 +336,7 @@ index a6ea602..610a53b 100644
    const keyboardProxyRef = useRef<HTMLInputElement>(null);
    const deviceSession = useDeviceSessionSnapshot();
    const renderCountRef = useRef(0);
-@@ -189,6 +243,241 @@ const AppShell = memo(function AppShell() {
+@@ -189,6 +244,241 @@ const AppShell = memo(function AppShell() {
      (key: HardwareKey) => send({ type: key }),
      [send],
    );
@@ -563,7 +578,7 @@ index a6ea602..610a53b 100644
  
    return (
      <>
-@@ -211,41 +500,10 @@ const AppShell = memo(function AppShell() {
+@@ -211,41 +501,10 @@ const AppShell = memo(function AppShell() {
            </div>
            {devicesOpen ? <StableDevicePanel /> : null}
          </aside>
@@ -609,15 +624,16 @@ index a6ea602..610a53b 100644
    );
  });
 diff --git a/src/ui/components/control-bar.tsx b/src/ui/components/control-bar.tsx
-index 596894d..21a521d 100644
+index 596894d..3f010f6 100644
 --- a/src/ui/components/control-bar.tsx
 +++ b/src/ui/components/control-bar.tsx
-@@ -1,3 +1,4 @@
+@@ -1,3 +1,5 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch
 +import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
  import type { Gesture } from "../../shared/control-contracts";
  
  export type HardwareKey = Extract<
-@@ -7,21 +8,451 @@ export type HardwareKey = Extract<
+@@ -7,21 +9,451 @@ export type HardwareKey = Extract<
  
  type Props = {
    onPress: (key: HardwareKey) => void;
@@ -1079,10 +1095,15 @@ index 596894d..21a521d 100644
        ))}
      </footer>
 diff --git a/src/ui/components/device-stream.tsx b/src/ui/components/device-stream.tsx
-index f3a3749..e3831a9 100644
+index f3a3749..2173caa 100644
 --- a/src/ui/components/device-stream.tsx
 +++ b/src/ui/components/device-stream.tsx
-@@ -142,17 +142,25 @@ export function DeviceStream({
+@@ -1,3 +1,4 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch
+ import { useDeviceSessionSnapshot } from "../lib/device-session-store";
+ import { memo, useEffect, useMemo, useRef } from "react";
+ import type { PointerEvent, RefObject } from "react";
+@@ -142,17 +143,25 @@ export function DeviceStream({
      const native = e.nativeEvent;
      const coalesced =
        typeof native.getCoalescedEvents === "function" ? native.getCoalescedEvents() : null;
@@ -1112,15 +1133,16 @@ index f3a3749..e3831a9 100644
      if (up) sendTouch("up", up, active.id);
      try {
 diff --git a/src/ui/components/status-bar.tsx b/src/ui/components/status-bar.tsx
-index c033495..11f0184 100644
+index c033495..57611c7 100644
 --- a/src/ui/components/status-bar.tsx
 +++ b/src/ui/components/status-bar.tsx
-@@ -1,3 +1,4 @@
+@@ -1,3 +1,5 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch
 +import { useEffect, useRef, useState } from "react";
  import type { DeviceSize, StreamStats } from "../lib/use-stream";
  
  type Props = {
-@@ -9,6 +10,13 @@ type Props = {
+@@ -9,6 +11,13 @@ type Props = {
    stats?: StreamStats | null;
  };
  
@@ -1134,7 +1156,7 @@ index c033495..11f0184 100644
  export function StatusBar({
    status,
    deviceSize,
-@@ -17,13 +25,72 @@ export function StatusBar({
+@@ -17,13 +26,72 @@ export function StatusBar({
    controlError,
    onDismissError,
  }: Props) {
@@ -1214,7 +1236,7 @@ index c033495..11f0184 100644
    const detail = stats
      ? [
          stats.transitMs != null ? `transit ${stats.transitMs}ms` : null,
-@@ -43,18 +110,60 @@ export function StatusBar({
+@@ -43,18 +111,60 @@ export function StatusBar({
          .join(" • ")
      : undefined;
    return (
@@ -1281,10 +1303,15 @@ index c033495..11f0184 100644
      </header>
    );
 diff --git a/src/ui/lib/stream-worker.ts b/src/ui/lib/stream-worker.ts
-index 6c8f486..729cc8a 100644
+index 6c8f486..d867f0c 100644
 --- a/src/ui/lib/stream-worker.ts
 +++ b/src/ui/lib/stream-worker.ts
-@@ -70,6 +70,7 @@ type WorkerCommand =
+@@ -1,3 +1,4 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch
+ import { StreamPerformance, StreamClockSync } from "./stream-performance";
+ import { parseWsServerJson } from "../../shared/websocket-contracts";
+ import { buildCodecString, scanAU } from "./h264";
+@@ -70,6 +71,7 @@ type WorkerCommand =
    | { type: "init"; clientEpoch: number; canvas: OffscreenCanvas; url: string }
    | { type: "connect"; clientEpoch: number }
    | { type: "send"; clientEpoch: number; text: string }
@@ -1292,7 +1319,7 @@ index 6c8f486..729cc8a 100644
    | { type: "stop"; clientEpoch: number };
  
  // Typed against the worker global's message surface only, to avoid pulling the
-@@ -92,6 +93,257 @@ const cancelFrame: (handle: number) => void =
+@@ -92,6 +94,257 @@ const cancelFrame: (handle: number) => void =
  
  let canvas: OffscreenCanvas | null = null;
  let ctx: OffscreenCanvasRenderingContext2D | null = null;
@@ -1550,7 +1577,7 @@ index 6c8f486..729cc8a 100644
  let url = "";
  let ws: WebSocket | null = null;
  let stopped = false;
-@@ -325,7 +577,7 @@ const beginDecoderRecovery = () => {
+@@ -325,7 +578,7 @@ const beginDecoderRecovery = () => {
  
  const renderFromQueue = (generation: number) => {
    renderHandle = 0;
@@ -1559,7 +1586,7 @@ index 6c8f486..729cc8a 100644
      return;
  
    // Latency-first policy: each vsync, present the NEWEST decoded frame and
-@@ -349,7 +601,26 @@ const renderFromQueue = (generation: number) => {
+@@ -349,7 +602,26 @@ const renderFromQueue = (generation: number) => {
        canvas.width = frame.displayWidth;
        canvas.height = frame.displayHeight;
      }
@@ -1587,7 +1614,7 @@ index 6c8f486..729cc8a 100644
    } catch (error) {
      console.error("VideoFrame draw failed", error);
      resources.takeTiming(frame.timestamp);
-@@ -391,7 +662,7 @@ const ensureDecoder = (spsBytes: Uint8Array, generation: number): boolean => {
+@@ -391,7 +663,7 @@ const ensureDecoder = (spsBytes: Uint8Array, generation: number): boolean => {
    if (!isCurrentStreamGeneration(lifecycle, generation)) return false;
    if (decoder?.state === "configured") return true;
    closeDecoderInstance();
@@ -1596,7 +1623,7 @@ index 6c8f486..729cc8a 100644
    const codec = buildCodecString(spsBytes);
    let dec: VideoDecoder;
    dec = new VideoDecoder({
-@@ -408,9 +679,8 @@ const ensureDecoder = (spsBytes: Uint8Array, generation: number): boolean => {
+@@ -408,9 +680,8 @@ const ensureDecoder = (spsBytes: Uint8Array, generation: number): boolean => {
        const timing = resources.peekTiming(frame.timestamp);
        if (timing) timing.decodedAt = now;
        resources.pushFrame(frame);
@@ -1608,7 +1635,7 @@ index 6c8f486..729cc8a 100644
      },
      error: (e) => {
        if (decoder !== dec || !isCurrentStreamGeneration(lifecycle, generation))
-@@ -686,10 +956,13 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
+@@ -686,10 +957,13 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
          return;
        }
        canvas = msg.canvas;
@@ -1626,7 +1653,7 @@ index 6c8f486..729cc8a 100644
          publishInitFailure("canvas unavailable");
          return;
        }
-@@ -709,7 +982,7 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
+@@ -709,7 +983,7 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
          publishInitFailure(initFailureStatus);
          return;
        }
@@ -1635,7 +1662,7 @@ index 6c8f486..729cc8a 100644
        if (stopped) {
          reconnectDelay = 500;
          start();
-@@ -729,6 +1002,13 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
+@@ -729,6 +1003,13 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
        }
        break;
      }
@@ -1650,10 +1677,15 @@ index 6c8f486..729cc8a 100644
        if (msg.clientEpoch !== activeClientEpoch) break;
        stop();
 diff --git a/src/ui/lib/use-stream.ts b/src/ui/lib/use-stream.ts
-index a8a0277..feb69db 100644
+index a8a0277..e5bd6f1 100644
 --- a/src/ui/lib/use-stream.ts
 +++ b/src/ui/lib/use-stream.ts
-@@ -68,6 +68,17 @@ export function useStream(canvasRef: RefObject<HTMLCanvasElement>) {
+@@ -1,3 +1,4 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch
+ import { deviceSessionStore } from "./device-session-store";
+ import { parseStreamHealth, type StreamHealth } from "./stream-state";
+ import { useCallback, useEffect, useRef, useState } from "react";
+@@ -68,6 +69,17 @@ export function useStream(canvasRef: RefObject<HTMLCanvasElement>) {
      });
    }, []);
  
@@ -1671,7 +1703,7 @@ index a8a0277..feb69db 100644
    useEffect(() => {
      const canvas = canvasRef.current;
      if (!canvas) return;
-@@ -331,5 +342,5 @@ export function useStream(canvasRef: RefObject<HTMLCanvasElement>) {
+@@ -331,5 +343,5 @@ export function useStream(canvasRef: RefObject<HTMLCanvasElement>) {
      };
    }, [canvasRef]);
  
@@ -1679,10 +1711,15 @@ index a8a0277..feb69db 100644
 +  return { state, send, clearControlError, setFoldVisual };
  }
 diff --git a/src/ui/styles.css b/src/ui/styles.css
-index 35708ce..d08125a 100644
+index 35708ce..ea4da9e 100644
 --- a/src/ui/styles.css
 +++ b/src/ui/styles.css
-@@ -821,3 +821,1074 @@ input[type="checkbox"] {
+@@ -1,3 +1,4 @@
++/* Modified by antigravity-devices (Apache-2.0 Section 4b): patches/serve-emu/compact-ui.patch */
+ :root {
+   color-scheme: dark;
+   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+@@ -821,3 +822,1074 @@ input[type="checkbox"] {
      max-height: 60vh;
    }
  }

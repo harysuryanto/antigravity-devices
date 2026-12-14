@@ -203,4 +203,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#architecture--source-map) for the full sou
 
 ## License
 
-[MIT](LICENSE) © Hary Suryanto. Bundles [`serve-sim`](https://www.npmjs.com/package/serve-sim), [`serve-emu`](https://www.npmjs.com/package/serve-emu), and the vendored Android gRPC streamer from [`expo-device-hub`](https://www.npmjs.com/package/expo-device-hub) (Apache-2.0 / MIT).
+[MIT](LICENSE) © Hary Suryanto. Bundles [`serve-sim`](https://www.npmjs.com/package/serve-sim), [`serve-emu`](https://www.npmjs.com/package/serve-emu), and the vendored Android gRPC streamer from [`expo-device-hub`](https://www.npmjs.com/package/expo-device-hub) under their respective Apache-2.0 and MIT licenses — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+*Disclaimer: **Devices for Antigravity** is an independent, community-built open-source plugin and is not affiliated with, endorsed by, or sponsored by Google LLC or Apple Inc. Antigravity, Android, Pixel, Flutter, Apple, iOS, iPhone, and Xcode are trademarks of their respective owners.*
