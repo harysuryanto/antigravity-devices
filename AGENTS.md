@@ -41,7 +41,7 @@ bun run build
 bun run validate
 ```
 
-`bun run validate` checks `dist/plugin` using `agy plugin validate --strict`. For a desktop smoke test, `bun run install:local` rebuilds, validates, and installs the package. Reopen **Devices** after installation. For MCP server changes, restart **preview** under **Customizations → Installed → Devices → MCP**.
+`bun run validate` checks `dist/plugin` using `agy plugin validate --strict`. For a desktop smoke test, `bun run install:local` rebuilds, validates, and installs the package. Restart Antigravity by quitting and reopening it after installation.
 
 - For changes to the picker or device lifecycle, open Devices from the Antigravity conversation menu, refresh the list, open a running device on each affected platform, and try a tap or click inside the preview. For tab changes, switch between devices and confirm that closing a tab leaves its device running. If boot behavior changed, also test **Start** with a stopped test device.
 - For Android streaming changes, check the accelerated and fallback paths. For performance comparisons, repeat the same moving workload on the same emulator and distinguish stream FPS from touch-to-display latency.
