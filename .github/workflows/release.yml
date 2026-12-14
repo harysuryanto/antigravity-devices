@@ -27,20 +27,19 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Syntax check scripts
+      - name: Lint and syntax check
         run: |
-          sh -n bin/launch-server.sh
-          node --check scripts/server.mjs
-          node --check scripts/devices.mjs
-          node --check scripts/settings.mjs
-          node --check scripts/agent-device.mjs
-          node --check scripts/ios-preview.mjs
-          node --check scripts/android-preview.mjs
-          node --check build/package.mjs
-          node --check build/release.mjs
+          bun run lint
+          bun run check
+
+      - name: Run unit tests
+        run: bun run test
 
       - name: Build and package release archives
         run: bun run package:release
+
+      - name: Verify package layout and manifests
+        run: node build/check.mjs --verify-dist
 
       - name: Verify tag matches plugin.json version
         if: startsWith(github.ref, 'refs/tags/v')

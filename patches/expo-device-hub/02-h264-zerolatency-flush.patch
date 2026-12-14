@@ -1,0 +1,67 @@
+diff --git a/dist/h264-encoder.js b/dist/h264-encoder.js
+index 72c0c26..291ef51 100644
+--- a/dist/h264-encoder.js
++++ b/dist/h264-encoder.js
+@@ -131,6 +131,14 @@ export function ffmpegInputArgs(inputFormat, width, height, fps) {
+         throw new RangeError(`unsupported H.264 encoder input format ${inputFormat}`);
+     }
+     return [
++        "-probesize",
++        "32",
++        "-analyzeduration",
++        "0",
++        "-fflags",
++        "nobuffer",
++        "-flags",
++        "low_delay",
+         "-f",
+         "rawvideo",
+         "-pix_fmt",
+@@ -219,6 +227,7 @@ function wait(ms) {
+     #ptsQueue = [];
+     #lastPts = 0n;
+     #lastConfig = null;
++    #flushTimer = null;
+     constructor(opts){
+         finitePositive(opts.fps, "fps", MAX_FPS);
+         if (typeof opts.onFrame !== "function") {
+@@ -247,7 +256,31 @@ function wait(ms) {
+         if (this.#pending.length > MAX_OUTPUT_WITHOUT_AUD_BYTES && !this.#nals.some((nal)=>nal.type === NAL_AUD)) {
+             throw new Error(`ffmpeg H.264 output exceeded ${MAX_OUTPUT_WITHOUT_AUD_BYTES} bytes without an AUD (access unit delimiter)`);
+         }
++        if (this.#flushTimer) {
++            clearTimeout(this.#flushTimer);
++            this.#flushTimer = null;
++        }
+         this.#emitCompleteAccessUnits();
++        if (this.#nals[0]?.type === NAL_AUD && this.#nals.some((nal)=>nal.type === 1 || nal.type === NAL_IDR)) {
++            this.#flushTimer = setTimeout(()=>this.#flushTrailingAccessUnit(), 1);
++            this.#flushTimer.unref?.();
++        }
++    }
++    clearFlushTimer() {
++        if (this.#flushTimer) {
++            clearTimeout(this.#flushTimer);
++            this.#flushTimer = null;
++        }
++    }
++    #flushTrailingAccessUnit() {
++        this.#flushTimer = null;
++        if (this.#nals[0]?.type !== NAL_AUD || !this.#nals.some((nal)=>nal.type === 1 || nal.type === NAL_IDR)) {
++            return;
++        }
++        this.#emitAccessUnit(this.#nals.slice(1), this.#pending.length);
++        this.#pending = Buffer.alloc(0);
++        this.#nals = [];
++        this.#scanFrom = 0;
+     }
+     #scanNals() {
+         const lastDataPos = this.#nals.at(-1)?.dataPos ?? -1;
+@@ -723,6 +756,7 @@ export class H264Encoder {
+     /** Idempotently stop ffmpeg, escalating to SIGKILL without hanging shutdown. */ close() {
+         if (this.#closeTask) return this.#closeTask;
+         this.#closed = true;
++        this.#parser.clearFlushTimer();
+         this.#closeTask = this.#shutdown();
+         return this.#closeTask;
+     }

@@ -23,53 +23,20 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Syntax check scripts
-        run: |
-          sh -n bin/launch-server.sh
-          node --check scripts/server.mjs
-          node --check scripts/devices.mjs
-          node --check scripts/settings.mjs
-          node --check scripts/agent-device.mjs
-          node --check scripts/ios-preview.mjs
-          node --check scripts/android-preview.mjs
-          node --check build/package.mjs
-          node --check build/release.mjs
+      - name: Lint and format check
+        run: bun run lint
+
+      - name: Syntax check
+        run: bun run check
+
+      - name: Run unit tests
+        run: bun run test
 
       - name: Build plugin package
         run: bun run build
 
       - name: Verify package layout and manifests
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const required = [
-              "dist/plugin/plugin.json",
-              "dist/plugin/mcp_config.json",
-              "dist/plugin/README.md",
-              "dist/plugin/LICENSE",
-              "dist/plugin/bin/launch-server.sh",
-              "dist/plugin/assets/logo.svg",
-              "dist/plugin/skills/devices/SKILL.md",
-              "dist/plugin/scripts/server.mjs",
-              "dist/plugin/scripts/devices.mjs",
-              "dist/plugin/scripts/settings.mjs",
-              "dist/plugin/scripts/agent-device.mjs",
-              "dist/plugin/scripts/ios-preview.mjs",
-              "dist/plugin/scripts/android-preview.mjs",
-              "dist/plugin/scripts/preview.html",
-              "dist/plugin/runtime-tools/accelerated-serve-emu/dist/server.js"
-            ];
-            for (const file of required) {
-              if (!fs.existsSync(file)) throw new Error("Missing build artifact: " + file);
-            }
-            const plugin = JSON.parse(fs.readFileSync("dist/plugin/plugin.json", "utf8"));
-            if (plugin.name !== "antigravity-devices") throw new Error("Unexpected plugin name: " + plugin.name);
-            const mcp = JSON.parse(fs.readFileSync("dist/plugin/mcp_config.json", "utf8"));
-            if (mcp.mcpServers?.preview?.command !== "/bin/sh") {
-              throw new Error("mcp_config.json must stay portable (expected /bin/sh)");
-            }
-            console.log("Package layout verified for", plugin.name, plugin.version);
-          '
+        run: node build/check.mjs --verify-dist
 
       - name: Validate with agy CLI (when available)
         run: |

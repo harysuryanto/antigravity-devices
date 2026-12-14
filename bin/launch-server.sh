@@ -3,7 +3,7 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PLUGIN_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
-SERVER_SCRIPT="$PLUGIN_ROOT/scripts/server.mjs"
+SERVER_SCRIPT="$PLUGIN_ROOT/src/server/index.mjs"
 
 is_supported_node() {
   candidate=$1

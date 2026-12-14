@@ -1,0 +1,77 @@
+diff --git a/dist/grpc-session.js b/dist/grpc-session.js
+index 37d45b7..701d19f 100644
+--- a/dist/grpc-session.js
++++ b/dist/grpc-session.js
+@@ -15,9 +15,9 @@ export { H264StartupGate } from "./h264-readiness.js";
+ // RGB frame only after the observed source cadence goes idle, so ffmpeg emits
+ // the preceding frame at a real AUD boundary. Parsing stdout merely because it
+ // went idle is unsafe.
+-const ACCESS_UNIT_BOUNDARY_IDLE_INTERVALS = 1.5;
+-const ACCESS_UNIT_BOUNDARY_STARTUP_DELAY_MS = 100;
+-const ACCESS_UNIT_BOUNDARY_MAX_DELAY_MS = 250;
++const ACCESS_UNIT_BOUNDARY_IDLE_INTERVALS = 1.2;
++const ACCESS_UNIT_BOUNDARY_STARTUP_DELAY_MS = 16;
++const ACCESS_UNIT_BOUNDARY_MAX_DELAY_MS = 32;
+ const ACCESS_UNIT_CADENCE_WINDOW = 8;
+ const ACCESS_UNIT_CADENCE_OUTLIER_FLOOR_MS = 250;
+ const ACCESS_UNIT_CADENCE_OUTLIER_MULTIPLIER = 4;
+@@ -494,7 +494,7 @@ export function isUsablePngFrame(image) {
+         return {
+             encoderInputFormat: "png",
+             predecodeMaxFps: maxFps,
+-            needsEncoderFollowUp: (repeat, encoderHasOutput)=>!repeat || !encoderHasOutput
++            needsEncoderFollowUp: (_repeat, encoderHasOutput)=>!encoderHasOutput
+         };
+     }
+     return {
+@@ -504,7 +504,7 @@ export function isUsablePngFrame(image) {
+         predecodeMaxFps: undefined,
+         // A static source may send only one image. Keep warming the encoder until
+         // it emits output; the regular idle timer starts after that startup gate.
+-        needsEncoderFollowUp: (repeat, encoderHasOutput)=>!repeat || !encoderHasOutput
++        needsEncoderFollowUp: (_repeat, encoderHasOutput)=>!encoderHasOutput
+     };
+ }
+ const DEFAULT_MMAP_NOTIFICATION_CLOCK = {
+@@ -551,7 +551,7 @@ const DEFAULT_MMAP_NOTIFICATION_CLOCK = {
+     push(image, receivedAtMs) {
+         if (this.#closed) return;
+         const now = this.#clock.now();
+-        if (this.#nextEmitAtMs !== null && now < this.#nextEmitAtMs) {
++        if (this.#nextEmitAtMs !== null && now + 1.5 < this.#nextEmitAtMs) {
+             this.#onPacingEvent("coalesced");
+             return;
+         }
+@@ -581,7 +581,7 @@ const DEFAULT_MMAP_NOTIFICATION_CLOCK = {
+             this.#microtaskQueued = false;
+             if (this.#closed || !this.#pending) return;
+             const now = this.#clock.now();
+-            if (this.#nextEmitAtMs !== null && now < this.#nextEmitAtMs) {
++            if (this.#nextEmitAtMs !== null && now + 1.5 < this.#nextEmitAtMs) {
+                 this.#pending = null;
+                 this.#onPacingEvent("coalesced");
+                 return;
+@@ -593,7 +593,7 @@ const DEFAULT_MMAP_NOTIFICATION_CLOCK = {
+     }
+     #emit(notification, now) {
+         if (this.#closed) return;
+-        this.#nextEmitAtMs = now + this.#frameIntervalMs;
++        this.#nextEmitAtMs = Math.max(now, this.#nextEmitAtMs ?? now) + this.#frameIntervalMs;
+         try {
+             this.#onPacingEvent("emitted");
+             // Intentionally synchronous: this is the ownership boundary where the
+@@ -1375,11 +1375,12 @@ function nonNegativeInteger(value, name, maximum) {
+     };
+     const currentGeometry = (image = latest)=>{
+         if (!image) return null;
++        const touchSize = options.resolveTouchSize?.(image, nativeTouchSize) ?? nativeTouchSize;
+         return resolveGrpcDisplayGeometry({
+             inputWidth: image.width,
+             inputHeight: image.height,
+-            nativeWidth: nativeTouchSize.width,
+-            nativeHeight: nativeTouchSize.height
++            nativeWidth: touchSize.width,
++            nativeHeight: touchSize.height
+         });
+     };
+     encoderLifecycle = new GrpcEncoderLifecycle((restart)=>{

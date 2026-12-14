@@ -180,7 +180,9 @@ git clone https://github.com/harysuryanto/antigravity-devices.git
 cd antigravity-devices
 
 bun install --frozen-lockfile
-bun run build          # Stages runtime deps, patches serve-emu UI, builds dist/plugin
+bun run lint           # Biome format & lint checks
+bun run test           # Zero-dependency node:test unit suite
+bun run build          # Stages runtime deps, applies patches, bundles UI into dist/plugin
 bun run validate       # Runs agy plugin validate --strict dist/plugin
 bun run install:local  # Builds, validates, and installs locally into Antigravity
 ```
@@ -193,19 +195,9 @@ bun run package:release
 
 ### Architecture Overview
 
-| Path | Purpose |
-| --- | --- |
-| `plugin.json`, `mcp_config.json` | Plugin manifest and portable MCP server configuration |
-| `bin/launch-server.sh` | Portable Node.js 22+ resolver for macOS GUI-launched MCP sessions |
-| `skills/devices/SKILL.md` | Bundled skill teaching agents the discover → open → snapshot → act → wait verification loop |
-| `scripts/server.mjs` | Stdio MCP App server (`device_picker`, panel tools, and `device_*` agent tools gated by **Agent control**) |
-| `scripts/preview.html` | Unified picker, persistent per-tab iframes, Agent control setting, and live Appearance bridge |
-| `scripts/devices.mjs` | Simulator/AVD discovery, Metal `-gpu host` booting, port allocation, and worker reuse |
-| `scripts/settings.mjs` | Agent control persistence in `~/.gemini/antigravity-devices/settings.json` and `agent-device` discovery |
-| `scripts/agent-device.mjs` | Tier 2 `device_*` tools (open app, snapshot, act, wait) bridged to the `agent-device` CLI |
-| `scripts/ios-preview.mjs` | Compact Antigravity chrome, full-stage `contain` fit, and theme wrapper around `serve-sim` |
-| `scripts/android-preview.mjs` | Selects bundled gRPC `mmap` + zero-latency `libx264` encoding or 60 fps `serve-emu` fallback |
-| `patches/serve-emu-compact.patch` | Compact layout & theme patch applied to `serve-emu@0.1.0` during build |
+The repository is organized by domain under `src/` (`server/`, `devices/ios/`, `devices/android/`, `ui/`, `shared/`), with upstream patches under `patches/`, build & patch tooling under `build/`, and unit tests under `tests/`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md#architecture--source-map) for the full source map, local verification checklist, and upstream patch workflow (`bun run patch:open` / `bun run patch:save`).
 
 ---
 

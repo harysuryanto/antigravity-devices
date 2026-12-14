@@ -1,9 +1,9 @@
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
+import { findAdbPath, findAvdHome, iniValue } from "../../shared/paths.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -21,27 +21,6 @@ const UNSUPPORTED = {
   posture: null,
   hingeAngle: null
 };
-
-function findAdbPath() {
-  const home = homedir();
-  const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(home, "Library/Android/sdk")]
-    .find((dir) => dir && existsSync(join(dir, "platform-tools/adb")));
-  return sdk ? join(sdk, "platform-tools/adb") : "adb";
-}
-
-function findAvdHome() {
-  const home = homedir();
-  return [
-    process.env.ANDROID_AVD_HOME,
-    process.env.ANDROID_USER_HOME && join(process.env.ANDROID_USER_HOME, "avd"),
-    process.env.ANDROID_EMULATOR_HOME && join(process.env.ANDROID_EMULATOR_HOME, "avd"),
-    join(home, ".android/avd")
-  ].find((dir) => dir && existsSync(dir)) || "";
-}
-
-function iniValue(text, key) {
-  return text.match(new RegExp(`^${key}=(.+)$`, "m"))?.[1]?.trim() || "";
-}
 
 function positiveInt(text) {
   const value = Number(text);
@@ -105,10 +84,7 @@ export function resolveFoldableGrpcTouchSize(imageWidth, imageHeight, config) {
     { ar: lcdHeight / lcdWidth, rotated: true }
   ];
   if (foldWidth > 0 && foldHeight > 0) {
-    candidates.push(
-      { ar: foldWidth / foldHeight, rotated: false },
-      { ar: foldHeight / foldWidth, rotated: true }
-    );
+    candidates.push({ ar: foldWidth / foldHeight, rotated: false }, { ar: foldHeight / foldWidth, rotated: true });
   }
   let best = candidates[0];
   let bestDiff = Math.abs(Math.log(imageAr / best.ar));
@@ -119,9 +95,7 @@ export function resolveFoldableGrpcTouchSize(imageWidth, imageHeight, config) {
       bestDiff = diff;
     }
   }
-  return best.rotated
-    ? { width: lcdHeight, height: lcdWidth }
-    : { width: lcdWidth, height: lcdHeight };
+  return best.rotated ? { width: lcdHeight, height: lcdWidth } : { width: lcdWidth, height: lcdHeight };
 }
 
 async function runAdb(args, timeout = 5_000) {
@@ -215,10 +189,7 @@ export async function setFoldHingeAngle(serial, rawAngle, runExec = runAdb) {
 
   const deadline = Date.now() + 1_500;
   let status = await getFoldStatus(serial, runExec);
-  while (
-    (typeof status.hingeAngle !== "number" || Math.abs(status.hingeAngle - angle) > 2) &&
-    Date.now() < deadline
-  ) {
+  while ((typeof status.hingeAngle !== "number" || Math.abs(status.hingeAngle - angle) > 2) && Date.now() < deadline) {
     await sleep(50);
     status = await getFoldStatus(serial, runExec);
   }

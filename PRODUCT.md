@@ -38,10 +38,10 @@ Follow the standalone Antigravity Chat App (Antigravity 2.0) Auxiliary Pane UI l
 
 ## Evidence on Hand
 
-- `scripts/preview.html`: MCP App picker, tab strip, iframe preview stage, and JSON-RPC `postMessage` bridge.
-- `scripts/ios-preview.mjs`: Compact layout and live Appearance wrapper around Paseo's `serve-sim` iOS streamer.
-- `patches/serve-emu-compact.patch`: Compact layout and styling patch applied to `serve-emu@0.1.0` for embedded Android streaming.
-- `scripts/server.mjs`, `scripts/devices.mjs`, `scripts/android-preview.mjs`: MCP server, device discovery/booting, and loopback preview orchestration.
+- `src/ui/`: MCP App picker, tab strip, iframe preview stage, and JSON-RPC `postMessage` bridge (bundled into a single inline `preview.html`).
+- `src/devices/ios/`: Compact layout and live Appearance wrapper around Paseo's `serve-sim` iOS streamer.
+- `patches/serve-emu/compact-ui.patch`: Compact layout and styling patch applied to `serve-emu@0.1.0` for embedded Android streaming.
+- `src/server/`, `src/devices/registry.mjs`, `src/devices/android/`: MCP server, device discovery/booting, and loopback preview orchestration.
 
 ## Product Principles
 

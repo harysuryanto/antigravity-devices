@@ -1,0 +1,72 @@
+export const els = {
+  picker: document.querySelector("#picker"),
+  viewer: document.querySelector("#viewer"),
+  refresh: document.querySelector("#refresh"),
+  stopAll: document.querySelector("#stop-all"),
+  back: document.querySelector("#back"),
+  openCount: document.querySelector("#open-count"),
+  views: document.querySelector("#views"),
+  agentControlWrap: document.querySelector("#agent-control-wrap"),
+  agentControlToggle: document.querySelector("#agent-control-toggle"),
+  agentControlSubtitle: document.querySelector("#agent-control-subtitle"),
+  tabs: document.querySelector("#tabs"),
+  groups: document.querySelector("#groups"),
+  errorWrap: document.querySelector("#error-wrap"),
+  alertMessage: document.querySelector("#error"),
+  dismissError: document.querySelector("#dismiss-error"),
+  updateWrap: document.querySelector("#update-wrap"),
+  updateBanner: document.querySelector("#update-banner"),
+  updateIcon: document.querySelector("#update-icon"),
+  updateTitle: document.querySelector("#update-title"),
+  updateVersion: document.querySelector("#update-version"),
+  updateSubtitle: document.querySelector("#update-subtitle"),
+  updateAction: document.querySelector("#update-action"),
+  dismissUpdate: document.querySelector("#dismiss-update"),
+  searchWrap: document.querySelector("#search-wrap"),
+  filterInput: document.querySelector("#filter"),
+  clearFilter: document.querySelector("#clear-filter"),
+  searchKbd: document.querySelector("#search-kbd")
+};
+
+export const PLATFORMS = [
+  { id: "ios", label: "iOS simulators", noun: "iOS simulators", empty: "No simulators found. Add one in Xcode." },
+  {
+    id: "android",
+    label: "Android emulators",
+    noun: "Android emulators",
+    empty: "No emulators found. Add one in Android Studio."
+  }
+];
+
+export const state = {
+  openDevices: new Map(),
+  frames: new Map(),
+  requests: new Map(),
+  requestId: 1,
+  connected: false,
+  listing: undefined,
+  listingSignature: "",
+  listingVersion: 0,
+  backgroundRefreshing: false,
+  lastRefreshedAt: 0,
+  lastActivityAt: Date.now(),
+  autoRefreshTimer: 0,
+  busy: "",
+  activeDevice: "",
+  lastSeenOpenSeq: 0,
+  liveServerInstanceId: "",
+  pendingRestoreDevice: null,
+  filterQuery: "",
+  hostPinnedTheme: "",
+  currentTheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+  currentVariables: {},
+  settingsState: { agentControl: true, agentDeviceAvailable: false },
+  savingSettings: false,
+  updateState: null,
+  updateDismissed: false
+};
+
+export function showError(message) {
+  els.alertMessage.textContent = message;
+  els.errorWrap.hidden = !message;
+}

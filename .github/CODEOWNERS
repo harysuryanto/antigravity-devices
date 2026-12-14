@@ -1,0 +1,11 @@
+# Default owner for all files in the repository.
+* @harysuryanto
+
+# Area ownership (ready to assign as additional maintainers join)
+# /src/server/           @harysuryanto
+# /src/devices/ios/      @harysuryanto
+# /src/devices/android/  @harysuryanto
+# /src/ui/               @harysuryanto
+# /patches/              @harysuryanto
+# /build/                @harysuryanto
+# /site/                 @harysuryanto

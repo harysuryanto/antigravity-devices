@@ -1,11 +1,11 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { setFoldHingeAngle, setFoldPosture } from "./android-fold.mjs";
-import { resolveDevice } from "./devices.mjs";
-import { findAgentDevice } from "./settings.mjs";
+import { findAgentDevice } from "../server/settings.mjs";
+import { runtimeToolPath } from "../shared/paths.mjs";
+import { setFoldHingeAngle, setFoldPosture } from "./android/fold.mjs";
+import { resolveDevice } from "./registry.mjs";
 
 const exec = promisify(execFile);
 const VALID_ACTIONS = new Set(["press", "click", "fill", "longpress", "scroll", "back", "home"]);
@@ -90,7 +90,7 @@ async function runAgentDevice(device, commandArgs, timeout = 30_000) {
   if (!bin) {
     throw new Error(
       "agent-device is not installed or not on PATH. Install agent-device to use UI snapshot and interaction tools " +
-      "(Tier 1 tools like device_list, device_open, and device_screenshot still work without it)."
+        "(Tier 1 tools like device_list, device_open, and device_screenshot still work without it)."
     );
   }
   const args = [...commandArgs, ...buildTargetArgs(device)];
@@ -132,13 +132,16 @@ export async function deviceOpenApp({ id, app }) {
 }
 
 async function foldIosSimulator(device, action, angle) {
-  const serveSimCli = fileURLToPath(new URL("../runtime-tools/node_modules/serve-sim/dist/serve-sim.js", import.meta.url));
+  const serveSimCli = runtimeToolPath("node_modules/serve-sim/dist/serve-sim.js");
   if (!existsSync(serveSimCli)) {
     throw new Error("iOS folding requires the bundled serve-sim package.");
   }
-  const hingeAngle = typeof angle === "number" && Number.isFinite(angle)
-    ? Math.max(0, Math.min(180, Math.round(angle)))
-    : (action === "fold" ? 0 : 180);
+  const hingeAngle =
+    typeof angle === "number" && Number.isFinite(angle)
+      ? Math.max(0, Math.min(180, Math.round(angle)))
+      : action === "fold"
+        ? 0
+        : 180;
   try {
     await exec(process.execPath, [serveSimCli, "fold", String(hingeAngle), "-d", device.target], {
       cwd: resolveSafeCwd(),
@@ -162,9 +165,10 @@ export async function deviceAct({ id, action, target, text, direction, until, an
       return { device, action, fold, output: `${verb} ${device.name}: ${fold.posture} (${fold.hingeAngle}°).` };
     }
     if (device.platform === "android") {
-      const fold = typeof angle === "number" && Number.isFinite(angle)
-        ? await setFoldHingeAngle(device.target, angle)
-        : await setFoldPosture(device.target, action === "fold" ? "closed" : "opened");
+      const fold =
+        typeof angle === "number" && Number.isFinite(angle)
+          ? await setFoldHingeAngle(device.target, angle)
+          : await setFoldPosture(device.target, action === "fold" ? "closed" : "opened");
       const angleText = typeof fold.hingeAngle === "number" ? ` (${fold.hingeAngle}°)` : "";
       return { device, action, fold, output: `${verb} ${device.name}: ${fold.posture}${angleText}.` };
     }

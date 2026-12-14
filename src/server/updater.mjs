@@ -1,10 +1,11 @@
-import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { constants as fsConstants, readFileSync } from "node:fs";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { pluginPath } from "../shared/paths.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -14,7 +15,7 @@ const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_ARCHIVE_BYTES = 250 * 1024 * 1024;
 const ALLOWED_HOSTS = new Set(["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]);
 
-const manifest = JSON.parse(readFileSync(new URL("../plugin.json", import.meta.url), "utf8"));
+const manifest = JSON.parse(readFileSync(pluginPath("plugin.json"), "utf8"));
 export const CURRENT_VERSION = String(manifest.version || "0.0.0");
 const PLUGIN_NAME = String(manifest.name || "antigravity-devices");
 const REPO_SLUG = parseRepoSlug(manifest.repository);
@@ -23,14 +24,16 @@ let memoryCache = null;
 let installedPendingVersion = null;
 let activeInstall = null;
 
-function parseRepoSlug(repository) {
+export function parseRepoSlug(repository) {
   const raw = typeof repository === "string" ? repository : repository?.url || "";
   const match = raw.match(/github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?\/?$/i);
   return match ? match[1] : "harysuryanto/antigravity-devices";
 }
 
 function parseVersion(value) {
-  const cleaned = String(value || "").trim().replace(/^v/i, "");
+  const cleaned = String(value || "")
+    .trim()
+    .replace(/^v/i, "");
   const [core, prerelease = ""] = cleaned.split("-", 2);
   const parts = core.split(".").map((segment) => Number.parseInt(segment, 10));
   if (parts.length < 3 || parts.some((num) => !Number.isFinite(num) || num < 0)) return null;
@@ -50,7 +53,7 @@ export function isNewerVersion(candidate, current) {
   return a.prerelease > b.prerelease;
 }
 
-function isAllowedDownloadUrl(rawUrl) {
+export function isAllowedDownloadUrl(rawUrl) {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== "https:") return false;
@@ -97,7 +100,7 @@ function buildPublicResult(record) {
       releaseUrl: record?.releaseUrl || `https://github.com/${REPO_SLUG}/releases`
     };
   }
-  if (!record || !record.latestVersion) {
+  if (!record?.latestVersion) {
     return {
       currentVersion: CURRENT_VERSION,
       latestVersion: CURRENT_VERSION,
@@ -148,19 +151,25 @@ async function fetchLatestRelease() {
   const tarAsset =
     assets.find((asset) => asset?.name === `${PLUGIN_NAME}-v${latestVersion}.tar.gz`) ||
     assets.find((asset) => asset?.name === `${PLUGIN_NAME}-latest.tar.gz`) ||
-    assets.find((asset) => typeof asset?.name === "string" && asset.name.startsWith(`${PLUGIN_NAME}-`) && asset.name.endsWith(".tar.gz"));
+    assets.find(
+      (asset) =>
+        typeof asset?.name === "string" && asset.name.startsWith(`${PLUGIN_NAME}-`) && asset.name.endsWith(".tar.gz")
+    );
 
   const checksumAsset = assets.find((asset) => asset?.name === "SHA256SUMS.txt");
 
-  const assetUrl = tarAsset?.browser_download_url && isAllowedDownloadUrl(tarAsset.browser_download_url)
-    ? tarAsset.browser_download_url
-    : "";
-  const checksumUrl = checksumAsset?.browser_download_url && isAllowedDownloadUrl(checksumAsset.browser_download_url)
-    ? checksumAsset.browser_download_url
-    : "";
-  const releaseUrl = typeof release?.html_url === "string" && isAllowedDownloadUrl(release.html_url)
-    ? release.html_url
-    : `https://github.com/${REPO_SLUG}/releases`;
+  const assetUrl =
+    tarAsset?.browser_download_url && isAllowedDownloadUrl(tarAsset.browser_download_url)
+      ? tarAsset.browser_download_url
+      : "";
+  const checksumUrl =
+    checksumAsset?.browser_download_url && isAllowedDownloadUrl(checksumAsset.browser_download_url)
+      ? checksumAsset.browser_download_url
+      : "";
+  const releaseUrl =
+    typeof release?.html_url === "string" && isAllowedDownloadUrl(release.html_url)
+      ? release.html_url
+      : `https://github.com/${REPO_SLUG}/releases`;
 
   return {
     repo: REPO_SLUG,
@@ -265,7 +274,7 @@ async function downloadBuffer(url, maxBytes) {
   return Buffer.from(arrayBuffer);
 }
 
-function parseChecksumForFile(checksumText, fileName) {
+export function parseChecksumForFile(checksumText, fileName) {
   for (const line of checksumText.split(/\r?\n/)) {
     const match = line.trim().match(/^([a-f0-9]{64})\s+\*?(.+)$/i);
     if (match && match[2].trim() === fileName) {
@@ -292,7 +301,9 @@ async function performInstall() {
 
   const agyBin = await findAgyBinary();
   if (!agyBin) {
-    throw new Error("Could not find the `agy` CLI to install the update. Run `agy install` or update from GitHub Releases.");
+    throw new Error(
+      "Could not find the `agy` CLI to install the update. Run `agy install` or update from GitHub Releases."
+    );
   }
 
   const stage = await mkdtemp(join(tmpdir(), `${PLUGIN_NAME}-update-`));

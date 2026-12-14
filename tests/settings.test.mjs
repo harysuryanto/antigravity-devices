@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { getSettings, updateSettings } from "../src/server/settings.mjs";
+
+test("settings default to agentControl=true and persist updates atomically", () => {
+  const tempDir = mkdtempSync(join(tmpdir(), "ag-settings-test-"));
+  const previous = process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR;
+  process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR = tempDir;
+
+  try {
+    assert.equal(getSettings().agentControl, true);
+
+    const disabled = updateSettings({ agentControl: false });
+    assert.equal(disabled.agentControl, false);
+    assert.equal(getSettings().agentControl, false);
+
+    const persisted = JSON.parse(readFileSync(join(tempDir, "settings.json"), "utf8"));
+    assert.deepEqual(persisted, { agentControl: false });
+
+    const enabled = updateSettings({ agentControl: true });
+    assert.equal(enabled.agentControl, true);
+  } finally {
+    if (previous === undefined) delete process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR;
+    else process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR = previous;
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("settings reject invalid updates and recover from corrupt JSON", () => {
+  const tempDir = mkdtempSync(join(tmpdir(), "ag-settings-corrupt-"));
+  const previous = process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR;
+  process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR = tempDir;
+
+  try {
+    writeFileSync(join(tempDir, "settings.json"), "{invalid json");
+    assert.equal(getSettings().agentControl, true);
+
+    assert.throws(() => updateSettings(null), /Invalid settings update/);
+    assert.throws(() => updateSettings({ agentControl: "yes" }), /must be a boolean/);
+  } finally {
+    if (previous === undefined) delete process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR;
+    else process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR = previous;
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});

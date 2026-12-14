@@ -4,6 +4,12 @@
   "scripts": {
     "build": "node build/package.mjs",
     "validate": "agy plugin validate --strict dist/plugin",
+    "check": "node build/check.mjs",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "patch:open": "node build/patch-tool.mjs open",
+    "patch:save": "node build/patch-tool.mjs save",
     "package:release": "bun run build && node build/release.mjs",
     "install:local": "bun run build && bun run validate && agy plugin install dist/plugin"
   },
@@ -12,6 +18,7 @@
     "serve-sim": "^0.1.49"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "expo-device-hub": "0.19.1",
     "vite": "5.4.21"
   }
