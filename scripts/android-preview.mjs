@@ -2,7 +2,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFoldableDisplayConfig, resolveFoldableGrpcTouchSize } from "./android-fold.mjs";
+import {
+  getFoldStatus,
+  readFoldableDisplayConfig,
+  resolveFoldableGrpcTouchSize,
+  setFoldHingeAngle,
+  setFoldPosture
+} from "./android-fold.mjs";
 import { getAndroidSkinResponse, resolveAndroidSkinImage } from "./android-skin.mjs";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "./flutter.mjs";
 
@@ -152,6 +158,36 @@ function serveWithPluginUI(options) {
           });
         }
         return new Response("method not allowed", { status: 405 });
+      }
+      if (url.pathname === "/api/fold") {
+        try {
+          if (request.method === "GET") {
+            return Response.json(
+              { ok: true, fold: await getFoldStatus(serial) },
+              { headers: { "Cache-Control": "no-store" } }
+            );
+          }
+          if (request.method === "POST") {
+            const body = await request.json().catch(() => null);
+            if (body && typeof body === "object" && typeof body.hingeAngle === "number") {
+              return Response.json(
+                { ok: true, fold: await setFoldHingeAngle(serial, body.hingeAngle) },
+                { headers: { "Cache-Control": "no-store" } }
+              );
+            }
+            const posture = body && typeof body === "object" ? body.posture : null;
+            if (posture !== "closed" && posture !== "half_opened" && posture !== "opened") {
+              return Response.json({ ok: false, error: "posture or hingeAngle required" }, { status: 400 });
+            }
+            return Response.json(
+              { ok: true, fold: await setFoldPosture(serial, posture) },
+              { headers: { "Cache-Control": "no-store" } }
+            );
+          }
+          return new Response("method not allowed", { status: 405 });
+        } catch (err) {
+          return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
+        }
       }
       if (request.method === "POST" && url.pathname === "/api/rotate") {
         const enableAuto = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"], {
