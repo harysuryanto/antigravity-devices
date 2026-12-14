@@ -5,6 +5,7 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promise
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { pluginPath } from "../shared/paths.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -14,7 +15,7 @@ const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_ARCHIVE_BYTES = 250 * 1024 * 1024;
 const ALLOWED_HOSTS = new Set(["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]);
 
-const manifest = JSON.parse(readFileSync(new URL("../plugin.json", import.meta.url), "utf8"));
+const manifest = JSON.parse(readFileSync(pluginPath("plugin.json"), "utf8"));
 export const CURRENT_VERSION = String(manifest.version || "0.0.0");
 const PLUGIN_NAME = String(manifest.name || "antigravity-devices");
 const REPO_SLUG = parseRepoSlug(manifest.repository);

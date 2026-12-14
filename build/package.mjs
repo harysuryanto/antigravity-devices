@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeUiBundles } from "./bundle-ui.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
@@ -128,7 +129,18 @@ try {
 
   cpSync(join(root, "bin"), join(stage, "bin"), { recursive: true });
   chmodSync(join(stage, "bin/launch-server.sh"), 0o755);
-  cpSync(join(root, "scripts"), join(stage, "scripts"), { recursive: true });
+  const srcRoot = join(root, "src");
+  cpSync(srcRoot, join(stage, "src"), {
+    recursive: true,
+    filter: (sourcePath) => {
+      const rel = relative(srcRoot, sourcePath).replaceAll("\\", "/");
+      if (!rel) return true;
+      if (rel === "ui" || rel.startsWith("ui/")) return false;
+      if (rel === "devices/ios/client" || rel.startsWith("devices/ios/client/")) return false;
+      return true;
+    }
+  });
+  await writeUiBundles({ root, stageDir: stage });
   cpSync(join(root, "skills"), join(stage, "skills"), { recursive: true });
   cpSync(join(root, "assets"), join(stage, "assets"), { recursive: true });
   cpSync(join(root, "docs", "images"), join(stage, "docs", "images"), { recursive: true });

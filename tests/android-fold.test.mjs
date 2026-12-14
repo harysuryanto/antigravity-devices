@@ -6,7 +6,7 @@ import {
   resolveFoldableGrpcTouchSize,
   setFoldHingeAngle,
   setFoldPosture
-} from "../scripts/android-fold.mjs";
+} from "../src/devices/android/fold.mjs";
 
 test("isEmulatorSerial validates emulator serial strings", () => {
   assert.equal(isEmulatorSerial("emulator-5554"), true);

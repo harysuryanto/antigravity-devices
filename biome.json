@@ -10,7 +10,6 @@
       "src/**/*.mjs",
       "src/**/*.js",
       "src/**/*.css",
-      "scripts/**/*.mjs",
       "build/**/*.mjs",
       "tests/**/*.mjs",
       "package.json",
@@ -35,7 +34,11 @@
   "linter": {
     "enabled": true,
     "rules": {
+      "complexity": {
+        "noImportantStyles": "off"
+      },
       "style": {
+        "noDescendingSpecificity": "off",
         "noNonNullAssertion": "off",
         "useTemplate": "off"
       },

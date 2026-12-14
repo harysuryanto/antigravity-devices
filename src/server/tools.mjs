@@ -1,13 +1,12 @@
-import { readFileSync } from "node:fs";
-import { createInterface } from "node:readline";
-import { deviceAct, deviceOpenApp, deviceSnapshot, deviceWait } from "./agent-device.mjs";
-import { frameDomains, listDevices, openDevice, screenshotDevice, stopDevice, stopPreviews } from "./devices.mjs";
-import { PICKER_ICONS } from "./icons.mjs";
+import { deviceAct, deviceOpenApp, deviceSnapshot, deviceWait } from "../devices/agent-device.mjs";
+import { listDevices, openDevice, screenshotDevice, stopDevice } from "../devices/registry.mjs";
 import { getSettings, updateSettings } from "./settings.mjs";
-import { CURRENT_VERSION, checkForUpdate, installUpdate } from "./updater.mjs";
+import { checkForUpdate, installUpdate } from "./updater.mjs";
 
-const uri = "ui://antigravity-devices/preview.html";
-const mimeType = "text/html;profile=mcp-app";
+export const PANEL_URI = "ui://antigravity-devices/preview.html";
+export const PANEL_MIME_TYPE = "text/html;profile=mcp-app";
+export const PANEL_RESOURCE = { uri: PANEL_URI, mimeType: PANEL_MIME_TYPE, name: "Devices" };
+
 const noArgs = { type: "object", properties: {}, additionalProperties: false };
 const deviceIdSchema = {
   type: "object",
@@ -15,17 +14,16 @@ const deviceIdSchema = {
   required: ["id"],
   properties: { id: { type: "string", maxLength: 200 } }
 };
-const resource = { uri, mimeType, name: "Devices" };
 const appOnly = { ui: { visibility: ["app"] } };
 const modelOnly = { ui: { visibility: ["model"] } };
 
-const baseTools = [
+export const baseTools = [
   {
     name: "device_picker",
     description: "Show the local iOS simulators and Android emulators in the Devices side panel.",
     inputSchema: noArgs,
     _meta: {
-      ui: { resourceUri: uri, visibility: ["model", "app"] },
+      ui: { resourceUri: PANEL_URI, visibility: ["model", "app"] },
       "com.google.antigravity/ui": {
         entrypoints: [{ type: "aux_pane", title: "Devices" }]
       }
@@ -81,7 +79,7 @@ const baseTools = [
   }
 ];
 
-const agentTools = [
+export const agentTools = [
   {
     name: "device_list",
     description:
@@ -193,13 +191,8 @@ const agentTools = [
   }
 ];
 
-function visibleTools() {
+export function visibleTools() {
   return getSettings().agentControl ? [...baseTools, ...agentTools] : baseTools;
-}
-
-function notify(method, params) {
-  const payload = params === undefined ? { jsonrpc: "2.0", method } : { jsonrpc: "2.0", method, params };
-  process.stdout.write(JSON.stringify(payload) + "\n");
 }
 
 function result(data, text) {
@@ -219,152 +212,82 @@ function requireAgentControl() {
 
 const unsupportedPlatformMessage = "Devices is currently only supported for Antigravity on macOS.";
 
-async function callTool(name, args) {
-  try {
-    if (process.platform !== "darwin") throw new Error(unsupportedPlatformMessage);
-    switch (name) {
-      case "device_picker":
-      case "list_devices":
-        return result(await listDevices());
-      case "open_device":
-        if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device from the list.");
-        return result(await openDevice(args.id));
-      case "stop_device":
-        if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device from the list.");
-        return result(await stopDevice(args.id));
-      case "get_settings":
-        return result(getSettings());
-      case "update_settings": {
-        const before = getSettings().agentControl;
-        const updated = updateSettings(args);
-        if (updated.agentControl !== before) {
-          notify("notifications/tools/list_changed");
+export function createToolCaller({ notify = () => {} } = {}) {
+  return async function callTool(name, args) {
+    try {
+      if (process.platform !== "darwin") throw new Error(unsupportedPlatformMessage);
+      switch (name) {
+        case "device_picker":
+        case "list_devices":
+          return result(await listDevices());
+        case "open_device":
+          if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device from the list.");
+          return result(await openDevice(args.id));
+        case "stop_device":
+          if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device from the list.");
+          return result(await stopDevice(args.id));
+        case "get_settings":
+          return result(getSettings());
+        case "update_settings": {
+          const before = getSettings().agentControl;
+          const updated = updateSettings(args);
+          if (updated.agentControl !== before) {
+            notify("notifications/tools/list_changed");
+          }
+          return result(updated);
         }
-        return result(updated);
+        case "check_update":
+          return result(await checkForUpdate());
+        case "update_plugin":
+          return result(await installUpdate());
+        case "device_list":
+          requireAgentControl();
+          return result(await listDevices());
+        case "device_open":
+          requireAgentControl();
+          if (typeof args?.id !== "string" || args.id.length > 200)
+            throw new Error("Select a device ID from device_list.");
+          return result(await openDevice(args.id, { source: "agent" }));
+        case "device_stop":
+          requireAgentControl();
+          if (typeof args?.id !== "string" || args.id.length > 200)
+            throw new Error("Select a device ID from device_list.");
+          return result(await stopDevice(args.id));
+        case "device_screenshot": {
+          requireAgentControl();
+          const { device, mimeType: shotMime, data } = await screenshotDevice(args?.id);
+          return {
+            content: [
+              { type: "image", data, mimeType: shotMime },
+              { type: "text", text: `Captured screenshot of ${device.name} (${device.id}).` }
+            ]
+          };
+        }
+        case "device_open_app": {
+          requireAgentControl();
+          const out = await deviceOpenApp(args || {});
+          return result(out, out.output || `Opened ${out.app} on ${out.device.name}.`);
+        }
+        case "device_snapshot": {
+          requireAgentControl();
+          const out = await deviceSnapshot(args || {});
+          return result(out, out.snapshot || "(empty snapshot)");
+        }
+        case "device_act": {
+          requireAgentControl();
+          const out = await deviceAct(args || {});
+          return result(out, out.output || `Performed ${out.action} on ${out.device.name}.`);
+        }
+        case "device_wait": {
+          requireAgentControl();
+          const out = await deviceWait(args || {});
+          return result(out, out.output || `Wait (${out.mode}) completed on ${out.device.name}.`);
+        }
+        default:
+          throw new Error("Unknown device tool.");
       }
-      case "check_update":
-        return result(await checkForUpdate());
-      case "update_plugin":
-        return result(await installUpdate());
-      case "device_list":
-        requireAgentControl();
-        return result(await listDevices());
-      case "device_open":
-        requireAgentControl();
-        if (typeof args?.id !== "string" || args.id.length > 200)
-          throw new Error("Select a device ID from device_list.");
-        return result(await openDevice(args.id, { source: "agent" }));
-      case "device_stop":
-        requireAgentControl();
-        if (typeof args?.id !== "string" || args.id.length > 200)
-          throw new Error("Select a device ID from device_list.");
-        return result(await stopDevice(args.id));
-      case "device_screenshot": {
-        requireAgentControl();
-        const { device, mimeType: shotMime, data } = await screenshotDevice(args?.id);
-        return {
-          content: [
-            { type: "image", data, mimeType: shotMime },
-            { type: "text", text: `Captured screenshot of ${device.name} (${device.id}).` }
-          ]
-        };
-      }
-      case "device_open_app": {
-        requireAgentControl();
-        const out = await deviceOpenApp(args || {});
-        return result(out, out.output || `Opened ${out.app} on ${out.device.name}.`);
-      }
-      case "device_snapshot": {
-        requireAgentControl();
-        const out = await deviceSnapshot(args || {});
-        return result(out, out.snapshot || "(empty snapshot)");
-      }
-      case "device_act": {
-        requireAgentControl();
-        const out = await deviceAct(args || {});
-        return result(out, out.output || `Performed ${out.action} on ${out.device.name}.`);
-      }
-      case "device_wait": {
-        requireAgentControl();
-        const out = await deviceWait(args || {});
-        return result(out, out.output || `Wait (${out.mode}) completed on ${out.device.name}.`);
-      }
-      default:
-        throw new Error("Unknown device tool.");
+    } catch (error) {
+      return { content: [{ type: "text", text: error.message }], isError: true };
     }
-  } catch (error) {
-    return { content: [{ type: "text", text: error.message }], isError: true };
-  }
+  };
 }
-
-async function respond({ method, params, id }) {
-  if (id === undefined) return;
-  switch (method) {
-    case "initialize":
-      return {
-        protocolVersion: params?.protocolVersion ?? "2025-11-25",
-        capabilities: { resources: {}, tools: { listChanged: true } },
-        serverInfo: { name: "antigravity-devices", version: CURRENT_VERSION }
-      };
-    case "ping":
-      return {};
-    case "tools/list":
-      return { tools: visibleTools() };
-    case "resources/list":
-      return { resources: [resource] };
-    case "resources/templates/list":
-      return { resourceTemplates: [] };
-    case "prompts/list":
-      return { prompts: [] };
-    case "resources/read":
-      if (params?.uri === uri) {
-        return {
-          contents: [
-            {
-              uri,
-              mimeType,
-              text: readFileSync(new URL("./preview.html", import.meta.url), "utf8")
-                .replace("/*__PICKER_ICONS__*/", JSON.stringify(PICKER_ICONS))
-                .replaceAll("__APP_VERSION__", CURRENT_VERSION),
-              _meta: { ui: { csp: { frameDomains }, prefersBorder: false } }
-            }
-          ]
-        };
-      }
-      throw Object.assign(new Error("Unknown MCP resource."), { code: -32002 });
-    case "tools/call":
-      return callTool(params?.name, params?.arguments);
-  }
-  throw Object.assign(new Error("Unknown MCP method: " + method), { code: -32601 });
-}
-
-const input = createInterface({ input: process.stdin });
-input.on("line", async (line) => {
-  if (!line.trim()) return;
-  let message;
-  try {
-    message = JSON.parse(line);
-    const response = await respond(message);
-    if (message.id !== undefined) {
-      process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: response }) + "\n");
-    }
-  } catch (error) {
-    if (message && message.id === undefined) return;
-    process.stdout.write(
-      JSON.stringify({
-        jsonrpc: "2.0",
-        id: message?.id ?? null,
-        error: { code: typeof error?.code === "number" ? error.code : -32603, message: error.message }
-      }) + "\n"
-    );
-  }
-});
-input.on("close", () => process.exit(0));
-process.on("uncaughtException", (error) => {
-  console.error("antigravity-devices uncaughtException:", error);
-});
-process.on("unhandledRejection", (error) => {
-  console.error("antigravity-devices unhandledRejection:", error);
-});
-process.on("exit", stopPreviews);
-process.on("SIGTERM", () => process.exit(0));

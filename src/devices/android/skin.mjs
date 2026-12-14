@@ -1,38 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
-
-const home = homedir();
-
-function findSdkRoot() {
-  return (
-    [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(home, "Library/Android/sdk")].find(
-      (dir) => dir && existsSync(dir)
-    ) || ""
-  );
-}
-
-function findAvdHome() {
-  return (
-    [
-      process.env.ANDROID_AVD_HOME,
-      process.env.ANDROID_USER_HOME && join(process.env.ANDROID_USER_HOME, "avd"),
-      process.env.ANDROID_EMULATOR_HOME && join(process.env.ANDROID_EMULATOR_HOME, "avd"),
-      join(home, ".android/avd")
-    ].find((dir) => dir && existsSync(dir)) || ""
-  );
-}
-
-function iniValue(text, key) {
-  return text.match(new RegExp(`^${key}=(.+)$`, "m"))?.[1]?.trim() || "";
-}
+import { findAdbPath, findAvdHome, findSdkRoot, iniValue } from "../../shared/paths.mjs";
 
 function queryAvdName(serial) {
   try {
-    const sdk = findSdkRoot();
-    const adb = sdk && existsSync(join(sdk, "platform-tools/adb")) ? join(sdk, "platform-tools/adb") : "adb";
-    const out = execFileSync(adb, ["-s", serial, "emu", "avd", "name"], {
+    const out = execFileSync(findAdbPath(), ["-s", serial, "emu", "avd", "name"], {
       encoding: "utf8",
       timeout: 3_000,
       stdio: ["ignore", "pipe", "ignore"]

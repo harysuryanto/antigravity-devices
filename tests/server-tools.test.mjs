@@ -6,9 +6,11 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { extractPng, formatAndroidDetail } from "../scripts/devices.mjs";
+import { bundleIosClientHtml, bundlePanelHtml } from "../build/bundle-ui.mjs";
+import { extractPng, formatAndroidDetail } from "../src/devices/registry.mjs";
 
-const serverPath = fileURLToPath(new URL("../scripts/server.mjs", import.meta.url));
+const rootDir = fileURLToPath(new URL("..", import.meta.url));
+const serverPath = fileURLToPath(new URL("../src/server/index.mjs", import.meta.url));
 
 function startMcpServer(configDir) {
   const child = spawn(process.execPath, [serverPath], {
@@ -111,4 +113,17 @@ test("MCP server handles initialize, tools/list gating, notifications, and error
     client.close();
     rmSync(tempDir, { recursive: true, force: true });
   }
+});
+
+test("UI bundler generates self-contained panel HTML and iOS client bundle", async () => {
+  const panelHtml = await bundlePanelHtml(rootDir);
+  assert.match(panelHtml, /<!doctype html>/i);
+  assert.match(panelHtml, /<style>[\s\S]*--ag-bg-fallback:/);
+  assert.match(panelHtml, /<script>[\s\S]*ui\/initialize/);
+  assert.ok(!panelHtml.includes('href="./styles/picker.css"'));
+  assert.ok(!panelHtml.includes('src="./main.js"'));
+
+  const iosHtml = await bundleIosClientHtml(rootDir);
+  assert.match(iosHtml, /<style id="ag-ios-compact-style">[\s\S]*--ag-bg-fallback:/);
+  assert.match(iosHtml, /<script id="ag-ios-compact-script">[\s\S]*ag-ios-topbar/);
 });

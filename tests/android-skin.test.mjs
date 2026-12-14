@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { extractLayoutGeometry, parseSkinLayout } from "../scripts/android-skin.mjs";
+import { extractLayoutGeometry, parseSkinLayout } from "../src/devices/android/skin.mjs";
 
 const SAMPLE_LAYOUT = `
 # Pixel sample layout

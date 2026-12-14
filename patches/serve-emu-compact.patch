@@ -23,7 +23,7 @@ diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
 +          return Response.json({ available: false }, { headers: { "Cache-Control": "no-store" } });
 +        }
 +        try {
-+          const skinMod = await import("../../../../scripts/android-skin.mjs");
++          const skinMod = await import("../../../../src/devices/android/skin.mjs");
 +          if (url.pathname === "/api/device-skin") {
 +            return Response.json(skinMod.getAndroidSkinResponse(serial), {
 +              headers: { "Cache-Control": "no-store" },
@@ -146,7 +146,7 @@ diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
 +          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
 +        }
 +        try {
-+          const foldMod = await import("../../../../scripts/android-fold.mjs");
++          const foldMod = await import("../../../../src/devices/android/fold.mjs");
 +          if (req.method === "GET") {
 +            return Response.json(
 +              { ok: true, fold: await foldMod.getFoldStatus(serial) },

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { getSettings, updateSettings } from "../scripts/settings.mjs";
+import { getSettings, updateSettings } from "../src/server/settings.mjs";
 
 test("settings default to agentControl=true and persist updates atomically", () => {
   const tempDir = mkdtempSync(join(tmpdir(), "ag-settings-test-"));

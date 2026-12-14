@@ -1,16 +1,16 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { runtimeToolPath } from "../../shared/paths.mjs";
+import { findSingleFlutterRunPid, hotReloadFlutter } from "../flutter.mjs";
 import {
   getFoldStatus,
   readFoldableDisplayConfig,
   resolveFoldableGrpcTouchSize,
   setFoldHingeAngle,
   setFoldPosture
-} from "./android-fold.mjs";
-import { getAndroidSkinResponse, resolveAndroidSkinImage } from "./android-skin.mjs";
-import { findSingleFlutterRunPid, hotReloadFlutter } from "./flutter.mjs";
+} from "./fold.mjs";
+import { getAndroidSkinResponse, resolveAndroidSkinImage } from "./skin.mjs";
 
 const [portText, serial] = process.argv.slice(2);
 const port = Number(portText);
@@ -19,10 +19,10 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535 || !/^emulator-\d+$/.
 }
 
 const host = "127.0.0.1";
-const packageRoot = fileURLToPath(new URL("../runtime-tools/node_modules/serve-emu", import.meta.url));
+const packageRoot = runtimeToolPath("node_modules/serve-emu");
 const bundledCli = join(packageRoot, "src/cli.ts");
 const uiRoot = join(packageRoot, "dist/ui");
-const acceleratedRoot = fileURLToPath(new URL("../runtime-tools/accelerated-serve-emu/dist", import.meta.url));
+const acceleratedRoot = runtimeToolPath("accelerated-serve-emu/dist");
 const settingsPath = join(
   process.env.XDG_CACHE_HOME || join(homedir(), ".cache"),
   "antigravity-devices",

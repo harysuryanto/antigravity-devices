@@ -6,8 +6,16 @@ import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import {
+  findAdbPath,
+  findAvdHome,
+  findEmulatorPath,
+  findSdkRoot,
+  iniValue,
+  pluginPath,
+  runtimeToolPath
+} from "../shared/paths.mjs";
 
 const exec = promisify(execFile);
 const run = async (command, args, timeout = 8_000) => (await exec(command, args, { timeout })).stdout;
@@ -16,11 +24,10 @@ const origin = (port) => "http://127.0.0.1:" + port;
 export const frameDomains = Object.values(ranges).flat().map(origin);
 
 const home = homedir();
-const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(home, "Library/Android/sdk")].find(
-  (dir) => dir && existsSync(join(dir, "platform-tools/adb"))
-);
-const adbPath = sdk ? join(sdk, "platform-tools/adb") : "adb";
-const emulator = sdk ? join(sdk, "emulator/emulator") : "emulator";
+const sdk = findSdkRoot({ requireAdb: true });
+const adbPath = findAdbPath();
+const emulator = findEmulatorPath();
+const avdHome = findAvdHome();
 const adb = (args) => run(adbPath, args);
 const serverInstanceId = randomBytes(8).toString("hex");
 let previews = Promise.resolve();
@@ -45,13 +52,6 @@ async function listIOS() {
   });
 }
 
-const avdHome = [
-  process.env.ANDROID_AVD_HOME,
-  process.env.ANDROID_USER_HOME && join(process.env.ANDROID_USER_HOME, "avd"),
-  process.env.ANDROID_EMULATOR_HOME && join(process.env.ANDROID_EMULATOR_HOME, "avd"),
-  join(home, ".android/avd")
-].find((dir) => dir && existsSync(dir));
-
 const androidApiVersions = {
   21: "5.0",
   22: "5.1",
@@ -72,7 +72,6 @@ const androidApiVersions = {
 };
 
 const readText = (path) => readFile(path, "utf8").catch(() => "");
-const iniValue = (text, key) => text.match(new RegExp(`^${key}=(.+)$`, "m"))?.[1]?.trim() || "";
 
 export function formatAndroidDetail(release, api) {
   const version = release || (api && androidApiVersions[Number(api)]);
@@ -212,18 +211,18 @@ async function startAndroid(device) {
     if (ready.trim() === "1") return device.target;
     return waitForAndroid(device.name, device.target);
   }
-  const process = spawn(emulator, ["-avd", device.target, "-no-window", "-gpu", "host"], {
+  const child = spawn(emulator, ["-avd", device.target, "-no-window", "-gpu", "host"], {
     detached: true,
     stdio: "ignore"
   });
   let failed = false;
-  process.on("error", () => {
+  child.on("error", () => {
     failed = true;
   });
-  process.on("exit", (code) => {
+  child.on("exit", (code) => {
     if (code) failed = true;
   });
-  process.unref();
+  child.unref();
   return waitForAndroid(device.target, null, () => failed);
 }
 
@@ -241,7 +240,7 @@ async function waitForAndroid(name, serial, failed = () => false) {
 }
 
 function serveSim() {
-  const cli = fileURLToPath(new URL("../runtime-tools/node_modules/serve-sim/dist/serve-sim.js", import.meta.url));
+  const cli = runtimeToolPath("node_modules/serve-sim/dist/serve-sim.js");
   if (existsSync(cli)) return cli;
   throw new Error("The iOS preview needs the bundled serve-sim package.");
 }
@@ -288,9 +287,9 @@ async function stream(platform, target) {
     "/opt/homebrew/bin/bun",
     "/usr/local/bin/bun"
   ].find((candidate) => candidate && existsSync(candidate));
-  const iosPreview = fileURLToPath(new URL("./ios-preview.mjs", import.meta.url));
-  const androidPreview = fileURLToPath(new URL("./android-preview.mjs", import.meta.url));
-  const emuCli = fileURLToPath(new URL("../runtime-tools/node_modules/serve-emu/src/cli.ts", import.meta.url));
+  const iosPreview = pluginPath("src/devices/ios/preview.mjs");
+  const androidPreview = pluginPath("src/devices/android/preview.mjs");
+  const emuCli = runtimeToolPath("node_modules/serve-emu/src/cli.ts");
   if (!ios && (!existsSync(bun) || !existsSync(emuCli))) {
     throw new Error("The Android preview needs Bun and the bundled serve-emu package.");
   }

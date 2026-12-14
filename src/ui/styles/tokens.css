@@ -1,0 +1,133 @@
+:root {
+  color-scheme: light dark;
+  --ag-bg-fallback: #f7f7f8;
+  --ag-card-fallback: #ffffff;
+  --ag-muted-fallback: #eff0f1;
+  --ag-fg-fallback: #1d1f21;
+  --ag-fg-2-fallback: #3d4348;
+  --ag-fg-muted-fallback: #555e66;
+  --ag-border-fallback: rgba(0, 0, 0, 0.08);
+  --ag-card-border-fallback: rgba(0, 0, 0, 0.11);
+  --ag-primary-fallback: #007acc;
+  --ag-error-fallback: #c63737;
+  --ag-success-fallback: #4d853b;
+  --ag-warning-fallback: #9c7b16;
+  --hover-mix: 5%;
+  --press-mix: 9%;
+  --fill-mix: 6.5%;
+  --field-mix: 4.8%;
+  --popover-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  --device-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  --ag-bg: var(--color-background-primary, var(--background, var(--ag-bg-fallback)));
+  --ag-card: var(--color-background-secondary, var(--card, var(--ag-card-fallback)));
+  --ag-muted: var(--color-background-tertiary, var(--muted, var(--ag-muted-fallback)));
+  --ag-fg: var(--color-text-primary, var(--foreground, var(--ag-fg-fallback)));
+  --ag-fg-2: var(--color-text-secondary, var(--secondary-foreground, var(--ag-fg-2-fallback)));
+  --ag-fg-muted: var(--color-text-tertiary, var(--muted-foreground, var(--ag-fg-muted-fallback)));
+  --ag-border: var(--color-border-secondary, var(--border, var(--ag-border-fallback)));
+  --ag-card-border: var(--color-border-primary, var(--card-border, var(--ag-card-border-fallback)));
+  --ag-primary: var(--color-ring-primary, var(--primary, var(--ag-primary-fallback)));
+  --ag-error: var(--color-text-danger, var(--error, var(--ag-error-fallback)));
+  --ag-success: var(--color-text-success, var(--success, var(--ag-success-fallback)));
+  --ag-warning: var(--color-text-warning, var(--warning, var(--ag-warning-fallback)));
+
+  --ag-hover: color-mix(in srgb, var(--ag-fg) var(--hover-mix), transparent);
+  --ag-press: color-mix(in srgb, var(--ag-fg) var(--press-mix), transparent);
+  --ag-line: color-mix(in srgb, var(--ag-fg) 8%, transparent);
+  --ag-fill: color-mix(in srgb, var(--ag-fg) var(--fill-mix), transparent);
+  --ag-field: color-mix(in srgb, var(--ag-fg) var(--field-mix), transparent);
+  --ag-ring: var(--color-ring-primary, color-mix(in srgb, var(--ag-primary) 72%, transparent));
+
+  --ag-font: var(
+    --font-sans,
+    var(
+      --font-family,
+      "Google Sans Flex",
+      "Google Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      "Helvetica Neue",
+      Arial,
+      sans-serif
+    )
+  );
+  --ag-mono: var(
+    --font-mono,
+    var(
+      --editor-font-family,
+      "Google Sans Code",
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Monaco,
+      Consolas,
+      "Liberation Mono",
+      monospace
+    )
+  );
+  --text-2xs: var(--font-text-xs-size, 0.6875rem);
+  --text-xs: var(--font-text-xs-size, 0.75rem);
+  --text-sm: var(--font-text-sm-size, 0.8125rem);
+  --text-base: var(--font-text-md-size, 0.875rem);
+  --weight-normal: var(--font-weight-normal, 400);
+  --weight-medium: var(--font-weight-medium, 500);
+  --weight-semibold: var(--font-weight-semibold, 600);
+
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ag-bg-fallback: #131313;
+    --ag-card-fallback: #1a1a1c;
+    --ag-muted-fallback: #202023;
+    --ag-fg-fallback: #fafafa;
+    --ag-fg-2-fallback: #d4d4d8;
+    --ag-fg-muted-fallback: #9e9ea6;
+    --ag-border-fallback: rgba(255, 255, 255, 0.08);
+    --ag-card-border-fallback: rgba(255, 255, 255, 0.11);
+    --ag-primary-fallback: #4da3ff;
+    --ag-error-fallback: #f06868;
+    --ag-success-fallback: #7aae66;
+    --ag-warning-fallback: #d4b844;
+    --hover-mix: 6.5%;
+    --press-mix: 11%;
+    --fill-mix: 8.5%;
+    --field-mix: 7%;
+    --popover-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    --device-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ag-bg-fallback: #131313;
+  --ag-card-fallback: #1a1a1c;
+  --ag-muted-fallback: #202023;
+  --ag-fg-fallback: #fafafa;
+  --ag-fg-2-fallback: #d4d4d8;
+  --ag-fg-muted-fallback: #9e9ea6;
+  --ag-border-fallback: rgba(255, 255, 255, 0.08);
+  --ag-card-border-fallback: rgba(255, 255, 255, 0.11);
+  --ag-primary-fallback: #4da3ff;
+  --ag-error-fallback: #f06868;
+  --ag-success-fallback: #7aae66;
+  --ag-warning-fallback: #d4b844;
+  --hover-mix: 6.5%;
+  --press-mix: 11%;
+  --fill-mix: 8.5%;
+  --field-mix: 7%;
+  --popover-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --device-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}

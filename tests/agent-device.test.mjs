@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildActArgs, buildTargetArgs, buildWaitArgs, resolveSafeCwd } from "../scripts/agent-device.mjs";
+import { buildActArgs, buildTargetArgs, buildWaitArgs, resolveSafeCwd } from "../src/devices/agent-device.mjs";
 
 test("buildTargetArgs maps iOS and Android devices", () => {
   assert.deepEqual(buildTargetArgs({ platform: "ios", target: "UUID-123" }), [

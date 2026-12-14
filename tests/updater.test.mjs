@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isAllowedDownloadUrl, isNewerVersion, parseChecksumForFile, parseRepoSlug } from "../scripts/updater.mjs";
+import { isAllowedDownloadUrl, isNewerVersion, parseChecksumForFile, parseRepoSlug } from "../src/server/updater.mjs";
 
 test("isNewerVersion compares semver and prerelease versions", () => {
   assert.equal(isNewerVersion("0.7.3", "0.7.2"), true);
