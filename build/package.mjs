@@ -58,6 +58,13 @@ try {
     `        this.#nextEmitAtMs = now + this.#frameIntervalMs;`,
     `        this.#nextEmitAtMs = Math.max(now, this.#nextEmitAtMs ?? now) + this.#frameIntervalMs;`
   );
+  // 2b. Allow foldable AVDs to map gRPC sendTouch coordinates to the emulator's base hw.lcd dimensions
+  //     when folded into a secondary cover display region.
+  tuneFile(
+    join(accelerated, "dist/grpc-session.js"),
+    `    const currentGeometry = (image = latest)=>{\n        if (!image) return null;\n        return resolveGrpcDisplayGeometry({\n            inputWidth: image.width,\n            inputHeight: image.height,\n            nativeWidth: nativeTouchSize.width,\n            nativeHeight: nativeTouchSize.height\n        });\n    };`,
+    `    const currentGeometry = (image = latest)=>{\n        if (!image) return null;\n        const touchSize = options.resolveTouchSize?.(image, nativeTouchSize) ?? nativeTouchSize;\n        return resolveGrpcDisplayGeometry({\n            inputWidth: image.width,\n            inputHeight: image.height,\n            nativeWidth: touchSize.width,\n            nativeHeight: touchSize.height\n        });\n    };`
+  );
   // 3. Disable rawvideo input probing/buffering in ffmpeg and flush completed Annex-B frames in 1ms
   //    inside H264OutputParser instead of waiting for the next frame's AUD.
   tuneFile(

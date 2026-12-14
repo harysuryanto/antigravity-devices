@@ -1,6 +1,6 @@
 diff -ruN serve-emu-orig/src/scrcpy.ts serve-emu-work/src/scrcpy.ts
---- a/src/scrcpy.ts	2026-12-12 21:23:15
-+++ b/src/scrcpy.ts	2026-12-12 21:23:15
+--- a/src/scrcpy.ts	2026-12-14 16:42:55
++++ b/src/scrcpy.ts	2026-12-14 16:42:55
 @@ -772,6 +772,7 @@
  ): Promise<Socket> {
    return new Promise<Socket>((resolve, reject) => {
@@ -10,9 +10,9 @@ diff -ruN serve-emu-orig/src/scrcpy.ts serve-emu-work/src/scrcpy.ts
      const finish = (callback: () => void) => {
        if (settled) return;
 diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
---- a/src/server.ts	2026-12-12 21:23:15
-+++ b/src/server.ts	2026-12-12 21:23:53
-@@ -1456,6 +1456,167 @@
+--- a/src/server.ts	2026-12-14 16:42:55
++++ b/src/server.ts	2026-12-14 16:43:21
+@@ -1456,6 +1456,197 @@
          }
        }
  
@@ -140,6 +140,36 @@ diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
 +        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
 +      }
 +
++      if (url.pathname === "/api/fold") {
++        const serial = requestContext.serial;
++        if (!serial) {
++          return Response.json({ ok: false, error: "no active device" }, { status: 503 });
++        }
++        try {
++          const foldMod = await import("../../../../scripts/android-fold.mjs");
++          if (req.method === "GET") {
++            return Response.json(
++              { ok: true, fold: await foldMod.getFoldStatus(serial) },
++              { headers: { "Cache-Control": "no-store" } }
++            );
++          }
++          if (req.method === "POST") {
++            const body = await req.json().catch(() => null);
++            const posture = body && typeof body === "object" ? body.posture : null;
++            if (posture !== "closed" && posture !== "opened") {
++              return Response.json({ ok: false, error: "posture must be closed or opened" }, { status: 400 });
++            }
++            return Response.json(
++              { ok: true, fold: await foldMod.setFoldPosture(serial, posture) },
++              { headers: { "Cache-Control": "no-store" } }
++            );
++          }
++          return new Response("method not allowed", { status: 405 });
++        } catch (err) {
++          return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
++        }
++      }
++
 +      if (url.pathname === "/api/screenshot-save") {
 +        if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
 +        const serial = requestContext.serial;
@@ -181,8 +211,8 @@ diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
          const apiResponse = await apiRouter.handle(req, {
            ...apiServices,
 diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
---- a/src/ui/app.tsx	2026-12-12 21:23:15
-+++ b/src/ui/app.tsx	2026-12-12 21:23:29
+--- a/src/ui/app.tsx	2026-12-14 16:42:55
++++ b/src/ui/app.tsx	2026-12-14 16:43:21
 @@ -59,8 +59,37 @@
  
  const StreamControlsContext = createContext<StreamControls | null>(null);
@@ -251,7 +281,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
    const controls = useMemo<StreamControls>(
      () => ({
        canvasRef,
-@@ -189,7 +241,197 @@
+@@ -189,7 +241,206 @@
      (key: HardwareKey) => send({ type: key }),
      [send],
    );
@@ -303,11 +333,20 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +  }, []);
 +
 +  const isPortrait = !deviceSize || deviceSize.height >= deviceSize.width;
++  const skinMatchesAspect = Boolean(
++    deviceSize &&
++    deviceSkin?.display &&
++    Math.abs(
++      deviceSize.width / deviceSize.height -
++      deviceSkin.display.width / deviceSkin.display.height
++    ) <= 0.08
++  );
 +  const useAvdSkin = Boolean(
 +    compactLayout &&
 +    showBezel &&
 +    deviceSize &&
 +    isPortrait &&
++    skinMatchesAspect &&
 +    deviceSkin?.available &&
 +    deviceSkin.frameWidth &&
 +    deviceSkin.frameHeight &&
@@ -441,7 +480,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +        <main className="compact-layout">
 +          <div className="compact-stage">{deviceView}</div>
 +        </main>
-+        <StableControlBar onPress={onPress} showBezel={showBezel} onToggleBezel={toggleBezel} />
++        <StableControlBar onPress={onPress} showBezel={showBezel} onToggleBezel={toggleBezel} deviceRevision={deviceSession.revision} />
 +      </>
 +    );
 +  }
@@ -449,7 +488,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
    return (
      <>
        <main
-@@ -211,39 +456,8 @@
+@@ -211,41 +462,10 @@
            </div>
            {devicesOpen ? <StableDevicePanel /> : null}
          </aside>
@@ -489,22 +528,26 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +        {deviceView}
 +        <aside className="side-panel">{toolControls}</aside>
        </main>
-       <StableControlBar onPress={onPress} />
+-      <StableControlBar onPress={onPress} />
++      <StableControlBar onPress={onPress} deviceRevision={deviceSession.revision} />
      </>
+   );
+ });
 diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui/components/control-bar.tsx
---- a/src/ui/components/control-bar.tsx	2026-12-12 21:23:15
-+++ b/src/ui/components/control-bar.tsx	2026-12-12 21:23:36
+--- a/src/ui/components/control-bar.tsx	2026-12-14 16:42:55
++++ b/src/ui/components/control-bar.tsx	2026-12-14 16:43:33
 @@ -1,3 +1,4 @@
 +import { useCallback, useEffect, useState, type ReactNode } from "react";
  import type { Gesture } from "../../shared/control-contracts";
  
  export type HardwareKey = Extract<
-@@ -7,21 +8,290 @@
+@@ -7,21 +8,363 @@
  
  type Props = {
    onPress: (key: HardwareKey) => void;
 +  showBezel?: boolean;
 +  onToggleBezel?: () => void;
++  deviceRevision?: number;
  };
  
 -const BUTTONS: { key: HardwareKey; label: string }[] = [
@@ -552,12 +595,14 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
  ];
  
 -export function ControlBar({ onPress }: Props) {
-+export function ControlBar({ onPress, showBezel = false, onToggleBezel }: Props) {
++export function ControlBar({ onPress, showBezel = false, onToggleBezel, deviceRevision = 0 }: Props) {
 +  const [softwareKeyboard, setSoftwareKeyboard] = useState<boolean | null>(null);
 +  const [keyboardBusy, setKeyboardBusy] = useState(false);
 +  const [flutterAvailable, setFlutterAvailable] = useState(false);
 +  const [flutterBusy, setFlutterBusy] = useState(false);
 +  const [rotateBusy, setRotateBusy] = useState(false);
++  const [foldState, setFoldState] = useState<{ supported: boolean; posture: string | null } | null>(null);
++  const [foldBusy, setFoldBusy] = useState(false);
 +  const [screenshotBusy, setScreenshotBusy] = useState(false);
 +  const [screenshotToast, setScreenshotToast] = useState<{ title: string; subtitle: string; path?: string; preview?: string } | null>(null);
 +
@@ -648,6 +693,53 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
 +      setRotateBusy(false);
 +    }
 +  }, [rotateBusy]);
++
++  useEffect(() => {
++    let cancelled = false;
++    setFoldState(null);
++    fetch("/api/fold", { cache: "no-store" })
++      .then((res) => (res.ok ? res.json() : null))
++      .then((data) => {
++        if (!cancelled && data?.ok && data.fold && typeof data.fold.supported === "boolean") {
++          setFoldState({
++            supported: data.fold.supported,
++            posture: typeof data.fold.posture === "string" ? data.fold.posture : null,
++          });
++        }
++      })
++      .catch(() => {
++        if (!cancelled) setFoldState({ supported: false, posture: null });
++      });
++    return () => {
++      cancelled = true;
++    };
++  }, [deviceRevision]);
++
++  const isFolded = foldState?.posture === "closed";
++
++  const toggleFold = useCallback(async () => {
++    if (foldBusy || !foldState?.supported) return;
++    const nextPosture = isFolded ? "opened" : "closed";
++    setFoldBusy(true);
++    try {
++      const res = await fetch("/api/fold", {
++        method: "POST",
++        headers: { "Content-Type": "application/json" },
++        body: JSON.stringify({ posture: nextPosture }),
++      });
++      const data = res.ok ? await res.json().catch(() => null) : null;
++      if (data?.ok && data.fold && typeof data.fold.supported === "boolean") {
++        setFoldState({
++          supported: data.fold.supported,
++          posture: typeof data.fold.posture === "string" ? data.fold.posture : null,
++        });
++      }
++    } catch {
++      // Ignore transient fold errors.
++    } finally {
++      setFoldBusy(false);
++    }
++  }, [foldBusy, foldState, isFolded]);
 +
 +  const saveScreenshot = useCallback(async () => {
 +    if (screenshotBusy) return;
@@ -764,6 +856,29 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
 +        </svg>
 +        <span className="hw-label">Rotate</span>
 +      </button>
++      {foldState?.supported && (
++        <button
++          type="button"
++          onClick={toggleFold}
++          disabled={foldBusy}
++          aria-pressed={isFolded}
++          aria-label={isFolded ? "Unfold device" : "Fold device"}
++          data-tip={isFolded ? "Unfold device" : "Fold device"}
++        >
++          {isFolded ? (
++            <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++              <rect x="2" y="3.25" width="12" height="9.5" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
++              <path d="M8 3.25v9.5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="1.5 1.75" />
++            </svg>
++          ) : (
++            <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++              <path d="M2.25 3.25 7.5 4.75v8.5L2.25 11.75v-8.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
++              <path d="M13.75 3.25 8.5 4.75v8.5l5.25-1.5v-8.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
++            </svg>
++          )}
++          <span className="hw-label">{isFolded ? "Unfold" : "Fold"}</span>
++        </button>
++      )}
 +      <button
 +        type="button"
 +        onClick={saveScreenshot}
@@ -800,8 +915,8 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
        ))}
      </footer>
 diff -ruN serve-emu-orig/src/ui/components/device-stream.tsx serve-emu-work/src/ui/components/device-stream.tsx
---- a/src/ui/components/device-stream.tsx	2026-12-12 21:23:15
-+++ b/src/ui/components/device-stream.tsx	2026-12-12 21:23:15
+--- a/src/ui/components/device-stream.tsx	2026-12-14 16:42:55
++++ b/src/ui/components/device-stream.tsx	2026-12-14 16:42:55
 @@ -142,17 +142,25 @@
      const native = e.nativeEvent;
      const coalesced =
@@ -832,8 +947,8 @@ diff -ruN serve-emu-orig/src/ui/components/device-stream.tsx serve-emu-work/src/
      if (up) sendTouch("up", up, active.id);
      try {
 diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/components/status-bar.tsx
---- a/src/ui/components/status-bar.tsx	2026-12-12 21:23:15
-+++ b/src/ui/components/status-bar.tsx	2026-12-12 21:23:15
+--- a/src/ui/components/status-bar.tsx	2026-12-14 16:42:55
++++ b/src/ui/components/status-bar.tsx	2026-12-14 16:42:55
 @@ -1,3 +1,4 @@
 +import { useEffect, useRef, useState } from "react";
  import type { DeviceSize, StreamStats } from "../lib/use-stream";
@@ -1000,8 +1115,8 @@ diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/
      </header>
    );
 diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/stream-worker.ts
---- a/src/ui/lib/stream-worker.ts	2026-12-12 21:23:15
-+++ b/src/ui/lib/stream-worker.ts	2026-12-12 21:23:15
+--- a/src/ui/lib/stream-worker.ts	2026-12-14 16:42:55
++++ b/src/ui/lib/stream-worker.ts	2026-12-14 16:42:55
 @@ -408,9 +408,8 @@
        const timing = resources.peekTiming(frame.timestamp);
        if (timing) timing.decodedAt = now;
@@ -1023,8 +1138,8 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
        if (!ctx) {
          publishInitFailure("canvas unavailable");
 diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
---- a/src/ui/styles.css	2026-12-12 21:23:15
-+++ b/src/ui/styles.css	2026-12-12 21:23:46
+--- a/src/ui/styles.css	2026-12-14 16:42:55
++++ b/src/ui/styles.css	2026-12-14 16:42:55
 @@ -821,3 +821,890 @@
      max-height: 60vh;
    }
