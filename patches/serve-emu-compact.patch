@@ -1,6 +1,6 @@
 diff -ruN serve-emu-orig/src/scrcpy.ts serve-emu-work/src/scrcpy.ts
---- a/src/scrcpy.ts	2026-12-14 16:42:55
-+++ b/src/scrcpy.ts	2026-12-14 16:42:55
+--- a/src/scrcpy.ts	2026-12-14 22:31:36
++++ b/src/scrcpy.ts	2026-12-14 22:31:36
 @@ -772,6 +772,7 @@
  ): Promise<Socket> {
    return new Promise<Socket>((resolve, reject) => {
@@ -10,9 +10,9 @@ diff -ruN serve-emu-orig/src/scrcpy.ts serve-emu-work/src/scrcpy.ts
      const finish = (callback: () => void) => {
        if (settled) return;
 diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
---- a/src/server.ts	2026-12-14 16:42:55
-+++ b/src/server.ts	2026-12-14 16:43:21
-@@ -1456,6 +1456,197 @@
+--- a/src/server.ts	2026-12-14 22:31:36
++++ b/src/server.ts	2026-12-14 22:31:36
+@@ -1456,6 +1456,203 @@
          }
        }
  
@@ -155,9 +155,15 @@ diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
 +          }
 +          if (req.method === "POST") {
 +            const body = await req.json().catch(() => null);
++            if (body && typeof body === "object" && typeof body.hingeAngle === "number") {
++              return Response.json(
++                { ok: true, fold: await foldMod.setFoldHingeAngle(serial, body.hingeAngle) },
++                { headers: { "Cache-Control": "no-store" } }
++              );
++            }
 +            const posture = body && typeof body === "object" ? body.posture : null;
-+            if (posture !== "closed" && posture !== "opened") {
-+              return Response.json({ ok: false, error: "posture must be closed or opened" }, { status: 400 });
++            if (posture !== "closed" && posture !== "half_opened" && posture !== "opened") {
++              return Response.json({ ok: false, error: "posture or hingeAngle required" }, { status: 400 });
 +            }
 +            return Response.json(
 +              { ok: true, fold: await foldMod.setFoldPosture(serial, posture) },
@@ -211,9 +217,15 @@ diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
          const apiResponse = await apiRouter.handle(req, {
            ...apiServices,
 diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
---- a/src/ui/app.tsx	2026-12-14 16:42:55
-+++ b/src/ui/app.tsx	2026-12-14 16:43:21
-@@ -59,8 +59,37 @@
+--- a/src/ui/app.tsx	2026-12-14 22:31:36
++++ b/src/ui/app.tsx	2026-12-14 22:31:52
+@@ -54,13 +54,43 @@
+ type StreamControls = {
+   canvasRef: RefObject<HTMLCanvasElement>;
+   send: Sender;
++  setFoldVisual: (angle: number | null, bezel: boolean) => void;
+   deviceSize: DeviceSize | null;
+ };
  
  const StreamControlsContext = createContext<StreamControls | null>(null);
  
@@ -251,8 +263,12 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
  
  function useStreamControls(): StreamControls {
    const controls = useContext(StreamControlsContext);
-@@ -73,6 +102,29 @@
-   const { state, send, clearControlError } = useStream(canvasRef);
+@@ -70,19 +100,43 @@
+ 
+ export function App() {
+   const canvasRef = useRef<HTMLCanvasElement>(null);
+-  const { state, send, clearControlError } = useStream(canvasRef);
++  const { state, send, clearControlError, setFoldVisual } = useStream(canvasRef);
    const deviceWidth = state.deviceSize?.width;
    const deviceHeight = state.deviceSize?.height;
 +
@@ -281,14 +297,53 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
    const controls = useMemo<StreamControls>(
      () => ({
        canvasRef,
-@@ -189,7 +241,206 @@
+       send,
++      setFoldVisual,
+       deviceSize:
+         deviceWidth === undefined || deviceHeight === undefined
+           ? null
+           : { width: deviceWidth, height: deviceHeight },
+     }),
+-    [send, deviceWidth, deviceHeight],
++    [send, setFoldVisual, deviceWidth, deviceHeight],
+   );
+ 
+   return (
+@@ -96,7 +150,7 @@
+ }
+ 
+ const AppShell = memo(function AppShell() {
+-  const { canvasRef, send, deviceSize } = useStreamControls();
++  const { canvasRef, send, setFoldVisual, deviceSize } = useStreamControls();
+   const keyboardProxyRef = useRef<HTMLInputElement>(null);
+   const deviceSession = useDeviceSessionSnapshot();
+   const renderCountRef = useRef(0);
+@@ -189,7 +243,242 @@
      (key: HardwareKey) => send({ type: key }),
      [send],
    );
 +  const toolsRef = useRef<HTMLDetailsElement>(null);
 +  const [deviceSkin, setDeviceSkin] = useState<DeviceSkin | null>(null);
 +  const [showBezel, setShowBezel] = useState<boolean>(readSavedBezel);
++  const [foldAnim, setFoldAnim] = useState<{ dir: "folding" | "unfolding"; seq: number } | null>(null);
++  const [foldAngle, setFoldAngle] = useState<number | null>(null);
++  const foldAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
  
++  const triggerFoldTransition = useCallback((dir: "folding" | "unfolding") => {
++    if (foldAnimTimerRef.current) clearTimeout(foldAnimTimerRef.current);
++    setFoldAnim((prev) => ({ dir, seq: (prev?.seq ?? 0) + 1 }));
++    foldAnimTimerRef.current = setTimeout(() => {
++      foldAnimTimerRef.current = null;
++      setFoldAnim(null);
++    }, 520);
++  }, []);
++
++  useEffect(() => {
++    return () => {
++      if (foldAnimTimerRef.current) clearTimeout(foldAnimTimerRef.current);
++    };
++  }, []);
++
 +  const toggleBezel = useCallback(() => {
 +    setShowBezel((prev) => {
 +      const next = !prev;
@@ -333,6 +388,12 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +  }, []);
 +
 +  const isPortrait = !deviceSize || deviceSize.height >= deviceSize.width;
++  const isHalfOpen = typeof foldAngle === "number" && foldAngle > 30 && foldAngle < 175;
++
++  useEffect(() => {
++    setFoldVisual(foldAngle, showBezel);
++  }, [foldAngle, showBezel, setFoldVisual, deviceSession.revision]);
++
 +  const skinMatchesAspect = Boolean(
 +    deviceSize &&
 +    deviceSkin?.display &&
@@ -346,6 +407,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +    showBezel &&
 +    deviceSize &&
 +    isPortrait &&
++    !isHalfOpen &&
 +    skinMatchesAspect &&
 +    deviceSkin?.available &&
 +    deviceSkin.frameWidth &&
@@ -353,7 +415,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +    deviceSkin.display &&
 +    deviceSkin.backgroundUrl
 +  );
-+  const useGenericBezel = Boolean(compactLayout && showBezel && deviceSize && !useAvdSkin);
++  const useGenericBezel = Boolean(compactLayout && showBezel && deviceSize && !useAvdSkin && !isHalfOpen);
 +
 +  const deviceStyle: Record<string, string> | undefined = useAvdSkin && deviceSkin?.display
 +    ? {
@@ -371,6 +433,8 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +      className="device"
 +      data-has-size={deviceSize ? "true" : undefined}
 +      data-in-skin={useAvdSkin ? "true" : undefined}
++      data-fold-anim={foldAnim?.dir}
++      data-fold-bend={isHalfOpen ? "true" : undefined}
 +      style={deviceStyle}
 +    >
 +      <DeviceStream
@@ -411,6 +475,8 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +      className="device-frame"
 +      data-skin={useAvdSkin ? "avd" : useGenericBezel ? "generic" : "none"}
 +      data-orientation={isPortrait ? "portrait" : "landscape"}
++      data-fold-anim={foldAnim?.dir}
++      data-fold-bend={isHalfOpen ? "true" : undefined}
 +      style={
 +        useAvdSkin && deviceSkin
 +          ? { ["--ag-frame-ar" as string]: String(deviceSkin.frameWidth! / deviceSkin.frameHeight!) }
@@ -480,7 +546,14 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +        <main className="compact-layout">
 +          <div className="compact-stage">{deviceView}</div>
 +        </main>
-+        <StableControlBar onPress={onPress} showBezel={showBezel} onToggleBezel={toggleBezel} deviceRevision={deviceSession.revision} />
++        <StableControlBar
++          onPress={onPress}
++          showBezel={showBezel}
++          onToggleBezel={toggleBezel}
++          deviceRevision={deviceSession.revision}
++          onFoldTransition={triggerFoldTransition}
++          onFoldAngleChange={setFoldAngle}
++        />
 +      </>
 +    );
 +  }
@@ -488,7 +561,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
    return (
      <>
        <main
-@@ -211,41 +462,10 @@
+@@ -211,41 +500,10 @@
            </div>
            {devicesOpen ? <StableDevicePanel /> : null}
          </aside>
@@ -529,25 +602,27 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +        <aside className="side-panel">{toolControls}</aside>
        </main>
 -      <StableControlBar onPress={onPress} />
-+      <StableControlBar onPress={onPress} deviceRevision={deviceSession.revision} />
++      <StableControlBar onPress={onPress} deviceRevision={deviceSession.revision} onFoldTransition={triggerFoldTransition} onFoldAngleChange={setFoldAngle} />
      </>
    );
  });
 diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui/components/control-bar.tsx
---- a/src/ui/components/control-bar.tsx	2026-12-14 16:42:55
-+++ b/src/ui/components/control-bar.tsx	2026-12-14 16:43:33
+--- a/src/ui/components/control-bar.tsx	2026-12-14 22:31:36
++++ b/src/ui/components/control-bar.tsx	2026-12-14 22:31:36
 @@ -1,3 +1,4 @@
-+import { useCallback, useEffect, useState, type ReactNode } from "react";
++import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
  import type { Gesture } from "../../shared/control-contracts";
  
  export type HardwareKey = Extract<
-@@ -7,21 +8,363 @@
+@@ -7,21 +8,451 @@
  
  type Props = {
    onPress: (key: HardwareKey) => void;
 +  showBezel?: boolean;
 +  onToggleBezel?: () => void;
 +  deviceRevision?: number;
++  onFoldTransition?: (dir: "folding" | "unfolding") => void;
++  onFoldAngleChange?: (angle: number | null) => void;
  };
  
 -const BUTTONS: { key: HardwareKey; label: string }[] = [
@@ -595,14 +670,23 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
  ];
  
 -export function ControlBar({ onPress }: Props) {
-+export function ControlBar({ onPress, showBezel = false, onToggleBezel, deviceRevision = 0 }: Props) {
++const FOLD_PRESETS = [
++  { id: "closed", label: "Closed", angle: 0 },
++  { id: "book", label: "Book", angle: 130 },
++  { id: "open", label: "Open", angle: 180 },
++] as const;
++
++export function ControlBar({ onPress, showBezel = false, onToggleBezel, deviceRevision = 0, onFoldTransition, onFoldAngleChange }: Props) {
 +  const [softwareKeyboard, setSoftwareKeyboard] = useState<boolean | null>(null);
 +  const [keyboardBusy, setKeyboardBusy] = useState(false);
 +  const [flutterAvailable, setFlutterAvailable] = useState(false);
 +  const [flutterBusy, setFlutterBusy] = useState(false);
 +  const [rotateBusy, setRotateBusy] = useState(false);
-+  const [foldState, setFoldState] = useState<{ supported: boolean; posture: string | null } | null>(null);
++  const [foldState, setFoldState] = useState<{ supported: boolean; posture: string | null; hingeAngle: number } | null>(null);
++  const [foldDraftAngle, setFoldDraftAngle] = useState<number | null>(null);
++  const [foldMenuOpen, setFoldMenuOpen] = useState(false);
 +  const [foldBusy, setFoldBusy] = useState(false);
++  const foldControlRef = useRef<HTMLSpanElement>(null);
 +  const [screenshotBusy, setScreenshotBusy] = useState(false);
 +  const [screenshotToast, setScreenshotToast] = useState<{ title: string; subtitle: string; path?: string; preview?: string } | null>(null);
 +
@@ -697,49 +781,87 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
 +  useEffect(() => {
 +    let cancelled = false;
 +    setFoldState(null);
++    setFoldDraftAngle(null);
++    setFoldMenuOpen(false);
 +    fetch("/api/fold", { cache: "no-store" })
 +      .then((res) => (res.ok ? res.json() : null))
 +      .then((data) => {
 +        if (!cancelled && data?.ok && data.fold && typeof data.fold.supported === "boolean") {
-+          setFoldState({
-+            supported: data.fold.supported,
-+            posture: typeof data.fold.posture === "string" ? data.fold.posture : null,
-+          });
++          const posture = typeof data.fold.posture === "string" ? data.fold.posture : null;
++          const hingeAngle = typeof data.fold.hingeAngle === "number" && Number.isFinite(data.fold.hingeAngle)
++            ? Math.round(data.fold.hingeAngle)
++            : (posture === "closed" ? 0 : posture === "half_opened" ? 130 : 180);
++          setFoldState({ supported: data.fold.supported, posture, hingeAngle });
 +        }
 +      })
 +      .catch(() => {
-+        if (!cancelled) setFoldState({ supported: false, posture: null });
++        if (!cancelled) setFoldState({ supported: false, posture: null, hingeAngle: 180 });
 +      });
 +    return () => {
 +      cancelled = true;
 +    };
 +  }, [deviceRevision]);
 +
-+  const isFolded = foldState?.posture === "closed";
++  useEffect(() => {
++    if (!foldMenuOpen) return;
++    const onPointerDown = (event: PointerEvent) => {
++      if (event.target instanceof Node && !foldControlRef.current?.contains(event.target)) {
++        setFoldMenuOpen(false);
++      }
++    };
++    const onKeyDown = (event: KeyboardEvent) => {
++      if (event.key === "Escape") setFoldMenuOpen(false);
++    };
++    document.addEventListener("pointerdown", onPointerDown);
++    document.addEventListener("keydown", onKeyDown);
++    return () => {
++      document.removeEventListener("pointerdown", onPointerDown);
++      document.removeEventListener("keydown", onKeyDown);
++    };
++  }, [foldMenuOpen]);
 +
-+  const toggleFold = useCallback(async () => {
++  const activeFoldAngle = foldDraftAngle ?? foldState?.hingeAngle ?? 180;
++  const isFolded = activeFoldAngle <= 30;
++
++  useEffect(() => {
++    onFoldAngleChange?.(foldState?.supported ? activeFoldAngle : null);
++  }, [foldState?.supported, activeFoldAngle, onFoldAngleChange]);
++
++  const applyFoldAngle = useCallback(async (targetAngle: number) => {
 +    if (foldBusy || !foldState?.supported) return;
-+    const nextPosture = isFolded ? "opened" : "closed";
++    const clamped = Math.max(0, Math.min(180, Math.round(targetAngle)));
++    const prevAngle = foldState.hingeAngle;
 +    setFoldBusy(true);
++    setFoldDraftAngle(clamped);
++    if (clamped !== prevAngle) {
++      onFoldTransition?.(clamped < prevAngle ? "folding" : "unfolding");
++    }
 +    try {
++      const payload = clamped <= 5
++        ? { posture: "closed" }
++        : clamped >= 175
++          ? { posture: "opened" }
++          : { hingeAngle: clamped };
 +      const res = await fetch("/api/fold", {
 +        method: "POST",
 +        headers: { "Content-Type": "application/json" },
-+        body: JSON.stringify({ posture: nextPosture }),
++        body: JSON.stringify(payload),
 +      });
 +      const data = res.ok ? await res.json().catch(() => null) : null;
 +      if (data?.ok && data.fold && typeof data.fold.supported === "boolean") {
-+        setFoldState({
-+          supported: data.fold.supported,
-+          posture: typeof data.fold.posture === "string" ? data.fold.posture : null,
-+        });
++        const posture = typeof data.fold.posture === "string" ? data.fold.posture : null;
++        const hingeAngle = typeof data.fold.hingeAngle === "number" && Number.isFinite(data.fold.hingeAngle)
++          ? Math.round(data.fold.hingeAngle)
++          : clamped;
++        setFoldState({ supported: data.fold.supported, posture, hingeAngle });
 +      }
 +    } catch {
 +      // Ignore transient fold errors.
 +    } finally {
++      setFoldDraftAngle(null);
 +      setFoldBusy(false);
 +    }
-+  }, [foldBusy, foldState, isFolded]);
++  }, [foldBusy, foldState, onFoldTransition]);
 +
 +  const saveScreenshot = useCallback(async () => {
 +    if (screenshotBusy) return;
@@ -857,27 +979,66 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
 +        <span className="hw-label">Rotate</span>
 +      </button>
 +      {foldState?.supported && (
-+        <button
-+          type="button"
-+          onClick={toggleFold}
-+          disabled={foldBusy}
-+          aria-pressed={isFolded}
-+          aria-label={isFolded ? "Unfold device" : "Fold device"}
-+          data-tip={isFolded ? "Unfold device" : "Fold device"}
-+        >
-+          {isFolded ? (
-+            <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-+              <rect x="2" y="3.25" width="12" height="9.5" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
-+              <path d="M8 3.25v9.5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="1.5 1.75" />
-+            </svg>
-+          ) : (
-+            <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-+              <path d="M2.25 3.25 7.5 4.75v8.5L2.25 11.75v-8.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-+              <path d="M13.75 3.25 8.5 4.75v8.5l5.25-1.5v-8.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-+            </svg>
++        <span className="fold-control" ref={foldControlRef}>
++          <button
++            type="button"
++            className="fold-btn"
++            onClick={() => setFoldMenuOpen((open) => !open)}
++            data-busy={foldBusy ? "true" : undefined}
++            aria-haspopup="dialog"
++            aria-expanded={foldMenuOpen}
++            aria-pressed={foldMenuOpen || activeFoldAngle < 175}
++            aria-label={`Hinge angle: ${activeFoldAngle}°`}
++            data-tip={`Hinge (${activeFoldAngle}°)`}
++          >
++            {isFolded ? (
++              <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++                <rect x="2" y="3.25" width="12" height="9.5" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
++                <path d="M8 3.25v9.5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="1.5 1.75" />
++              </svg>
++            ) : (
++              <svg className="hw-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++                <path d="M2.25 3.25 7.5 4.75v8.5L2.25 11.75v-8.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
++                <path d="M13.75 3.25 8.5 4.75v8.5l5.25-1.5v-8.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
++              </svg>
++            )}
++            <span className="hw-label">{isFolded ? "Unfold" : "Fold"}</span>
++          </button>
++          {foldMenuOpen && (
++            <div className="fold-popover" role="dialog" aria-label="Hinge angle">
++              <div className="fold-popover-head">
++                <span className="fold-popover-title">Hinge angle</span>
++                <span className="fold-popover-value">{activeFoldAngle}°</span>
++              </div>
++              <div className="fold-presets" role="group" aria-label="Fold presets">
++                {FOLD_PRESETS.map((preset) => {
++                  const active =
++                    (preset.id === "closed" && activeFoldAngle <= 30) ||
++                    (preset.id === "book" && activeFoldAngle > 30 && activeFoldAngle < 150) ||
++                    (preset.id === "open" && activeFoldAngle >= 150);
++                  return (
++                    <button
++                      key={preset.id}
++                      type="button"
++                      className="fold-preset-btn"
++                      disabled={foldBusy}
++                      aria-pressed={active}
++                      onClick={() => void applyFoldAngle(preset.angle)}
++                    >
++                      <span>{preset.label}</span>
++                      <span className="fold-preset-deg">{preset.angle}°</span>
++                    </button>
++                  );
++                })}
++              </div>
++              {/*
++                NOTE: Continuous 0°-180° hinge slider is temporarily hidden for Android foldables.
++                We will re-enable it in a later version alongside a fuller 3D foldable preview.
++                Backend (/api/fold hingeAngle) and slider CSS remain wired and ready.
++              */}
++            </div>
 +          )}
-+          <span className="hw-label">{isFolded ? "Unfold" : "Fold"}</span>
-+        </button>
++        </span>
 +      )}
 +      <button
 +        type="button"
@@ -915,8 +1076,8 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
        ))}
      </footer>
 diff -ruN serve-emu-orig/src/ui/components/device-stream.tsx serve-emu-work/src/ui/components/device-stream.tsx
---- a/src/ui/components/device-stream.tsx	2026-12-14 16:42:55
-+++ b/src/ui/components/device-stream.tsx	2026-12-14 16:42:55
+--- a/src/ui/components/device-stream.tsx	2026-12-14 22:31:36
++++ b/src/ui/components/device-stream.tsx	2026-12-14 22:31:36
 @@ -142,17 +142,25 @@
      const native = e.nativeEvent;
      const coalesced =
@@ -947,8 +1108,8 @@ diff -ruN serve-emu-orig/src/ui/components/device-stream.tsx serve-emu-work/src/
      if (up) sendTouch("up", up, active.id);
      try {
 diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/components/status-bar.tsx
---- a/src/ui/components/status-bar.tsx	2026-12-14 16:42:55
-+++ b/src/ui/components/status-bar.tsx	2026-12-14 16:42:55
+--- a/src/ui/components/status-bar.tsx	2026-12-14 22:31:36
++++ b/src/ui/components/status-bar.tsx	2026-12-14 22:31:36
 @@ -1,3 +1,4 @@
 +import { useEffect, useRef, useState } from "react";
  import type { DeviceSize, StreamStats } from "../lib/use-stream";
@@ -1115,9 +1276,321 @@ diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/
      </header>
    );
 diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/stream-worker.ts
---- a/src/ui/lib/stream-worker.ts	2026-12-14 16:42:55
-+++ b/src/ui/lib/stream-worker.ts	2026-12-14 16:42:55
-@@ -408,9 +408,8 @@
+--- a/src/ui/lib/stream-worker.ts	2026-12-14 22:31:36
++++ b/src/ui/lib/stream-worker.ts	2026-12-14 22:31:51
+@@ -70,6 +70,7 @@
+   | { type: "init"; clientEpoch: number; canvas: OffscreenCanvas; url: string }
+   | { type: "connect"; clientEpoch: number }
+   | { type: "send"; clientEpoch: number; text: string }
++  | { type: "fold"; clientEpoch: number; angle: number | null; bezel: boolean }
+   | { type: "stop"; clientEpoch: number };
+ 
+ // Typed against the worker global's message surface only, to avoid pulling the
+@@ -92,6 +93,257 @@
+ 
+ let canvas: OffscreenCanvas | null = null;
+ let ctx: OffscreenCanvasRenderingContext2D | null = null;
++let stagingCanvas: OffscreenCanvas | null = null;
++let stagingCtx: OffscreenCanvasRenderingContext2D | null = null;
++let gl: WebGLRenderingContext | null = null;
++let glProgram: WebGLProgram | null = null;
++let glTexture: WebGLTexture | null = null;
++let glVertexCount = 0;
++let glUniforms: {
++  uTex: WebGLUniformLocation | null;
++  uAngle: WebGLUniformLocation | null;
++  uBend: WebGLUniformLocation | null;
++  uAspect: WebGLUniformLocation | null;
++  uBezel: WebGLUniformLocation | null;
++} | null = null;
++let hasUploadedTexture = false;
++let currentAngle: number | null = null;
++let targetAngle: number | null = null;
++let animFromAngle = 180;
++let animStartMs = 0;
++let animDurationMs = 360;
++let foldAnimHandle = 0;
++let foldBezel = true;
++
++const isHalfOpenAngle = (angle: number | null) =>
++  angle !== null && angle > 30.5 && angle < 179.2;
++
++function initFoldWebGL(targetCanvas: OffscreenCanvas): boolean {
++  const glOpts = {
++    alpha: true,
++    antialias: true,
++    depth: false,
++    premultipliedAlpha: true,
++    preserveDrawingBuffer: false,
++    powerPreference: "high-performance" as const,
++  };
++  const context = (targetCanvas.getContext("webgl2", glOpts) ||
++    targetCanvas.getContext("webgl", glOpts)) as WebGLRenderingContext | null;
++  if (!context) return false;
++
++  const vsSource = `
++    attribute vec2 aPos;
++    uniform float uAngle;
++    uniform float uBend;
++    varying vec2 vUv;
++    varying float vPanel;
++    void main() {
++      vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
++      vPanel = aPos.x;
++      if (uBend <= 0.001) {
++        gl_Position = vec4(aPos, 0.0, 1.0);
++        return;
++      }
++      float alpha = (180.0 - uAngle) * 3.14159265 / 360.0;
++      float sinA = sin(alpha);
++      float zCurve = sqrt(aPos.x * aPos.x + 0.0025);
++      float zCam = 5.2;
++      float z = zCam + (1.0 - zCurve) * sinA * 1.15;
++      float persp = zCam / z;
++      float shrinkX = 1.0 - 0.075 * sinA;
++      float x = aPos.x * persp * 0.95 * shrinkX;
++      float y = aPos.y * persp * 0.95;
++      gl_Position = vec4(x, y, 0.0, 1.0);
++    }
++  `;
++
++  const fsSource = `
++    precision highp float;
++    uniform sampler2D uTex;
++    uniform float uBend;
++    uniform float uAspect;
++    uniform float uBezel;
++    varying vec2 vUv;
++    varying float vPanel;
++
++    float sdRoundBox(vec2 p, vec2 b, float r) {
++      vec2 q = abs(p) - b + vec2(r);
++      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
++    }
++
++    void main() {
++      if (uBend <= 0.001) {
++        gl_FragColor = texture2D(uTex, vUv);
++        return;
++      }
++      vec2 p = vec2((vUv.x - 0.5) * uAspect, vUv.y - 0.5);
++      vec2 halfOuter = vec2(0.5 * uAspect, 0.5);
++      float bezel = uBezel > 0.5 ? 0.022 : 0.0;
++      float outerR = uBezel > 0.5 ? 0.056 : 0.036;
++      float innerR = uBezel > 0.5 ? 0.036 : 0.036;
++      float aa = 0.0024;
++
++      float dOuter = sdRoundBox(p, halfOuter, outerR);
++      float outerAlpha = smoothstep(aa, -aa, dOuter);
++      if (outerAlpha <= 0.001) discard;
++
++      vec2 halfInner = max(vec2(0.05), halfOuter - vec2(bezel));
++      float dInner = sdRoundBox(p, halfInner, innerR);
++      float screenMask = smoothstep(aa, -aa, dInner);
++
++      vec2 innerUv = (p / halfInner) * 0.5 + 0.5;
++      vec3 screenCol = texture2D(uTex, clamp(innerUv, 0.0, 1.0)).rgb;
++
++      // Sleek dark anodized bezel with whisper-subtle rim
++      float rim = smoothstep(-0.006, 0.0, dOuter) * 0.07;
++      vec3 bezelCol = vec3(0.082, 0.086, 0.094) + vec3(rim);
++
++      vec3 finalCol = mix(bezelCol, screenCol, screenMask);
++      gl_FragColor = vec4(finalCol * outerAlpha, outerAlpha);
++    }
++  `;
++
++  const compile = (type: number, src: string) => {
++    const shader = context.createShader(type);
++    if (!shader) return null;
++    context.shaderSource(shader, src);
++    context.compileShader(shader);
++    if (!context.getShaderParameter(shader, context.COMPILE_STATUS)) {
++      context.deleteShader(shader);
++      return null;
++    }
++    return shader;
++  };
++
++  const vs = compile(context.VERTEX_SHADER, vsSource);
++  const fs = compile(context.FRAGMENT_SHADER, fsSource);
++  if (!vs || !fs) return false;
++
++  const program = context.createProgram();
++  if (!program) return false;
++  context.attachShader(program, vs);
++  context.attachShader(program, fs);
++  context.linkProgram(program);
++  if (!context.getProgramParameter(program, context.LINK_STATUS)) {
++    context.deleteProgram(program);
++    return false;
++  }
++
++  const segments = 64;
++  const verts = new Float32Array((segments + 1) * 2 * 2);
++  let ptr = 0;
++  for (let i = 0; i <= segments; i++) {
++    const u = (i / segments) * 2 - 1;
++    verts[ptr++] = u;
++    verts[ptr++] = -1;
++    verts[ptr++] = u;
++    verts[ptr++] = 1;
++  }
++  const vbo = context.createBuffer();
++  context.bindBuffer(context.ARRAY_BUFFER, vbo);
++  context.bufferData(context.ARRAY_BUFFER, verts, context.STATIC_DRAW);
++
++  const posLoc = context.getAttribLocation(program, "aPos");
++  context.enableVertexAttribArray(posLoc);
++  context.vertexAttribPointer(posLoc, 2, context.FLOAT, false, 0, 0);
++
++  const tex = context.createTexture();
++  context.bindTexture(context.TEXTURE_2D, tex);
++  context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_S, context.CLAMP_TO_EDGE);
++  context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_T, context.CLAMP_TO_EDGE);
++  context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.LINEAR);
++  context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MAG_FILTER, context.LINEAR);
++
++  context.useProgram(program);
++  gl = context;
++  glProgram = program;
++  glTexture = tex;
++  glVertexCount = (segments + 1) * 2;
++  glUniforms = {
++    uTex: context.getUniformLocation(program, "uTex"),
++    uAngle: context.getUniformLocation(program, "uAngle"),
++    uBend: context.getUniformLocation(program, "uBend"),
++    uAspect: context.getUniformLocation(program, "uAspect"),
++    uBezel: context.getUniformLocation(program, "uBezel"),
++  };
++  return true;
++}
++
++function renderGlCurrent() {
++  if (!gl || !glProgram || !glUniforms || !canvas || !hasUploadedTexture) return;
++  const w = canvas.width;
++  const h = canvas.height;
++  if (w <= 0 || h <= 0) return;
++
++  gl.viewport(0, 0, w, h);
++  gl.clearColor(0, 0, 0, 0);
++  gl.clear(gl.COLOR_BUFFER_BIT);
++
++  const angle = currentAngle ?? 180;
++  const halfOpen = isHalfOpenAngle(angle);
++  const bend = halfOpen
++    ? Math.min(1, Math.max(0, Math.sin(((180 - angle) * Math.PI) / 180) * 1.08))
++    : 0;
++
++  gl.useProgram(glProgram);
++  gl.activeTexture(gl.TEXTURE0);
++  gl.bindTexture(gl.TEXTURE_2D, glTexture);
++  gl.uniform1i(glUniforms.uTex, 0);
++  gl.uniform1f(glUniforms.uAngle, angle);
++  gl.uniform1f(glUniforms.uBend, bend);
++  gl.uniform1f(glUniforms.uAspect, w / h);
++  gl.uniform1f(glUniforms.uBezel, foldBezel ? 1.0 : 0.0);
++  gl.drawArrays(gl.TRIANGLE_STRIP, 0, glVertexCount);
++}
++
++function stepFoldAnimation() {
++  foldAnimHandle = 0;
++  if (targetAngle === null) return;
++  const now = performance.now();
++  const elapsed = now - animStartMs;
++  const t = animDurationMs <= 0 ? 1 : Math.min(1, Math.max(0, elapsed / animDurationMs));
++  const eased = 1 - Math.pow(1 - t, 3);
++  currentAngle = animFromAngle + (targetAngle - animFromAngle) * eased;
++  renderGlCurrent();
++  if (t < 1) {
++    foldAnimHandle = scheduleFrame(stepFoldAnimation);
++  } else {
++    currentAngle = targetAngle;
++    renderGlCurrent();
++  }
++}
++
++function animateFoldTo(nextAngle: number | null) {
++  if (foldAnimHandle) {
++    cancelFrame(foldAnimHandle);
++    foldAnimHandle = 0;
++  }
++  if (nextAngle === null) {
++    currentAngle = null;
++    targetAngle = null;
++    renderGlCurrent();
++    return;
++  }
++  if (currentAngle === null) {
++    currentAngle = nextAngle;
++    targetAngle = nextAngle;
++    renderGlCurrent();
++    return;
++  }
++  const delta = Math.abs(nextAngle - currentAngle);
++  if (delta < 0.25) {
++    currentAngle = nextAngle;
++    targetAngle = nextAngle;
++    renderGlCurrent();
++    return;
++  }
++  animFromAngle = currentAngle;
++  targetAngle = nextAngle;
++  animStartMs = performance.now();
++  // Short duration for continuous slider drags, smooth 380ms for preset jumps
++  animDurationMs = delta <= 12 ? 70 : 380;
++  foldAnimHandle = scheduleFrame(stepFoldAnimation);
++}
+ let url = "";
+ let ws: WebSocket | null = null;
+ let stopped = false;
+@@ -325,7 +577,7 @@
+ 
+ const renderFromQueue = (generation: number) => {
+   renderHandle = 0;
+-  if (!isCurrentStreamGeneration(lifecycle, generation) || !canvas || !ctx)
++  if (!isCurrentStreamGeneration(lifecycle, generation) || !canvas || (!ctx && !gl))
+     return;
+ 
+   // Latency-first policy: each vsync, present the NEWEST decoded frame and
+@@ -349,7 +601,26 @@
+       canvas.width = frame.displayWidth;
+       canvas.height = frame.displayHeight;
+     }
+-    ctx.drawImage(frame, 0, 0);
++    if (gl && glTexture) {
++      if (
++        !stagingCanvas ||
++        stagingCanvas.width !== frame.displayWidth ||
++        stagingCanvas.height !== frame.displayHeight
++      ) {
++        stagingCanvas = new OffscreenCanvas(frame.displayWidth, frame.displayHeight);
++        stagingCtx = stagingCanvas.getContext("2d", { alpha: false });
++      }
++      if (!stagingCtx || !stagingCanvas) {
++        throw new Error("staging canvas unavailable");
++      }
++      stagingCtx.drawImage(frame, 0, 0);
++      gl.bindTexture(gl.TEXTURE_2D, glTexture);
++      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, stagingCanvas);
++      hasUploadedTexture = true;
++      renderGlCurrent();
++    } else if (ctx) {
++      ctx.drawImage(frame, 0, 0);
++    }
+   } catch (error) {
+     console.error("VideoFrame draw failed", error);
+     resources.takeTiming(frame.timestamp);
+@@ -391,7 +662,7 @@
+   if (!isCurrentStreamGeneration(lifecycle, generation)) return false;
+   if (decoder?.state === "configured") return true;
+   closeDecoderInstance();
+-  if (!ctx) return false;
++  if (!ctx && !gl) return false;
+   const codec = buildCodecString(spsBytes);
+   let dec: VideoDecoder;
+   dec = new VideoDecoder({
+@@ -408,9 +679,8 @@
        const timing = resources.peekTiming(frame.timestamp);
        if (timing) timing.decodedAt = now;
        resources.pushFrame(frame);
@@ -1129,18 +1602,79 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
      },
      error: (e) => {
        if (decoder !== dec || !isCurrentStreamGeneration(lifecycle, generation))
-@@ -688,6 +687,7 @@
+@@ -686,10 +956,13 @@
+         return;
+       }
        canvas = msg.canvas;
-       ctx = canvas.getContext("2d", {
-         alpha: false,
-+        desynchronized: true,
-       }) as OffscreenCanvasRenderingContext2D | null;
-       if (!ctx) {
+-      ctx = canvas.getContext("2d", {
+-        alpha: false,
+-      }) as OffscreenCanvasRenderingContext2D | null;
+-      if (!ctx) {
++      if (!initFoldWebGL(canvas)) {
++        ctx = canvas.getContext("2d", {
++          alpha: false,
++          desynchronized: true,
++        }) as OffscreenCanvasRenderingContext2D | null;
++      }
++      if (!gl && !ctx) {
          publishInitFailure("canvas unavailable");
+         return;
+       }
+@@ -709,7 +982,7 @@
+         publishInitFailure(initFailureStatus);
+         return;
+       }
+-      if (!canvas || !ctx) return;
++      if (!canvas || (!gl && !ctx)) return;
+       if (stopped) {
+         reconnectDelay = 500;
+         start();
+@@ -727,6 +1000,13 @@
+       } catch {
+         postControlDropped("send-failed");
+       }
++      break;
++    }
++    case "fold": {
++      if (msg.clientEpoch !== activeClientEpoch) break;
++      const nextAngle = typeof msg.angle === "number" && Number.isFinite(msg.angle) ? msg.angle : null;
++      foldBezel = Boolean(msg.bezel);
++      animateFoldTo(nextAngle);
+       break;
+     }
+     case "stop": {
+diff -ruN serve-emu-orig/src/ui/lib/use-stream.ts serve-emu-work/src/ui/lib/use-stream.ts
+--- a/src/ui/lib/use-stream.ts	2026-12-14 22:31:36
++++ b/src/ui/lib/use-stream.ts	2026-12-14 22:31:36
+@@ -68,6 +68,17 @@
+     });
+   }, []);
+ 
++  const setFoldVisual = useCallback((angle: number | null, bezel: boolean) => {
++    const clientEpoch = clientEpochRef.current;
++    if (clientEpoch < 1) return;
++    workerRef.current?.postMessage({
++      type: "fold",
++      clientEpoch,
++      angle,
++      bezel,
++    });
++  }, []);
++
+   useEffect(() => {
+     const canvas = canvasRef.current;
+     if (!canvas) return;
+@@ -331,5 +342,5 @@
+     };
+   }, [canvasRef]);
+ 
+-  return { state, send, clearControlError };
++  return { state, send, clearControlError, setFoldVisual };
+ }
 diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
---- a/src/ui/styles.css	2026-12-14 16:42:55
-+++ b/src/ui/styles.css	2026-12-14 16:42:55
-@@ -821,3 +821,890 @@
+--- a/src/ui/styles.css	2026-12-14 22:31:36
++++ b/src/ui/styles.css	2026-12-14 22:31:52
+@@ -821,3 +821,1074 @@
      max-height: 60vh;
    }
  }
@@ -1491,12 +2025,16 @@ diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
 +  place-items: center;
 +  min-height: 0;
 +  min-width: 0;
++  perspective: 1100px;
 +}
 +#root:has(.compact-layout) .compact-stage .device {
++  position: relative;
++  overflow: hidden;
 +  border-radius: 16px;
 +  border: 1px solid var(--ag-card-border);
 +  box-shadow: var(--device-shadow);
 +  background: #000;
++  transition: width 340ms var(--ease), height 340ms var(--ease), border-radius 340ms var(--ease);
 +}
 +#root:has(.compact-layout) .compact-stage .device:not([data-has-size]) {
 +  width: min(calc(100cqw - 4px), calc((100cqh - 4px) * 9 / 20));
@@ -1530,6 +2068,7 @@ diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
 +  width: min(calc(100cqw - 4px), calc((100cqh - 4px) * var(--ag-frame-ar, 0.47)));
 +  height: min(calc(100cqh - 4px), calc((100cqw - 4px) / var(--ag-frame-ar, 0.47)));
 +  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.28));
++  transition: width 340ms var(--ease), height 340ms var(--ease);
 +}
 +#root:has(.compact-layout) .compact-stage .device-frame-bg,
 +#root:has(.compact-layout) .compact-stage .device-frame-mask {
@@ -1567,6 +2106,7 @@ diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
 +    0 12px 28px rgba(0, 0, 0, 0.34);
 +  width: min(calc(100cqw - 4px), calc((100cqh - 4px - var(--bezel-pad) * 2) * var(--ag-device-ar, 0.45) + var(--bezel-pad) * 2));
 +  height: min(calc(100cqh - 4px), calc((100cqw - 4px - var(--bezel-pad) * 2) / var(--ag-device-ar, 0.45) + var(--bezel-pad) * 2));
++  transition: width 340ms var(--ease), height 340ms var(--ease), border-radius 340ms var(--ease);
 +}
 +#root:has(.compact-layout) .compact-stage .device-frame[data-skin="generic"] .device {
 +  width: 100%;
@@ -1574,6 +2114,184 @@ diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
 +  border-radius: 17px;
 +  border: 0;
 +  box-shadow: none;
++  transition: none;
++}
++/* Float the 3D bent foldable canvas directly on the stage with zero rectangular card chrome */
++#root:has(.compact-layout) .compact-stage .device[data-fold-bend="true"] {
++  background: transparent;
++  border: 0;
++  border-radius: 0;
++  box-shadow: none;
++  overflow: visible;
++}
++#root:has(.compact-layout) .compact-stage .device-frame:not([data-skin="none"])[data-fold-anim="folding"],
++#root:has(.compact-layout) .compact-stage .device-frame[data-skin="none"] > .device[data-fold-anim="folding"] {
++  transform-origin: center center;
++  animation: ag-fold-close 480ms var(--ease) both;
++}
++#root:has(.compact-layout) .compact-stage .device-frame:not([data-skin="none"])[data-fold-anim="unfolding"],
++#root:has(.compact-layout) .compact-stage .device-frame[data-skin="none"] > .device[data-fold-anim="unfolding"] {
++  transform-origin: center center;
++  animation: ag-fold-open 480ms var(--ease) both;
++}
++#root:has(.compact-layout) > footer button.fold-btn .hw-icon {
++  transition: transform 220ms var(--ease), opacity 180ms var(--ease);
++}
++#root:has(.compact-layout) > footer button.fold-btn[data-busy="true"] .hw-icon {
++  transform: scaleX(0.72);
++  opacity: 0.7;
++}
++#root:has(.compact-layout) > footer .fold-control {
++  position: relative;
++  display: inline-flex;
++  align-items: center;
++}
++#root:has(.compact-layout) > footer .fold-popover {
++  position: absolute;
++  bottom: calc(100% + 0.5rem);
++  left: 50%;
++  transform: translateX(-50%);
++  width: 13.5rem;
++  padding: 0.5rem;
++  border-radius: var(--r-lg);
++  background: var(--ag-card);
++  border: 1px solid var(--ag-card-border);
++  box-shadow: var(--popover-shadow);
++  display: flex;
++  flex-direction: column;
++  gap: 0.5rem;
++  z-index: 70;
++}
++#root:has(.compact-layout) > footer .fold-popover-head {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 0.5rem;
++  padding: 0.0625rem 0.1875rem 0;
++}
++#root:has(.compact-layout) > footer .fold-popover-title {
++  font-size: var(--text-xs);
++  font-weight: var(--weight-medium);
++  color: var(--ag-fg-muted);
++}
++#root:has(.compact-layout) > footer .fold-popover-value {
++  font-size: var(--text-xs);
++  font-weight: var(--weight-medium);
++  color: var(--ag-fg);
++  font-variant-numeric: tabular-nums;
++}
++#root:has(.compact-layout) > footer .fold-presets {
++  display: grid;
++  grid-template-columns: repeat(3, minmax(0, 1fr));
++  gap: 2px;
++  padding: 2px;
++  border-radius: var(--r-lg);
++  background: var(--ag-fill);
++}
++#root:has(.compact-layout) > footer .fold-preset-btn {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 0.0625rem;
++  min-height: 2rem;
++  padding: 0.25rem 0.375rem;
++  border-radius: var(--r-md);
++  border: 0;
++  background: transparent;
++  color: var(--ag-fg-muted);
++  font-size: var(--text-xs);
++  font-weight: 400;
++  line-height: 1.2;
++  box-shadow: none;
++}
++#root:has(.compact-layout) > footer .fold-preset-btn:hover:not(:disabled) {
++  background: var(--ag-hover);
++  color: var(--ag-fg);
++}
++#root:has(.compact-layout) > footer .fold-preset-btn[aria-pressed="true"] {
++  background: var(--ag-card);
++  color: var(--ag-fg);
++  font-weight: var(--weight-medium);
++  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
++}
++#root:has(.compact-layout) > footer .fold-preset-deg {
++  font-size: var(--text-2xs);
++  color: var(--ag-fg-muted);
++  font-weight: 400;
++  font-variant-numeric: tabular-nums;
++}
++#root:has(.compact-layout) > footer .fold-slider {
++  -webkit-appearance: none;
++  appearance: none;
++  --slider-track-rest: color-mix(in srgb, var(--ag-fg) 16%, transparent);
++  --slider-active-fill: var(--ag-fg-2);
++  width: 100%;
++  height: 1.25rem;
++  margin: 0;
++  padding: 0 0.125rem;
++  background: transparent;
++  cursor: pointer;
++}
++#root:has(.compact-layout) > footer .fold-slider:focus {
++  outline: none;
++}
++#root:has(.compact-layout) > footer .fold-slider:focus-visible::-webkit-slider-thumb {
++  outline: 2px solid var(--ag-ring);
++  outline-offset: 1px;
++}
++#root:has(.compact-layout) > footer .fold-slider::-webkit-slider-runnable-track {
++  height: 4px;
++  border-radius: 999px;
++  background: linear-gradient(
++    to right,
++    var(--slider-active-fill) var(--slider-fill, 100%),
++    var(--slider-track-rest) var(--slider-fill, 100%)
++  );
++}
++#root:has(.compact-layout) > footer .fold-slider::-webkit-slider-thumb {
++  -webkit-appearance: none;
++  appearance: none;
++  width: 13px;
++  height: 13px;
++  margin-top: -4.5px;
++  border-radius: 999px;
++  background: var(--ag-card);
++  border: 1.5px solid var(--ag-fg-2);
++  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
++}
++@keyframes ag-fold-close {
++  0% {
++    transform: rotateY(0deg) scaleX(1) scale(1);
++  }
++  40% {
++    transform: rotateY(-14deg) scaleX(0.84) scale(0.975);
++  }
++  100% {
++    transform: rotateY(0deg) scaleX(1) scale(1);
++  }
++}
++@keyframes ag-fold-open {
++  0% {
++    transform: rotateY(0deg) scaleX(1) scale(1);
++  }
++  38% {
++    transform: rotateY(12deg) scaleX(1.06) scale(1.015);
++  }
++  100% {
++    transform: rotateY(0deg) scaleX(1) scale(1);
++  }
++}
++@media (prefers-reduced-motion: reduce) {
++  #root:has(.compact-layout) .compact-stage .device,
++  #root:has(.compact-layout) .compact-stage .device-frame[data-skin="avd"],
++  #root:has(.compact-layout) .compact-stage .device-frame[data-skin="generic"] {
++    transition: none;
++  }
++  #root:has(.compact-layout) .compact-stage .device-frame[data-fold-anim],
++  #root:has(.compact-layout) .compact-stage .device[data-fold-anim] {
++    animation: none;
++  }
 +}
 +#root:has(.compact-layout) .keyboard-hint {
 +  background: color-mix(in srgb, var(--ag-card) 92%, transparent);

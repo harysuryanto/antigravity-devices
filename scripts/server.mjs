@@ -118,7 +118,7 @@ const agentTools = [
   },
   {
     name: "device_act",
-    description: "Perform a UI or hardware action on a running device: press, click, fill, longpress, scroll, back, home (via agent-device), or fold/unfold (on foldable Android emulators).",
+    description: "Perform a UI or hardware action on a running device: press, click, fill, longpress, scroll, back, home (via agent-device), or fold/unfold (on foldable Android emulators and iPhone Duo simulators).",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -130,6 +130,7 @@ const agentTools = [
         text: { type: "string", maxLength: 2000, description: "Text to enter when action is fill." },
         direction: { type: "string", enum: ["up", "down", "left", "right", "top", "bottom"], description: "Scroll direction when action is scroll." },
         until: { type: "string", maxLength: 500, description: "Optional selector to scroll until visible." },
+        angle: { type: "number", minimum: 0, maximum: 180, description: "Optional hinge angle in degrees (0 closed, 130 book, 180 open) when action is fold/unfold." },
         settle: { type: "boolean", description: "Wait for UI to settle after acting (default true)." }
       }
     },

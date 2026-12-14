@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { setFoldPosture } from "./android-fold.mjs";
+import { setFoldHingeAngle, setFoldPosture } from "./android-fold.mjs";
 import { resolveDevice } from "./devices.mjs";
 import { findAgentDevice } from "./settings.mjs";
 
@@ -130,17 +131,44 @@ export async function deviceOpenApp({ id, app }) {
   return { device, app: app.trim(), output };
 }
 
-export async function deviceAct({ id, action, target, text, direction, until, settle = true }) {
+async function foldIosSimulator(device, action, angle) {
+  const serveSimCli = fileURLToPath(new URL("../runtime-tools/node_modules/serve-sim/dist/serve-sim.js", import.meta.url));
+  if (!existsSync(serveSimCli)) {
+    throw new Error("iOS folding requires the bundled serve-sim package.");
+  }
+  const hingeAngle = typeof angle === "number" && Number.isFinite(angle)
+    ? Math.max(0, Math.min(180, Math.round(angle)))
+    : (action === "fold" ? 0 : 180);
+  try {
+    await exec(process.execPath, [serveSimCli, "fold", String(hingeAngle), "-d", device.target], {
+      cwd: resolveSafeCwd(),
+      timeout: 15_000,
+      maxBuffer: 2 * 1024 * 1024
+    });
+  } catch (error) {
+    const detail = [error?.stderr, error?.stdout].filter(Boolean).join("\n").trim();
+    throw new Error(detail || error?.message || "Could not fold iOS simulator. Open the iPhone Duo preview first.");
+  }
+  const posture = hingeAngle <= 30 ? "closed" : hingeAngle >= 150 ? "opened" : "half_opened";
+  return { supported: true, posture, hingeAngle };
+}
+
+export async function deviceAct({ id, action, target, text, direction, until, angle, settle = true }) {
   const device = await requireRunningDevice(id);
   if (action === "fold" || action === "unfold") {
-    if (device.platform !== "android") {
-      throw new Error("Fold and unfold are only supported on foldable Android emulators.");
-    }
-    const posture = action === "fold" ? "closed" : "opened";
-    const fold = await setFoldPosture(device.target, posture);
-    const angleText = typeof fold.hingeAngle === "number" ? ` (${fold.hingeAngle}°)` : "";
     const verb = action === "fold" ? "Folded" : "Unfolded";
-    return { device, action, fold, output: `${verb} ${device.name}: ${fold.posture}${angleText}.` };
+    if (device.platform === "ios") {
+      const fold = await foldIosSimulator(device, action, angle);
+      return { device, action, fold, output: `${verb} ${device.name}: ${fold.posture} (${fold.hingeAngle}°).` };
+    }
+    if (device.platform === "android") {
+      const fold = typeof angle === "number" && Number.isFinite(angle)
+        ? await setFoldHingeAngle(device.target, angle)
+        : await setFoldPosture(device.target, action === "fold" ? "closed" : "opened");
+      const angleText = typeof fold.hingeAngle === "number" ? ` (${fold.hingeAngle}°)` : "";
+      return { device, action, fold, output: `${verb} ${device.name}: ${fold.posture}${angleText}.` };
+    }
+    throw new Error("Fold and unfold are only supported on foldable Android emulators and iPhone Duo simulators.");
   }
   const args = buildActArgs({ action, target, text, direction, until, settle });
   const output = await runAgentDevice(device, args);

@@ -179,18 +179,219 @@ export const AG_IOS_INJECTION = `
     gap: 0 !important;
     display: grid !important;
     place-items: center !important;
+    perspective: 1100px;
   }
   #root [data-device-chrome] {
     width: min(100cqw, calc(100cqh * var(--ag-device-ar, 0.460187))) !important;
     height: min(100cqh, calc(100cqw / var(--ag-device-ar, 0.460187))) !important;
     max-width: 100cqw !important;
     max-height: 100cqh !important;
-    transition: none !important;
+    transition: width 340ms var(--ease), height 340ms var(--ease) !important;
   }
-  #root [data-device-chrome="off"] img,
-  #root [data-device-chrome="off"] canvas {
+  #root [data-device-chrome][data-ag-fold-anim="folding"] {
+    transform-origin: center center;
+    animation: ag-ios-fold-close 480ms var(--ease) both;
+  }
+  #root [data-device-chrome][data-ag-fold-anim="unfolding"] {
+    transform-origin: center center;
+    animation: ag-ios-fold-open 480ms var(--ease) both;
+  }
+  .ag-ios-fold-crease {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    border-radius: inherit;
+    background: linear-gradient(
+      90deg,
+      transparent 34%,
+      rgba(0, 0, 0, 0.36) 47.5%,
+      rgba(255, 255, 255, 0.22) 50%,
+      rgba(0, 0, 0, 0.36) 52.5%,
+      transparent 66%
+    );
+    animation: ag-ios-fold-crease 480ms var(--ease) both;
+  }
+  #ag-ios-fold .ag-ios-fold-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #ag-ios-fold svg {
+    transition: transform 220ms var(--ease), opacity 180ms var(--ease);
+  }
+  #ag-ios-fold[data-busy="true"] svg {
+    transform: scaleX(0.72);
+    opacity: 0.7;
+  }
+  .ag-ios-fold-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .ag-ios-fold-control[hidden] {
+    display: none !important;
+  }
+  .ag-ios-fold-popover {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 13.5rem;
+    padding: 0.5rem;
+    border-radius: var(--r-lg);
+    background: var(--ag-card);
+    border: 1px solid var(--ag-card-border);
+    box-shadow: var(--popover-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    z-index: 70;
+  }
+  .ag-ios-fold-popover[hidden] {
+    display: none !important;
+  }
+  .ag-ios-fold-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.0625rem 0.1875rem 0;
+  }
+  .ag-ios-fold-title {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--ag-fg-muted);
+  }
+  .ag-ios-fold-value {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--ag-fg);
+    font-variant-numeric: tabular-nums;
+  }
+  .ag-ios-fold-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--r-lg);
+    background: var(--ag-fill);
+  }
+  .ag-ios-fold-preset {
+    font-family: var(--ag-font);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.0625rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: var(--r-md);
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--ag-fg-muted) !important;
+    font-size: var(--text-xs);
+    font-weight: 400;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow: none !important;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease), box-shadow 140ms var(--ease);
+  }
+  .ag-ios-fold-preset:hover:not(:disabled) {
+    background: var(--ag-hover) !important;
+    color: var(--ag-fg) !important;
+  }
+  .ag-ios-fold-preset[aria-pressed="true"] {
+    background: var(--ag-card) !important;
+    color: var(--ag-fg) !important;
+    font-weight: var(--weight-medium);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+  }
+  .ag-ios-fold-preset:focus {
+    outline: none;
+  }
+  .ag-ios-fold-preset:focus-visible {
+    outline: 2px solid var(--ag-ring);
+    outline-offset: 1px;
+  }
+  .ag-ios-fold-preset:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .ag-ios-fold-preset-deg {
+    font-size: var(--text-2xs);
+    color: var(--ag-fg-muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .ag-ios-fold-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    --slider-track-rest: color-mix(in srgb, var(--ag-fg) 16%, transparent);
+    --slider-active-fill: var(--ag-fg-2);
+    width: 100%;
+    height: 1.25rem;
+    margin: 0;
+    padding: 0 0.125rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  .ag-ios-fold-slider:focus {
+    outline: none;
+  }
+  .ag-ios-fold-slider:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--ag-ring);
+    outline-offset: 1px;
+  }
+  .ag-ios-fold-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--slider-active-fill) var(--slider-fill, 100%),
+      var(--slider-track-rest) var(--slider-fill, 100%)
+    );
+  }
+  .ag-ios-fold-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    margin-top: -4.5px;
+    border-radius: 999px;
+    background: var(--ag-card);
+    border: 1.5px solid var(--ag-fg-2);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  }
+  @keyframes ag-ios-fold-close {
+    0% { transform: rotateY(0deg) scaleX(1) scale(1); }
+    40% { transform: rotateY(-14deg) scaleX(0.84) scale(0.975); }
+    100% { transform: rotateY(0deg) scaleX(1) scale(1); }
+  }
+  @keyframes ag-ios-fold-open {
+    0% { transform: rotateY(0deg) scaleX(1) scale(1); }
+    38% { transform: rotateY(12deg) scaleX(1.06) scale(1.015); }
+    100% { transform: rotateY(0deg) scaleX(1) scale(1); }
+  }
+  @keyframes ag-ios-fold-crease {
+    0% { opacity: 0; transform: scaleX(0.35); }
+    35% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1.25); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #root [data-device-chrome] { transition: none !important; }
+    #root [data-device-chrome][data-ag-fold-anim], .ag-ios-fold-crease { animation: none !important; }
+  }
+  #root [data-device-chrome="off"]:not(:has(img[alt*="3D"])) img,
+  #root [data-device-chrome="off"]:not(:has(img[alt*="3D"])) canvas {
     box-shadow: var(--device-shadow) !important;
     border: 1px solid var(--ag-card-border) !important;
+  }
+  #root [data-device-chrome]:has(img[alt*="3D"]),
+  #root [data-device-chrome]:has(img[alt*="3D"]) img {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
   }
 
   /* Hide stock serve-sim floating chrome while keeping React controls mounted for delegation */
@@ -517,10 +718,86 @@ export const AG_IOS_INJECTION = `
 (() => {
   const OrigWebSocket = window.WebSocket;
   let activeHidWs = null;
+  let duoHingeDegrees = null;
+  let duo3dActive = false;
+  let duoFoldBusy = false;
+  let duoFoldAckTimer = null;
+  let onDuoStateChange = null;
+  const utf8Decoder = new TextDecoder();
+
+  const handleHidBinary = (bytes) => {
+    if (!bytes || bytes.length < 2) return;
+    const opcode = bytes[0];
+    if (opcode === 131) {
+      duo3dActive = true;
+      return;
+    }
+    if (opcode === 130) {
+      try {
+        const cfg = JSON.parse(utf8Decoder.decode(bytes.subarray(1)));
+        if (typeof cfg?.hingeDegrees === "number" && Number.isFinite(cfg.hingeDegrees)) {
+          duoHingeDegrees = cfg.hingeDegrees;
+          onDuoStateChange?.();
+        }
+      } catch {
+        // Ignore malformed config frames.
+      }
+      return;
+    }
+    if (opcode === 14 && duoFoldBusy) {
+      duoFoldBusy = false;
+      if (duoFoldAckTimer) {
+        clearTimeout(duoFoldAckTimer);
+        duoFoldAckTimer = null;
+      }
+      onDuoStateChange?.();
+    }
+  };
+
+  let duoSeeded = false;
+  const seedDuoIfNeeded = (ws) => {
+    if (duoSeeded || typeof duoHingeDegrees === "number") return;
+    fetch("/api/diagnostics", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (duoSeeded || typeof duoHingeDegrees === "number") return;
+        const sessions = Array.isArray(data?.sessions) ? data.sessions : [];
+        const session = sessions.find((s) => s?.duo) || null;
+        if (!session?.duo) return;
+        duoSeeded = true;
+        if (typeof session.duo.hinge_degrees === "number" && Number.isFinite(session.duo.hinge_degrees)) {
+          duoHingeDegrees = session.duo.hinge_degrees;
+          onDuoStateChange?.();
+          return;
+        }
+        const panel = session.duo.panel || session.duo.active_panel || session.duo.primary_panel;
+        const seedAngle = panel === "cover" ? 0 : 180;
+        duoHingeDegrees = seedAngle;
+        onDuoStateChange?.();
+        if (ws.readyState === WebSocket.OPEN) {
+          const json = new TextEncoder().encode(JSON.stringify({ hinge: seedAngle }));
+          const frame = new Uint8Array(1 + json.length);
+          frame[0] = 14;
+          frame.set(json, 1);
+          ws.send(frame);
+        }
+      })
+      .catch(() => {});
+  };
+
   window.WebSocket = function PatchedWebSocket(url, protocols) {
     const ws = protocols !== undefined ? new OrigWebSocket(url, protocols) : new OrigWebSocket(url);
     if (typeof url === "string" && (url.includes("/hid") || url.includes("/ws"))) {
       activeHidWs = ws;
+      ws.addEventListener("open", () => seedDuoIfNeeded(ws));
+      ws.addEventListener("message", (event) => {
+        const raw = event.data;
+        if (raw instanceof ArrayBuffer) {
+          handleHidBinary(new Uint8Array(raw));
+        } else if (typeof Blob !== "undefined" && raw instanceof Blob) {
+          raw.arrayBuffer().then((buf) => handleHidBinary(new Uint8Array(buf))).catch(() => {});
+        }
+      });
     }
     return ws;
   };
@@ -613,6 +890,33 @@ export const AG_IOS_INJECTION = `
         ${IOS_STAGE_ICONS.rotate}
         <span class="ag-ios-dock-label">Rotate</span>
       </button>
+      <span id="ag-ios-fold-control" class="ag-ios-fold-control" hidden>
+        <button id="ag-ios-fold" type="button" class="ag-ios-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Hinge angle" data-tip="Hinge angle">
+          <span class="ag-ios-fold-icon">${IOS_STAGE_ICONS.fold}</span>
+          <span class="ag-ios-dock-label">Fold</span>
+        </button>
+        <div id="ag-ios-fold-popover" class="ag-ios-fold-popover" role="dialog" aria-label="Hinge angle" hidden>
+          <div class="ag-ios-fold-head">
+            <span class="ag-ios-fold-title">Hinge angle</span>
+            <span id="ag-ios-fold-value" class="ag-ios-fold-value">180°</span>
+          </div>
+          <div class="ag-ios-fold-presets" role="group" aria-label="Fold presets">
+            <button type="button" class="ag-ios-fold-preset" data-pose="closed" data-angle="0" aria-pressed="false">
+              <span>Closed</span>
+              <span class="ag-ios-fold-preset-deg">0°</span>
+            </button>
+            <button type="button" class="ag-ios-fold-preset" data-pose="book" data-angle="130" aria-pressed="false">
+              <span>Book</span>
+              <span class="ag-ios-fold-preset-deg">130°</span>
+            </button>
+            <button type="button" class="ag-ios-fold-preset" data-pose="open" data-angle="180" aria-pressed="true">
+              <span>Open</span>
+              <span class="ag-ios-fold-preset-deg">180°</span>
+            </button>
+          </div>
+          <input id="ag-ios-fold-slider" class="ag-ios-fold-slider" type="range" min="0" max="180" step="1" value="180" aria-label="Hinge angle in degrees" />
+        </div>
+      </span>
       <button id="ag-ios-screenshot" type="button" class="ag-ios-btn" aria-label="Save screenshot" data-tip="Save screenshot">
         ${IOS_STAGE_ICONS.screenshot}
         <span class="ag-ios-dock-label">Screenshot</span>
@@ -721,6 +1025,158 @@ export const AG_IOS_INJECTION = `
       }
       delegate('button[aria-label="Rotate device"]');
     });
+    const foldControl = document.getElementById("ag-ios-fold-control");
+    const foldBtn = document.getElementById("ag-ios-fold");
+    const foldPopover = document.getElementById("ag-ios-fold-popover");
+    const foldValueEl = document.getElementById("ag-ios-fold-value");
+    const foldSlider = document.getElementById("ag-ios-fold-slider");
+    const foldPresetBtns = foldPopover ? [...foldPopover.querySelectorAll(".ag-ios-fold-preset")] : [];
+    const foldIconSlot = foldBtn?.querySelector(".ag-ios-fold-icon");
+    const foldLabelSlot = foldBtn?.querySelector(".ag-ios-dock-label");
+    const FOLD_ICON_SVG = ${JSON.stringify(IOS_STAGE_ICONS.fold)};
+    const UNFOLD_ICON_SVG = ${JSON.stringify(IOS_STAGE_ICONS.unfold)};
+    let foldAnimTimer = null;
+    let foldMenuOpen = false;
+    let foldDraftAngle = null;
+    let foldSliderThrottleTimer = null;
+
+    const triggerFoldAnimation = (dir) => {
+      // When serve-sim's native 3D Duo renderer is active, serve-sim animates the 3D hinge directly.
+      if (duo3dActive) return;
+      const chrome = q("[data-device-chrome]");
+      if (!chrome) return;
+      if (foldAnimTimer) clearTimeout(foldAnimTimer);
+      chrome.removeAttribute("data-ag-fold-anim");
+      chrome.querySelector(".ag-ios-fold-crease")?.remove();
+      void chrome.offsetWidth;
+      chrome.setAttribute("data-ag-fold-anim", dir);
+      const crease = document.createElement("div");
+      crease.className = "ag-ios-fold-crease";
+      crease.setAttribute("aria-hidden", "true");
+      chrome.appendChild(crease);
+      foldAnimTimer = setTimeout(() => {
+        foldAnimTimer = null;
+        chrome.removeAttribute("data-ag-fold-anim");
+        crease.remove();
+      }, 520);
+    };
+
+    const sendDuoCommand = (payload) => {
+      if (!activeHidWs || activeHidWs.readyState !== WebSocket.OPEN) return false;
+      const json = new TextEncoder().encode(JSON.stringify(payload));
+      const frame = new Uint8Array(1 + json.length);
+      frame[0] = 14;
+      frame.set(json, 1);
+      activeHidWs.send(frame);
+      return true;
+    };
+
+    const syncFoldButton = () => {
+      if (!foldControl || !foldBtn) return;
+      const supported = typeof duoHingeDegrees === "number";
+      foldControl.hidden = !supported;
+      if (!supported) {
+        foldMenuOpen = false;
+        if (foldPopover) foldPopover.hidden = true;
+        return;
+      }
+      if (!duoFoldBusy && document.activeElement !== foldSlider) {
+        foldDraftAngle = null;
+      }
+      const angle = Math.max(0, Math.min(180, Math.round(foldDraftAngle ?? duoHingeDegrees)));
+      const isFolded = angle <= 30;
+      const tip = "Hinge (" + angle + "°)";
+      if (duoFoldBusy) foldBtn.setAttribute("data-busy", "true");
+      else foldBtn.removeAttribute("data-busy");
+      foldBtn.setAttribute("aria-expanded", String(foldMenuOpen));
+      foldBtn.setAttribute("aria-pressed", String(foldMenuOpen || angle < 175));
+      foldBtn.setAttribute("aria-label", "Hinge angle: " + angle + "°");
+      foldBtn.setAttribute("data-tip", tip);
+      if (foldIconSlot) foldIconSlot.innerHTML = isFolded ? UNFOLD_ICON_SVG : FOLD_ICON_SVG;
+      if (foldLabelSlot) foldLabelSlot.textContent = isFolded ? "Unfold" : "Fold";
+      if (foldPopover) foldPopover.hidden = !foldMenuOpen;
+      if (foldValueEl) foldValueEl.textContent = angle + "°";
+      if (foldSlider) {
+        foldSlider.value = String(angle);
+        foldSlider.style.setProperty("--slider-fill", ((angle / 180) * 100) + "%");
+      }
+      for (const btn of foldPresetBtns) {
+        const pose = btn.getAttribute("data-pose");
+        const active =
+          (pose === "closed" && angle <= 30) ||
+          (pose === "book" && angle > 30 && angle < 150) ||
+          (pose === "open" && angle >= 150);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.disabled = duoFoldBusy;
+      }
+    };
+    onDuoStateChange = syncFoldButton;
+    syncFoldButton();
+
+    foldBtn?.addEventListener("click", () => {
+      if (typeof duoHingeDegrees !== "number") return;
+      foldMenuOpen = !foldMenuOpen;
+      syncFoldButton();
+    });
+
+    for (const btn of foldPresetBtns) {
+      btn.addEventListener("click", () => {
+        if (duoFoldBusy || typeof duoHingeDegrees !== "number") return;
+        const pose = btn.getAttribute("data-pose");
+        const targetAngle = Number(btn.getAttribute("data-angle"));
+        if (!pose || !Number.isFinite(targetAngle)) return;
+        const prevAngle = duoHingeDegrees;
+        duoFoldBusy = true;
+        foldDraftAngle = targetAngle;
+        syncFoldButton();
+        if (targetAngle !== prevAngle) {
+          triggerFoldAnimation(targetAngle < prevAngle ? "folding" : "unfolding");
+        }
+        if (sendDuoCommand({ pose })) {
+          if (duoFoldAckTimer) clearTimeout(duoFoldAckTimer);
+          duoFoldAckTimer = setTimeout(() => {
+            duoFoldAckTimer = null;
+            duoFoldBusy = false;
+            foldDraftAngle = null;
+            syncFoldButton();
+          }, 5000);
+        } else {
+          duoFoldBusy = false;
+          foldDraftAngle = null;
+          syncFoldButton();
+        }
+      });
+    }
+
+    foldSlider?.addEventListener("input", () => {
+      const nextAngle = Math.max(0, Math.min(180, Math.round(Number(foldSlider.value))));
+      foldDraftAngle = nextAngle;
+      syncFoldButton();
+      if (!foldSliderThrottleTimer) {
+        foldSliderThrottleTimer = setTimeout(() => {
+          foldSliderThrottleTimer = null;
+          if (typeof foldDraftAngle === "number") {
+            sendDuoCommand({ hinge: foldDraftAngle });
+          }
+        }, 70);
+      }
+    });
+
+    foldSlider?.addEventListener("change", () => {
+      if (foldSliderThrottleTimer) {
+        clearTimeout(foldSliderThrottleTimer);
+        foldSliderThrottleTimer = null;
+      }
+      const nextAngle = Math.max(0, Math.min(180, Math.round(Number(foldSlider.value))));
+      const prevAngle = typeof duoHingeDegrees === "number" ? duoHingeDegrees : 180;
+      foldDraftAngle = null;
+      duoHingeDegrees = nextAngle;
+      syncFoldButton();
+      if (nextAngle !== prevAngle) {
+        triggerFoldAnimation(nextAngle < prevAngle ? "folding" : "unfolding");
+      }
+      sendDuoCommand({ hinge: nextAngle });
+    });
     document.getElementById("ag-ios-screenshot").addEventListener("click", () => delegate('button[aria-label="Screenshot"]'));
     document.getElementById("ag-ios-frame").addEventListener("click", () => delegate('button[aria-label="Hide device frame"], button[aria-label="Show device frame"]'));
     document.getElementById("ag-ios-ax").addEventListener("click", () => delegate('button[aria-label="Hide accessibility overlay"], button[aria-label="Show accessibility overlay"]'));
@@ -735,15 +1191,28 @@ export const AG_IOS_INJECTION = `
     };
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && closeOpenRightDrawer()) {
-        event.preventDefault();
-        document.getElementById("ag-ios-tools-btn")?.focus();
+      if (event.key === "Escape") {
+        if (foldMenuOpen) {
+          foldMenuOpen = false;
+          syncFoldButton();
+          event.preventDefault();
+          foldBtn?.focus();
+          return;
+        }
+        if (closeOpenRightDrawer()) {
+          event.preventDefault();
+          document.getElementById("ag-ios-tools-btn")?.focus();
+        }
       }
     });
 
     document.addEventListener("pointerdown", (event) => {
       const targetEl = event.target;
       if (!(targetEl instanceof Node)) return;
+      if (foldMenuOpen && foldControl && !foldControl.contains(targetEl)) {
+        foldMenuOpen = false;
+        syncFoldButton();
+      }
       if (topbar.contains(targetEl)) return;
       // Ignore clicks inside portal dropdowns (role="listbox" / role="option")
       if (targetEl instanceof Element && targetEl.closest('[role="listbox"], [role="option"], aside.right-3')) return;

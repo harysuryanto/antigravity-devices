@@ -175,14 +175,62 @@ export async function getFoldStatus(serial, runExec = runAdb) {
 
   return {
     supported: true,
-    posture: posture ?? (angle <= 5 ? "closed" : angle >= 175 ? "opened" : null),
+    posture: posture ?? (angle <= 30 ? "closed" : angle >= 150 ? "opened" : "half_opened"),
     hingeAngle: angle
   };
 }
 
+// NOTE: Continuous 0°-180° hinge slider is temporarily hidden in the Android UI popover
+// (only Closed 0°, Book 130°, and Open 180° presets are shown) until a full volumetric 3D
+// Android foldable preview is added in a later version. Backend + MCP angle support stays ready.
+export async function setFoldHingeAngle(serial, rawAngle, runExec = runAdb) {
+  const angle = Math.round(Number(rawAngle));
+  if (!Number.isFinite(angle) || angle < 0 || angle > 180) {
+    throw new Error("hingeAngle must be between 0 and 180");
+  }
+  const current = await getFoldStatus(serial, runExec);
+  if (!current.supported) {
+    throw new Error("Selected emulator does not support folding");
+  }
+
+  if (angle <= 5) {
+    return setFoldPosture(serial, "closed", runExec);
+  }
+  if (angle >= 175) {
+    return setFoldPosture(serial, "opened", runExec);
+  }
+
+  // If transitioning out of fully closed, unfold first so the inner display activates
+  // before setting the intermediate hinge angle.
+  if (current.posture === "closed" || (typeof current.hingeAngle === "number" && current.hingeAngle <= 5)) {
+    await runExec(["-s", serial, "emu", "unfold"]);
+    await sleep(120);
+  }
+
+  const result = await runExec(["-s", serial, "emu", "sensor", "set", "hinge-angle0", String(angle)]);
+  if (!result.ok || /\bKO:/.test(result.stdout)) {
+    const detail = result.stderr.trim() || result.stdout.trim() || result.message || "unknown error";
+    throw new Error(`Emulator hinge-angle0 update failed: ${detail}`);
+  }
+
+  const deadline = Date.now() + 1_500;
+  let status = await getFoldStatus(serial, runExec);
+  while (
+    (typeof status.hingeAngle !== "number" || Math.abs(status.hingeAngle - angle) > 2) &&
+    Date.now() < deadline
+  ) {
+    await sleep(50);
+    status = await getFoldStatus(serial, runExec);
+  }
+  return status;
+}
+
 export async function setFoldPosture(serial, posture, runExec = runAdb) {
+  if (posture === "half_opened") {
+    return setFoldHingeAngle(serial, 130, runExec);
+  }
   if (posture !== "closed" && posture !== "opened") {
-    throw new Error("posture must be closed or opened");
+    throw new Error("posture must be closed, half_opened, or opened");
   }
   const current = await getFoldStatus(serial, runExec);
   if (!current.supported) {
