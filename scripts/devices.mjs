@@ -74,7 +74,7 @@ const androidApiVersions = {
 const readText = (path) => readFile(path, "utf8").catch(() => "");
 const iniValue = (text, key) => text.match(new RegExp(`^${key}=(.+)$`, "m"))?.[1]?.trim() || "";
 
-function formatAndroidDetail(release, api) {
+export function formatAndroidDetail(release, api) {
   const version = release || (api && androidApiVersions[Number(api)]);
   if (version && api) return `Android ${version} (API ${api})`;
   if (version) return `Android ${version}`;
@@ -423,7 +423,7 @@ export async function resolveDevice(id) {
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-function extractPng(buffer) {
+export function extractPng(buffer) {
   if (!buffer || buffer.length < PNG_SIGNATURE.length) return null;
   const start = buffer.indexOf(PNG_SIGNATURE);
   return start === -1 ? null : buffer.subarray(start);

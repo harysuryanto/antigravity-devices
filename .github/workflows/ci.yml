@@ -30,10 +30,7 @@ jobs:
         run: bun run check
 
       - name: Run unit tests
-        run: |
-          if [ -d tests ]; then
-            bun run test
-          fi
+        run: bun run test
 
       - name: Build plugin package
         run: bun run build

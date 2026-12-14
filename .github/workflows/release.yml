@@ -33,10 +33,7 @@ jobs:
           bun run check
 
       - name: Run unit tests
-        run: |
-          if [ -d tests ]; then
-            bun run test
-          fi
+        run: bun run test
 
       - name: Build and package release archives
         run: bun run package:release

@@ -49,7 +49,7 @@ function queryAvdName(serial) {
  *   key value
  *   key { ... }
  */
-function parseSkinLayout(text) {
+export function parseSkinLayout(text) {
   const tokens = [];
   const lines = text.split(/\r?\n/);
   for (const rawLine of lines) {
@@ -129,7 +129,7 @@ function resolveSkinDir(avdName) {
   return "";
 }
 
-function extractLayoutGeometry(parsed, skinDir) {
+export function extractLayoutGeometry(parsed, skinDir) {
   const parts = parsed?.parts || {};
   const layouts = parsed?.layouts || {};
   const display = parts.device?.display;

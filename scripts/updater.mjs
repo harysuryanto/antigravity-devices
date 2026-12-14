@@ -23,7 +23,7 @@ let memoryCache = null;
 let installedPendingVersion = null;
 let activeInstall = null;
 
-function parseRepoSlug(repository) {
+export function parseRepoSlug(repository) {
   const raw = typeof repository === "string" ? repository : repository?.url || "";
   const match = raw.match(/github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?\/?$/i);
   return match ? match[1] : "harysuryanto/antigravity-devices";
@@ -52,7 +52,7 @@ export function isNewerVersion(candidate, current) {
   return a.prerelease > b.prerelease;
 }
 
-function isAllowedDownloadUrl(rawUrl) {
+export function isAllowedDownloadUrl(rawUrl) {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== "https:") return false;
@@ -273,7 +273,7 @@ async function downloadBuffer(url, maxBytes) {
   return Buffer.from(arrayBuffer);
 }
 
-function parseChecksumForFile(checksumText, fileName) {
+export function parseChecksumForFile(checksumText, fileName) {
   for (const line of checksumText.split(/\r?\n/)) {
     const match = line.trim().match(/^([a-f0-9]{64})\s+\*?(.+)$/i);
     if (match && match[2].trim() === fileName) {
