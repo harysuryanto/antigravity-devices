@@ -4,25 +4,20 @@
 
 Devices (`antigravity-devices`) is a local MCP App for the standalone Antigravity desktop app on macOS. Open it from **+ → Plugins → Devices** in a conversation. The plugin ID is `antigravity-devices` and the primary entry point tool is `device_picker`.
 
-Make changes in this checkout. Treat `dist/plugin`, the installed copy at `~/.gemini/config/plugins/antigravity-devices`, and other apps' managed files as build outputs or reference material. Keep generated bundles, dependencies, and machine-specific configuration out of version control.
+Make changes in this checkout. Treat `dist/plugin`, `.work/`, the installed copy at `~/.gemini/config/plugins/antigravity-devices`, and other apps' managed files as build outputs or reference material. Keep generated bundles, dependencies, and machine-specific configuration out of version control.
 
 Name branches `<type>/<short-kebab-description>` using lowercase letters and hyphens (`feat/`, `fix/`, `refactor/`, `docs/`, `chore/`), matching [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Source map
+## Source layout
 
-| File | Responsibility |
-| --- | --- |
-| `plugin.json`, `mcp_config.json` | Plugin manifest and portable MCP server configuration. |
-| `bin/launch-server.sh` | Portable Node.js 22+ launcher invoked by `mcp_config.json` across macOS GUI environments. |
-| `skills/devices/SKILL.md` | Bundled plugin skill packaged into `dist/plugin/skills/devices/SKILL.md` so agents open the Devices panel and drive devices during mobile testing. |
-| `scripts/server.mjs` | MCP over stdio, the Antigravity side-panel entry point, and the panel's resource and tool declarations. `device_picker` loads the picker. `list_devices` and `open_device` are panel-only tools. `device_*` tools are model-only and gated by the **Agent control** setting. |
-| `scripts/preview.html` | Device picker, tabs, active preview iframe, Agent control setting, and the MCP App messaging bridge. |
-| `scripts/devices.mjs` | Device discovery through Xcode and the Android SDK, booting when requested, preview port allocation, worker reuse, and cleanup. iOS previews use the bundled `serve-sim` package. |
-| `scripts/ios-preview.mjs` | Compact Antigravity chrome, iPhone Duo fold/hinge controls, and live theme wrapper around the bundled `serve-sim` iOS preview. |
-| `scripts/android-fold.mjs` | Android foldable hinge detection, `fold`/`unfold`/`hinge-angle0` control, and AVD display config lookup for folded gRPC touch scaling. |
-| `scripts/android-preview.mjs` | Low-latency Android streaming and input via bundled `expo-device-hub` gRPC `mmap` capture + zero-latency `libx264` when `ffmpeg` is available, with 60 fps `serve-emu` (`scrcpy`) as a fallback. |
-| `patches/serve-emu-compact.patch` | Compact Android controls against the pinned `serve-emu` release. Update this patch against that release when changing the embedded Android UI. |
-| `build/package.mjs`, `build/release.mjs`, `build/vite.config.mjs` | Stage locked runtime dependencies, apply the Android patch, rebuild its UI, package the portable plugin (`dist/plugin`), and build release archives (`dist/release`). |
+See [CONTRIBUTING.md](CONTRIBUTING.md#architecture--source-map) for the canonical source map. Key entrypoints:
+
+- `src/server/` — Stdio MCP server (`index.mjs`), tool schemas & Agent control gating (`tools.mjs`), settings (`settings.mjs`), and GitHub release self-updater (`updater.mjs`).
+- `src/devices/` — Device registry & lifecycle (`registry.mjs`), Tier 2 `agent-device` bridge (`agent-device.mjs`), Flutter hot reload (`flutter.mjs`), iOS wrapper + client overlay (`ios/`), and Android dual-engine streamer, foldable, and skin modules (`android/`).
+- `src/ui/` — Modular panel HTML, shared Light/Dark CSS tokens (`styles/tokens.css`), and ES modules (`modules/`), bundled into a single inline `preview.html` by `build/bundle-ui.mjs`.
+- `src/shared/` — Shared plugin/SDK path helpers (`paths.mjs`) and SVG icon registry (`icons.mjs`).
+- `patches/` — Upstream patches for `serve-emu` and `expo-device-hub` (edit via `bun run patch:open` / `bun run patch:save`, never hand-edit raw diffs).
+- `build/` & `tests/` — Packaging, UI bundling, syntax/layout checks, release archiving, and `node:test` unit suite.
 
 ## Behavior to preserve
 
@@ -38,7 +33,11 @@ See [README.md](README.md) for prerequisites. Run the following from the reposit
 
 ```sh
 bun install --frozen-lockfile
+bun run lint
+bun run check
+bun run test
 bun run build
+node build/check.mjs --verify-dist
 bun run validate
 ```
 

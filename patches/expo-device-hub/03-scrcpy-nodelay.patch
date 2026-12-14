@@ -1,0 +1,12 @@
+diff --git a/dist/scrcpy.js b/dist/scrcpy.js
+index 90f90ad..4ab35ef 100644
+--- a/dist/scrcpy.js
++++ b/dist/scrcpy.js
+@@ -480,6 +480,7 @@ async function connectOnce(port, timeoutMs, signal) {
+             host: "127.0.0.1",
+             port
+         });
++        s.setNoDelay(true);
+         let settled = false;
+         const finish = (callback)=>{
+             if (settled) return;

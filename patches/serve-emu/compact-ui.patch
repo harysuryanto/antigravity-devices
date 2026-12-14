@@ -1,7 +1,8 @@
-diff -ruN serve-emu-orig/src/scrcpy.ts serve-emu-work/src/scrcpy.ts
---- a/src/scrcpy.ts	2026-12-14 22:31:36
-+++ b/src/scrcpy.ts	2026-12-14 22:31:36
-@@ -772,6 +772,7 @@
+diff --git a/src/scrcpy.ts b/src/scrcpy.ts
+index af53f94..cf1f14a 100644
+--- a/src/scrcpy.ts
++++ b/src/scrcpy.ts
+@@ -772,6 +772,7 @@ async function connectOnce(
  ): Promise<Socket> {
    return new Promise<Socket>((resolve, reject) => {
      const s = createConnection({ host: "127.0.0.1", port });
@@ -9,10 +10,11 @@ diff -ruN serve-emu-orig/src/scrcpy.ts serve-emu-work/src/scrcpy.ts
      let settled = false;
      const finish = (callback: () => void) => {
        if (settled) return;
-diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
---- a/src/server.ts	2026-12-14 22:31:36
-+++ b/src/server.ts	2026-12-14 22:31:36
-@@ -1456,6 +1456,203 @@
+diff --git a/src/server.ts b/src/server.ts
+index 3369f52..3f1d9ae 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -1456,6 +1456,203 @@ export async function startServer(
          }
        }
  
@@ -216,10 +218,11 @@ diff -ruN serve-emu-orig/src/server.ts serve-emu-work/src/server.ts
        if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
          const apiResponse = await apiRouter.handle(req, {
            ...apiServices,
-diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
---- a/src/ui/app.tsx	2026-12-14 22:31:36
-+++ b/src/ui/app.tsx	2026-12-14 22:31:52
-@@ -54,13 +54,43 @@
+diff --git a/src/ui/app.tsx b/src/ui/app.tsx
+index a6ea602..610a53b 100644
+--- a/src/ui/app.tsx
++++ b/src/ui/app.tsx
+@@ -54,13 +54,43 @@ const SHORTCUT_KEYCODES: Record<string, number> = {
  type StreamControls = {
    canvasRef: RefObject<HTMLCanvasElement>;
    send: Sender;
@@ -263,7 +266,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
  
  function useStreamControls(): StreamControls {
    const controls = useContext(StreamControlsContext);
-@@ -70,19 +100,43 @@
+@@ -70,19 +100,43 @@ function useStreamControls(): StreamControls {
  
  export function App() {
    const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -309,7 +312,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
    );
  
    return (
-@@ -96,7 +150,7 @@
+@@ -96,7 +150,7 @@ export function App() {
  }
  
  const AppShell = memo(function AppShell() {
@@ -318,7 +321,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
    const keyboardProxyRef = useRef<HTMLInputElement>(null);
    const deviceSession = useDeviceSessionSnapshot();
    const renderCountRef = useRef(0);
-@@ -189,7 +243,242 @@
+@@ -189,6 +243,241 @@ const AppShell = memo(function AppShell() {
      (key: HardwareKey) => send({ type: key }),
      [send],
    );
@@ -328,7 +331,7 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +  const [foldAnim, setFoldAnim] = useState<{ dir: "folding" | "unfolding"; seq: number } | null>(null);
 +  const [foldAngle, setFoldAngle] = useState<number | null>(null);
 +  const foldAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
- 
++
 +  const triggerFoldTransition = useCallback((dir: "folding" | "unfolding") => {
 +    if (foldAnimTimerRef.current) clearTimeout(foldAnimTimerRef.current);
 +    setFoldAnim((prev) => ({ dir, seq: (prev?.seq ?? 0) + 1 }));
@@ -557,11 +560,10 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
 +      </>
 +    );
 +  }
-+
+ 
    return (
      <>
-       <main
-@@ -211,41 +500,10 @@
+@@ -211,41 +500,10 @@ const AppShell = memo(function AppShell() {
            </div>
            {devicesOpen ? <StableDevicePanel /> : null}
          </aside>
@@ -606,15 +608,16 @@ diff -ruN serve-emu-orig/src/ui/app.tsx serve-emu-work/src/ui/app.tsx
      </>
    );
  });
-diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui/components/control-bar.tsx
---- a/src/ui/components/control-bar.tsx	2026-12-14 22:31:36
-+++ b/src/ui/components/control-bar.tsx	2026-12-14 22:31:36
+diff --git a/src/ui/components/control-bar.tsx b/src/ui/components/control-bar.tsx
+index 596894d..21a521d 100644
+--- a/src/ui/components/control-bar.tsx
++++ b/src/ui/components/control-bar.tsx
 @@ -1,3 +1,4 @@
 +import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
  import type { Gesture } from "../../shared/control-contracts";
  
  export type HardwareKey = Extract<
-@@ -7,21 +8,451 @@
+@@ -7,21 +8,451 @@ export type HardwareKey = Extract<
  
  type Props = {
    onPress: (key: HardwareKey) => void;
@@ -1075,10 +1078,11 @@ diff -ruN serve-emu-orig/src/ui/components/control-bar.tsx serve-emu-work/src/ui
          </button>
        ))}
      </footer>
-diff -ruN serve-emu-orig/src/ui/components/device-stream.tsx serve-emu-work/src/ui/components/device-stream.tsx
---- a/src/ui/components/device-stream.tsx	2026-12-14 22:31:36
-+++ b/src/ui/components/device-stream.tsx	2026-12-14 22:31:36
-@@ -142,17 +142,25 @@
+diff --git a/src/ui/components/device-stream.tsx b/src/ui/components/device-stream.tsx
+index f3a3749..e3831a9 100644
+--- a/src/ui/components/device-stream.tsx
++++ b/src/ui/components/device-stream.tsx
+@@ -142,17 +142,25 @@ export function DeviceStream({
      const native = e.nativeEvent;
      const coalesced =
        typeof native.getCoalescedEvents === "function" ? native.getCoalescedEvents() : null;
@@ -1107,15 +1111,16 @@ diff -ruN serve-emu-orig/src/ui/components/device-stream.tsx serve-emu-work/src/
      const up = norm(e);
      if (up) sendTouch("up", up, active.id);
      try {
-diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/components/status-bar.tsx
---- a/src/ui/components/status-bar.tsx	2026-12-14 22:31:36
-+++ b/src/ui/components/status-bar.tsx	2026-12-14 22:31:36
+diff --git a/src/ui/components/status-bar.tsx b/src/ui/components/status-bar.tsx
+index c033495..11f0184 100644
+--- a/src/ui/components/status-bar.tsx
++++ b/src/ui/components/status-bar.tsx
 @@ -1,3 +1,4 @@
 +import { useEffect, useRef, useState } from "react";
  import type { DeviceSize, StreamStats } from "../lib/use-stream";
  
  type Props = {
-@@ -9,6 +10,13 @@
+@@ -9,6 +10,13 @@ type Props = {
    stats?: StreamStats | null;
  };
  
@@ -1129,7 +1134,7 @@ diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/
  export function StatusBar({
    status,
    deviceSize,
-@@ -17,13 +25,72 @@
+@@ -17,13 +25,72 @@ export function StatusBar({
    controlError,
    onDismissError,
  }: Props) {
@@ -1209,7 +1214,7 @@ diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/
    const detail = stats
      ? [
          stats.transitMs != null ? `transit ${stats.transitMs}ms` : null,
-@@ -43,18 +110,60 @@
+@@ -43,18 +110,60 @@ export function StatusBar({
          .join(" • ")
      : undefined;
    return (
@@ -1275,10 +1280,11 @@ diff -ruN serve-emu-orig/src/ui/components/status-bar.tsx serve-emu-work/src/ui/
        </div>
      </header>
    );
-diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/stream-worker.ts
---- a/src/ui/lib/stream-worker.ts	2026-12-14 22:31:36
-+++ b/src/ui/lib/stream-worker.ts	2026-12-14 22:31:51
-@@ -70,6 +70,7 @@
+diff --git a/src/ui/lib/stream-worker.ts b/src/ui/lib/stream-worker.ts
+index 6c8f486..729cc8a 100644
+--- a/src/ui/lib/stream-worker.ts
++++ b/src/ui/lib/stream-worker.ts
+@@ -70,6 +70,7 @@ type WorkerCommand =
    | { type: "init"; clientEpoch: number; canvas: OffscreenCanvas; url: string }
    | { type: "connect"; clientEpoch: number }
    | { type: "send"; clientEpoch: number; text: string }
@@ -1286,7 +1292,7 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
    | { type: "stop"; clientEpoch: number };
  
  // Typed against the worker global's message surface only, to avoid pulling the
-@@ -92,6 +93,257 @@
+@@ -92,6 +93,257 @@ const cancelFrame: (handle: number) => void =
  
  let canvas: OffscreenCanvas | null = null;
  let ctx: OffscreenCanvasRenderingContext2D | null = null;
@@ -1544,7 +1550,7 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
  let url = "";
  let ws: WebSocket | null = null;
  let stopped = false;
-@@ -325,7 +577,7 @@
+@@ -325,7 +577,7 @@ const beginDecoderRecovery = () => {
  
  const renderFromQueue = (generation: number) => {
    renderHandle = 0;
@@ -1553,7 +1559,7 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
      return;
  
    // Latency-first policy: each vsync, present the NEWEST decoded frame and
-@@ -349,7 +601,26 @@
+@@ -349,7 +601,26 @@ const renderFromQueue = (generation: number) => {
        canvas.width = frame.displayWidth;
        canvas.height = frame.displayHeight;
      }
@@ -1581,7 +1587,7 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
    } catch (error) {
      console.error("VideoFrame draw failed", error);
      resources.takeTiming(frame.timestamp);
-@@ -391,7 +662,7 @@
+@@ -391,7 +662,7 @@ const ensureDecoder = (spsBytes: Uint8Array, generation: number): boolean => {
    if (!isCurrentStreamGeneration(lifecycle, generation)) return false;
    if (decoder?.state === "configured") return true;
    closeDecoderInstance();
@@ -1590,7 +1596,7 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
    const codec = buildCodecString(spsBytes);
    let dec: VideoDecoder;
    dec = new VideoDecoder({
-@@ -408,9 +679,8 @@
+@@ -408,9 +679,8 @@ const ensureDecoder = (spsBytes: Uint8Array, generation: number): boolean => {
        const timing = resources.peekTiming(frame.timestamp);
        if (timing) timing.decodedAt = now;
        resources.pushFrame(frame);
@@ -1602,7 +1608,7 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
      },
      error: (e) => {
        if (decoder !== dec || !isCurrentStreamGeneration(lifecycle, generation))
-@@ -686,10 +956,13 @@
+@@ -686,10 +956,13 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
          return;
        }
        canvas = msg.canvas;
@@ -1620,7 +1626,7 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
          publishInitFailure("canvas unavailable");
          return;
        }
-@@ -709,7 +982,7 @@
+@@ -709,7 +982,7 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
          publishInitFailure(initFailureStatus);
          return;
        }
@@ -1629,24 +1635,25 @@ diff -ruN serve-emu-orig/src/ui/lib/stream-worker.ts serve-emu-work/src/ui/lib/s
        if (stopped) {
          reconnectDelay = 500;
          start();
-@@ -727,6 +1000,13 @@
-       } catch {
-         postControlDropped("send-failed");
+@@ -729,6 +1002,13 @@ workerPort.addEventListener("message", (e: MessageEvent) => {
        }
-+      break;
-+    }
+       break;
+     }
 +    case "fold": {
 +      if (msg.clientEpoch !== activeClientEpoch) break;
 +      const nextAngle = typeof msg.angle === "number" && Number.isFinite(msg.angle) ? msg.angle : null;
 +      foldBezel = Boolean(msg.bezel);
 +      animateFoldTo(nextAngle);
-       break;
-     }
++      break;
++    }
      case "stop": {
-diff -ruN serve-emu-orig/src/ui/lib/use-stream.ts serve-emu-work/src/ui/lib/use-stream.ts
---- a/src/ui/lib/use-stream.ts	2026-12-14 22:31:36
-+++ b/src/ui/lib/use-stream.ts	2026-12-14 22:31:36
-@@ -68,6 +68,17 @@
+       if (msg.clientEpoch !== activeClientEpoch) break;
+       stop();
+diff --git a/src/ui/lib/use-stream.ts b/src/ui/lib/use-stream.ts
+index a8a0277..feb69db 100644
+--- a/src/ui/lib/use-stream.ts
++++ b/src/ui/lib/use-stream.ts
+@@ -68,6 +68,17 @@ export function useStream(canvasRef: RefObject<HTMLCanvasElement>) {
      });
    }, []);
  
@@ -1664,17 +1671,18 @@ diff -ruN serve-emu-orig/src/ui/lib/use-stream.ts serve-emu-work/src/ui/lib/use-
    useEffect(() => {
      const canvas = canvasRef.current;
      if (!canvas) return;
-@@ -331,5 +342,5 @@
+@@ -331,5 +342,5 @@ export function useStream(canvasRef: RefObject<HTMLCanvasElement>) {
      };
    }, [canvasRef]);
  
 -  return { state, send, clearControlError };
 +  return { state, send, clearControlError, setFoldVisual };
  }
-diff -ruN serve-emu-orig/src/ui/styles.css serve-emu-work/src/ui/styles.css
---- a/src/ui/styles.css	2026-12-14 22:31:36
-+++ b/src/ui/styles.css	2026-12-14 22:31:52
-@@ -821,3 +821,1074 @@
+diff --git a/src/ui/styles.css b/src/ui/styles.css
+index 35708ce..d08125a 100644
+--- a/src/ui/styles.css
++++ b/src/ui/styles.css
+@@ -821,3 +821,1074 @@ input[type="checkbox"] {
      max-height: 60vh;
    }
  }
