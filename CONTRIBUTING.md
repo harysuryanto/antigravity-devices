@@ -29,7 +29,7 @@ bun run install:local  # Builds, validates, and installs locally into Antigravit
 
 After running `bun run install:local`:
 - Reopen **+ → Plugins → Devices** in an Antigravity conversation.
-- If you changed the MCP server (`scripts/server.mjs` or `bin/launch-server.sh`), restart **preview** under **Customizations → Installed → Devices → MCP**.
+- If you changed the MCP server (`scripts/server.mjs` or `bin/launch-server.sh`), restart Antigravity by quitting and reopening it.
 
 > [!NOTE]
 > Make edits in the source files at the repository root. Treat `dist/plugin`, `dist/release`, and `~/.gemini/config/plugins/antigravity-devices` as generated outputs.

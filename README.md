@@ -156,7 +156,7 @@ curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/d
 - **Agents can’t tap, type, or read the UI**
   Enable **Agent control** in the Devices picker. The `device_open_app`, `device_snapshot`, `device_act`, and `device_wait` tools also require the `agent-device` CLI on `PATH`; `device_list`, `device_open`, `device_stop`, and `device_screenshot` work without it.
 - **Updated the plugin, but old UI or server behavior still shows**
-  Close and reopen the **Devices** side panel, then restart **preview** under **Customizations → Installed → Devices → MCP**.
+  Restart Antigravity by quitting and reopening it.
 
 ---
 
