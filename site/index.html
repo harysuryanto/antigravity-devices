@@ -342,11 +342,11 @@
           <div class="platform-specs">
             <div class="platform-spec">
               <h4>iOS Controls</h4>
-              <p>Home, Rotate, Screenshot, Bezel, Inspect, Reload React Native, Hot reload Flutter, plus top-bar <strong>WebKit Inspector</strong> and <strong>iOS tools</strong> drawer.</p>
+              <p>Home, Rotate, Fold / Hinge (iPhone Duo), Screenshot, Bezel, Inspect, Reload React Native, Hot reload Flutter, plus top-bar <strong>WebKit Inspector</strong> and <strong>iOS tools</strong> drawer.</p>
             </div>
             <div class="platform-spec">
               <h4>Android Controls</h4>
-              <p>Back, Home, Recents, Virtual Keyboard, Rotate, Screenshot (saves to Desktop with Finder reveal toast), Bezel, Power, Hot reload Flutter, plus <strong>Android tools</strong> drawer.</p>
+              <p>Back, Home, Recents, Virtual Keyboard, Rotate, Fold / Hinge (foldables), Screenshot (saves to Desktop with Finder reveal toast), Bezel, Power, Hot reload Flutter, plus <strong>Android tools</strong> drawer.</p>
             </div>
           </div>
         </div>
@@ -377,6 +377,29 @@
           <img src="assets/img/agent-control.png" alt="Antigravity executing device_open, device_snapshot, and device_act to inspect and tap General in iPhone Settings beside the live Devices pane" width="956" height="662" loading="lazy">
           <figcaption>Antigravity calling <code>device_open</code>, <code>device_snapshot</code>, and <code>device_act</code> beside the live iPhone 17 Pro preview.</figcaption>
         </figure>
+      </article>
+
+      <!-- Feature 5: Foldable Devices (iPhone Duo & Android Foldables) -->
+      <article class="feature-row">
+        <div class="feature-text">
+          <h3 class="feature-title">Fold, unfold, and test hinge postures on iOS &amp; Android</h3>
+          <p>Switch seamlessly between cover, book, and flat unfolded layouts on both <strong>iPhone Duo</strong> simulators and <strong>Android foldable</strong> emulators—with accurate touch mapping across every posture.</p>
+          <ul class="feature-bullets">
+            <li><strong>iPhone Duo:</strong> Native 3D view with <strong>Closed (0°)</strong>, <strong>Book (130°)</strong>, and <strong>Open (180°)</strong> presets plus a live <code>0°–180°</code> hinge slider.</li>
+            <li><strong>Android foldables:</strong> Instant <strong>Closed (0°)</strong>, <strong>Book (130°)</strong>, and <strong>Open (180°)</strong> presets with a GPU WebGL 3D book-fold view and pixel-accurate folded touch scaling.</li>
+            <li><strong>Agent automation:</strong> Call <code>device_act</code> with <code>fold</code> / <code>unfold</code> and an optional hinge <code>angle</code>.</li>
+          </ul>
+        </div>
+        <div class="device-pair">
+          <figure class="device-shot">
+            <img src="assets/img/fold-ios-duo-book.png" alt="Live 3D iPhone Duo simulator in Book 130° mode with the Hinge angle popover and 0 to 180 degree slider" width="769" height="1001" loading="lazy">
+            <figcaption>iPhone Duo · Book (130°)</figcaption>
+          </figure>
+          <figure class="device-shot">
+            <img src="assets/img/fold-android-book.png" alt="Live Pixel 9 Pro Fold Android emulator rendered in WebGL 3D Book 130° mode" width="560" height="820" loading="lazy">
+            <figcaption>Pixel 9 Pro Fold · Book (130°)</figcaption>
+          </figure>
+        </div>
       </article>
 
       <!-- Feature 5: Native Antigravity Styling & Auto Theme -->
