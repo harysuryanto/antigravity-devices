@@ -29,7 +29,7 @@ Native-feeling, zero-config local simulator and emulator streaming inside Antigr
 - Preserve plugin ID `antigravity-devices`, `device_picker` `aux_pane` entrypoint, and app-only `list_devices` and `open_device` tools.
 - Start on the device picker with iOS simulators and Android emulators in separate groups; offer **Open** for running devices, **Connect** for starting devices, and **Start** for stopped devices.
 - Preserve open device tabs across list refreshes; **All devices** returns to the picker without closing tabs; closing a tab or restarting the MCP server leaves the underlying simulator or emulator running.
-- Keep both iOS and Android previews compact with primary device actions visible in a bottom dock (`Home`, `Rotate`, `Screenshot`, `Inspect` on iOS; `Back`, `Home`, `Recents`, `Power` on Android) and secondary controls grouped under **iOS tools** / **Inspector** and **Android tools**.
+- Keep both iOS and Android previews compact with primary device actions visible in a bottom dock (`Home`, `Rotate`, `Fold / Hinge` on iPhone Duo, `Screenshot`, `Inspect` on iOS; `Back`, `Home`, `Recents`, `Rotate`, `Fold / Hinge` on foldables, `Power` on Android) and secondary controls grouped under **iOS tools** / **Inspector** and **Android tools**.
 - Bind preview HTTP/WebSocket listeners strictly to `127.0.0.1`, enforce origin/path checks before loading iframe streams, reserve MCP stdout for JSON-RPC, and never log credentials or screen contents.
 
 ## Brand Commitments

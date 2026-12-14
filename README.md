@@ -80,11 +80,12 @@ flowchart LR
 
 - **iOS + Android in One Panel** — Discover all local Xcode iOS simulators and Android SDK AVDs in a single searchable picker. Boot stopped devices (`Start`), attach to running ones (`Open`), or shut them down (`Stop` / `Stop all`) in one click—with live auto-refresh on panel open, on focus, and while the picker is visible.
 - **Auto-Opens During Mobile Tasks** — Ships with a bundled `devices` skill (`skills/devices/SKILL.md`) and a `device_picker` tool, so Antigravity opens the Devices panel and reaches for your simulators and emulators whenever you ask it to run, test, debug, or inspect a mobile app (pairs seamlessly with `agent-device`, `xcrun simctl`, and `adb`).
-- **Agent Control for Automation** — An **Agent control** switch in the picker lets agents call `device_list`, `device_open`, `device_stop`, and `device_screenshot` to boot devices and inspect them visually. Install `agent-device` to unlock launching apps, UI snapshots, taps, typing, scrolling, and waits (`device_open_app`, `device_snapshot`, `device_act`, `device_wait`). Switch it off to keep previews manual-only.
+- **Agent Control for Automation** — An **Agent control** switch in the picker lets agents call `device_list`, `device_open`, `device_stop`, and `device_screenshot` to boot devices and inspect them visually. Install `agent-device` to unlock launching apps, UI snapshots, taps, typing, scrolling, and waits (`device_open_app`, `device_snapshot`, `device_act`, `device_wait`). `device_act` also supports `fold` / `unfold` (with optional hinge `angle`) on foldable Android emulators and iPhone Duo simulators. Switch it off to keep previews manual-only.
 - **Instant Multi-Device Tabs** — Keep an iPhone and a Pixel live side-by-side in persistent tabs and switch with zero reconnect flicker. Drag tabs to reorder them or middle-click to close one, Chrome-style. Returning to **All devices** or closing a tab never kills your underlying simulator or emulator.
+- **Foldable Device Support** — Fold, unfold, and preview **iPhone Duo** (`Closed 0°`, `Book 130°`, `Open 180°`, plus a live `0°–180°` hinge slider) and **Android foldables** (`Closed 0°`, `Book 130°`, `Open 180°` with a GPU WebGL 3D book-fold view and accurate folded touch mapping).
 - **Compact Hardware & Dev Controls**
-  - **iOS:** Icon-only bottom dock with delayed hover hints (`Home`, `Rotate`, `Screenshot`, `Bezel`, `Inspect`, plus `Reload React Native` and single-instance `Hot reload Flutter`) + top-bar **WebKit Inspector** and **iOS tools** drawer, powered by universal `serve-sim`.
-  - **Android:** Icon-only bottom dock with delayed hover hints (`Back`, `Home`, `Recents`, `Virtual Keyboard`, `Rotate`, `Screenshot` with Desktop save & Finder reveal toast, `Bezel`, `Power`, plus single-instance `Hot reload Flutter`) + **Android tools** drawer, powered by a dual-engine 60 fps streamer.
+  - **iOS:** Icon-only bottom dock with delayed hover hints (`Home`, `Rotate`, `Fold / Hinge` on iPhone Duo, `Screenshot`, `Bezel`, `Inspect`, plus `Reload React Native` and single-instance `Hot reload Flutter`) + top-bar **WebKit Inspector** and **iOS tools** drawer, powered by universal `serve-sim`.
+  - **Android:** Icon-only bottom dock with delayed hover hints (`Back`, `Home`, `Recents`, `Virtual Keyboard`, `Rotate`, `Fold / Hinge` on foldables, `Screenshot` with Desktop save & Finder reveal toast, `Bezel`, `Power`, plus single-instance `Hot reload Flutter`) + **Android tools** drawer, powered by a dual-engine 60 fps streamer.
 - **In-Panel Self-Updater** — Automatically checks GitHub Releases for newer versions and lets you update in one click directly from the Devices picker.
 - **Feels Built Into Antigravity** — Synchronizes live with Antigravity Light & Dark Appearance themes, typography, full-stage `contain` scaling, and a clean resolution + live FPS telemetry bar.
 - **100% Local & Private** — Preview HTTP and WebSocket streams bind strictly to `127.0.0.1`. Screen contents and tokens are never logged or sent externally.
@@ -104,6 +105,16 @@ flowchart LR
 ![Full Antigravity window in Dark appearance with Android display settings live, iPhone and Pixel tabs, and Android hardware controls](docs/images/live-preview-tabs-dark.png)
 
 *Pixel 6 is active in Dark appearance, with Android hardware controls below the preview.*
+
+| iOS — iPhone Duo (`Closed 0°` + Hinge slider) | iOS — iPhone Duo (`Book 130°` 3D) |
+| --- | --- |
+| ![iPhone Duo folded at 0° with Hinge angle popover and 0-180° slider](docs/images/fold-ios-duo-closed.png) | ![iPhone Duo unfolded in 3D Book 130° mode with Hinge angle popover](docs/images/fold-ios-duo-book.png) |
+
+| Android — Pixel 9 Pro Fold (`Closed 0°` + Hinge presets) | Android — Pixel 9 Pro Fold (`Book 130°` WebGL 3D) |
+| --- | --- |
+| ![Pixel 9 Pro Fold folded at 0° with Hinge angle presets popover](docs/images/fold-android-closed.png) | ![Pixel 9 Pro Fold in WebGL 3D Book 130° mode](docs/images/fold-android-book.png) |
+
+*Foldable previews on iPhone Duo and Pixel 9 Pro Fold with native Antigravity Hinge angle controls.*
 
 ---
 

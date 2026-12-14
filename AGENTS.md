@@ -18,7 +18,8 @@ Name branches `<type>/<short-kebab-description>` using lowercase letters and hyp
 | `scripts/server.mjs` | MCP over stdio, the Antigravity side-panel entry point, and the panel's resource and tool declarations. `device_picker` loads the picker. `list_devices` and `open_device` are panel-only tools. `device_*` tools are model-only and gated by the **Agent control** setting. |
 | `scripts/preview.html` | Device picker, tabs, active preview iframe, Agent control setting, and the MCP App messaging bridge. |
 | `scripts/devices.mjs` | Device discovery through Xcode and the Android SDK, booting when requested, preview port allocation, worker reuse, and cleanup. iOS previews use the bundled `serve-sim` package. |
-| `scripts/ios-preview.mjs` | Compact Antigravity chrome and live theme wrapper around the bundled `serve-sim` iOS preview. |
+| `scripts/ios-preview.mjs` | Compact Antigravity chrome, iPhone Duo fold/hinge controls, and live theme wrapper around the bundled `serve-sim` iOS preview. |
+| `scripts/android-fold.mjs` | Android foldable hinge detection, `fold`/`unfold`/`hinge-angle0` control, and AVD display config lookup for folded gRPC touch scaling. |
 | `scripts/android-preview.mjs` | Low-latency Android streaming and input via bundled `expo-device-hub` gRPC `mmap` capture + zero-latency `libx264` when `ffmpeg` is available, with 60 fps `serve-emu` (`scrcpy`) as a fallback. |
 | `patches/serve-emu-compact.patch` | Compact Android controls against the pinned `serve-emu` release. Update this patch against that release when changing the embedded Android UI. |
 | `build/package.mjs`, `build/release.mjs`, `build/vite.config.mjs` | Stage locked runtime dependencies, apply the Android patch, rebuild its UI, package the portable plugin (`dist/plugin`), and build release archives (`dist/release`). |
