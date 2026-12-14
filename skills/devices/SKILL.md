@@ -18,7 +18,7 @@ Use the `antigravity-devices` MCP tools to inspect and verify mobile apps on loc
    - Or call `device_snapshot` (`interactive: true` by default) to read the current accessibility tree and `@refs` (e.g. `@e12`).
 
 3. **Act & settle:**
-   - Call `device_act` with `action` (`press`, `click`, `fill`, `longpress`, `scroll`, `back`, `home`, or `fold`/`unfold` on foldable Android emulators).
+   - Call `device_act` with `action` (`press`, `click`, `fill`, `longpress`, `scroll`, `back`, `home`, or `fold`/`unfold` on foldable Android emulators and iPhone Duo simulators).
    - Prefer exact `@refs` copied byte-for-byte from the latest snapshot, then `label`/`id` selectors.
    - For off-screen targets, use `action: "scroll"` with `direction` and `until` rather than repeated blind scrolls.
    - Leave `settle: true` (default) so the UI finishes transitioning before returning.
