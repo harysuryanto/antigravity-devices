@@ -118,14 +118,14 @@ const agentTools = [
   },
   {
     name: "device_act",
-    description: "Perform a UI action on a running device via agent-device: press, click, fill, longpress, scroll, back, or home.",
+    description: "Perform a UI or hardware action on a running device: press, click, fill, longpress, scroll, back, home (via agent-device), or fold/unfold (on foldable Android emulators).",
     inputSchema: {
       type: "object",
       additionalProperties: false,
       required: ["id", "action"],
       properties: {
         id: { type: "string", maxLength: 200 },
-        action: { type: "string", enum: ["press", "click", "fill", "longpress", "scroll", "back", "home"] },
+        action: { type: "string", enum: ["press", "click", "fill", "longpress", "scroll", "back", "home", "fold", "unfold"] },
         target: { type: "string", maxLength: 500, description: "Element @ref, label, or selector for press/click/fill/longpress." },
         text: { type: "string", maxLength: 2000, description: "Text to enter when action is fill." },
         direction: { type: "string", enum: ["up", "down", "left", "right", "top", "bottom"], description: "Scroll direction when action is scroll." },

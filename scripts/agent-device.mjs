@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { promisify } from "node:util";
+import { setFoldPosture } from "./android-fold.mjs";
 import { resolveDevice } from "./devices.mjs";
 import { findAgentDevice } from "./settings.mjs";
 
@@ -131,6 +132,16 @@ export async function deviceOpenApp({ id, app }) {
 
 export async function deviceAct({ id, action, target, text, direction, until, settle = true }) {
   const device = await requireRunningDevice(id);
+  if (action === "fold" || action === "unfold") {
+    if (device.platform !== "android") {
+      throw new Error("Fold and unfold are only supported on foldable Android emulators.");
+    }
+    const posture = action === "fold" ? "closed" : "opened";
+    const fold = await setFoldPosture(device.target, posture);
+    const angleText = typeof fold.hingeAngle === "number" ? ` (${fold.hingeAngle}°)` : "";
+    const verb = action === "fold" ? "Folded" : "Unfolded";
+    return { device, action, fold, output: `${verb} ${device.name}: ${fold.posture}${angleText}.` };
+  }
   const args = buildActArgs({ action, target, text, direction, until, settle });
   const output = await runAgentDevice(device, args);
   return { device, action, output };

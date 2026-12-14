@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readFoldableDisplayConfig, resolveFoldableGrpcTouchSize } from "./android-fold.mjs";
 import { getAndroidSkinResponse, resolveAndroidSkinImage } from "./android-skin.mjs";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "./flutter.mjs";
 
@@ -249,7 +250,11 @@ async function openAcceleratedPreview() {
     return endpoint;
   }
 
-  existingEndpoint(serial);
+  const endpoint = existingEndpoint(serial);
+  const foldableDisplay = readFoldableDisplayConfig(endpoint.avdName, serial);
+  const resolveTouchSize = foldableDisplay
+    ? (image) => resolveFoldableGrpcTouchSize(image.width, image.height, foldableDisplay)
+    : undefined;
   return startServer({
     host, port, serial,
     streamMode: "grpc-screenshot", grpcImageMode: "mmap", encoder: "software",
@@ -257,7 +262,7 @@ async function openAcceleratedPreview() {
   }, {
     serve: serveWithPluginUI,
     openSession: (options) => options.mode === "grpc-screenshot"
-      ? startGrpcSession(options, { runtime: { ensureEndpoint: existingEndpoint } })
+      ? startGrpcSession({ ...options, resolveTouchSize }, { runtime: { ensureEndpoint: existingEndpoint } })
       : startEmuSession(options)
   });
 }
