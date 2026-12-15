@@ -63,6 +63,7 @@ After running `bun run install:local`:
 | `src/devices/android/skin.mjs` | Android AVD skin `layout` parser and bezel image endpoint resolver |
 | `src/ui/` | Modular panel UI (`index.html`, `main.js`, `styles/tokens.css`, `styles/picker.css`, `modules/*.js`), bundled into a single inline `preview.html` at build time |
 | `patches/serve-emu/` | Compact Android UI patch applied to pinned `serve-emu@0.1.0` |
+| `patches/serve-sim/` | Screenshot filename patch applied to pinned `serve-sim` |
 | `patches/expo-device-hub/` | Focused zero-latency gRPC/H.264/scrcpy patches applied to vendored `expo-device-hub` |
 | `build/` | Packaging (`package.mjs`), UI bundling (`bundle-ui.mjs`), syntax/dist checks (`check.mjs`), patch helper (`patch-tool.mjs`), and release archiving (`release.mjs`) |
 | `tests/` | Zero-dependency `node:test` unit suite covering runtime logic, paths, fold/skin parsing, updater, and MCP server |
@@ -70,18 +71,18 @@ After running `bun run install:local`:
 
 See [AGENTS.md](AGENTS.md) for detailed behavior invariants to preserve.
 
-## Editing Upstream Patches (`serve-emu` / `expo-device-hub`)
+## Editing Upstream Patches (`serve-emu` / `serve-sim` / `expo-device-hub`)
 
 Never hand-edit unified `.patch` files. Use the built-in patch workspace helper instead:
 
 ```sh
 # 1. Unpack clean upstream files + apply current patches into .work/serve-emu
-bun run patch:open serve-emu          # or: bun run patch:open expo-device-hub
+bun run patch:open serve-emu          # or: bun run patch:open serve-sim / expo-device-hub
 
 # 2. Edit the real .ts/.tsx/.css/.js files inside .work/<target>/
 
 # 3. Regenerate the unified patch(es) in patches/<target>/
-bun run patch:save serve-emu          # or: bun run patch:save expo-device-hub
+bun run patch:save serve-emu          # or: bun run patch:save serve-sim / expo-device-hub
 
 # 4. Verify the full build applies cleanly
 bun run build && bun run validate
