@@ -15,8 +15,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#architecture--source-map) for the canonica
 - `src/server/` — Stdio MCP server (`index.mjs`), tool schemas & Agent control gating (`tools.mjs`), settings (`settings.mjs`), and GitHub release self-updater (`updater.mjs`).
 - `src/devices/` — Device registry & lifecycle (`registry.mjs`), Tier 2 `agent-device` bridge (`agent-device.mjs`), Flutter hot reload (`flutter.mjs`), iOS wrapper + client overlay (`ios/`), and Android dual-engine streamer, foldable, and skin modules (`android/`).
 - `src/ui/` — Modular panel HTML, shared Light/Dark CSS tokens (`styles/tokens.css`), and ES modules (`modules/`), bundled into a single inline `preview.html` by `build/bundle-ui.mjs`.
-- `src/shared/` — Shared plugin/SDK path helpers (`paths.mjs`) and SVG icon registry (`icons.mjs`).
-- `patches/` — Upstream patches for `serve-emu` and `expo-device-hub` (edit via `bun run patch:open` / `bun run patch:save`, never hand-edit raw diffs).
+- `src/shared/` — Shared plugin/SDK path helpers (`paths.mjs`), screenshot filename helper (`screenshot-name.mjs`), and SVG icon registry (`icons.mjs`).
+- `patches/` — Upstream patches for `serve-emu`, `serve-sim`, and `expo-device-hub` (edit via `bun run patch:open` / `bun run patch:save`, never hand-edit raw diffs).
 - `build/` & `tests/` — Packaging, UI bundling, syntax/layout checks, release archiving, and `node:test` unit suite.
 
 ## Behavior to preserve

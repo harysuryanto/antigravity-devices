@@ -22,11 +22,17 @@ const TARGETS = {
       { patch: "02-h264-zerolatency-flush.patch", paths: ["dist/h264-encoder.js"] },
       { patch: "03-scrcpy-nodelay.patch", paths: ["dist/scrcpy.js"] }
     ]
+  },
+  "serve-sim": {
+    sourceDir: join(root, "node_modules/serve-sim"),
+    patchDir: join(root, "patches/serve-sim"),
+    workDir: join(workRoot, "serve-sim"),
+    saveFiles: [{ patch: "screenshot-filename.patch", paths: ["dist/serve-sim.js"] }]
   }
 };
 
 function usage() {
-  console.error("Usage: node build/patch-tool.mjs <open|save> <serve-emu|expo-device-hub>");
+  console.error("Usage: node build/patch-tool.mjs <open|save> <serve-emu|expo-device-hub|serve-sim>");
   process.exit(1);
 }
 

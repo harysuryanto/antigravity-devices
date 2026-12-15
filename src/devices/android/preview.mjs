@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { runtimeToolPath } from "../../shared/paths.mjs";
+import { screenshotFileName } from "../../shared/screenshot-name.mjs";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "../flutter.mjs";
 import {
   getFoldStatus,
@@ -67,6 +68,25 @@ function saveSettings(settings) {
 }
 
 const initialSettings = readSavedSettings();
+
+let deviceNamePromise = null;
+function androidDeviceName() {
+  deviceNamePromise ??= (async () => {
+    try {
+      const proc = Bun.spawn(["adb", "-s", serial, "emu", "avd", "name"], {
+        stdout: "pipe",
+        stderr: "pipe"
+      });
+      const text = (await new Response(proc.stdout).text()).trim();
+      const code = await proc.exited;
+      const name = text.split(/\r?\n/)[0]?.trim();
+      return code === 0 && name ? name : serial;
+    } catch {
+      return serial;
+    }
+  })();
+  return deviceNamePromise;
+}
 
 function serveWithPluginUI(options) {
   const assets = new Set(readdirSync(join(uiRoot, "assets")));
@@ -253,8 +273,7 @@ function serveWithPluginUI(options) {
         if (code !== 0 || !png || png.byteLength === 0) {
           return Response.json({ ok: false }, { status: 500 });
         }
-        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-        const dest = join(homedir(), "Desktop", `android-screenshot-${stamp}.png`);
+        const dest = join(homedir(), "Desktop", screenshotFileName(await androidDeviceName()));
         writeFileSync(dest, png);
         const preview = "data:image/png;base64," + png.toString("base64");
         return Response.json({ ok: true, path: dest, preview });

@@ -33,6 +33,8 @@ try {
 
   const serveEmu = join(runtime, "node_modules/serve-emu");
   applyPatches(join(root, "patches/serve-emu"), serveEmu);
+  const serveSim = join(runtime, "node_modules/serve-sim");
+  applyPatches(join(root, "patches/serve-sim"), serveSim);
   run(
     process.execPath,
     [
