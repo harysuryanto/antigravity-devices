@@ -15,9 +15,10 @@ import { getAndroidSkinResponse, resolveAndroidSkinImage } from "./skin.mjs";
 
 const [portText, serial] = process.argv.slice(2);
 const port = Number(portText);
-if (!Number.isInteger(port) || port < 1024 || port > 65535 || !/^emulator-\d+$/.test(serial ?? "")) {
-  throw new Error("Expected a local preview port and Android emulator serial.");
+if (!Number.isInteger(port) || port < 1024 || port > 65535 || !/^[A-Za-z0-9._:-]+$/.test(serial ?? "")) {
+  throw new Error("Expected a local preview port and Android device serial.");
 }
+const isEmulator = /^emulator-\d+$/.test(serial);
 
 const host = "127.0.0.1";
 const packageRoot = runtimeToolPath("node_modules/serve-emu");
@@ -73,7 +74,10 @@ let deviceNamePromise = null;
 function androidDeviceName() {
   deviceNamePromise ??= (async () => {
     try {
-      const proc = Bun.spawn(["adb", "-s", serial, "emu", "avd", "name"], {
+      const args = isEmulator
+        ? ["adb", "-s", serial, "emu", "avd", "name"]
+        : ["adb", "-s", serial, "shell", "getprop", "ro.product.model"];
+      const proc = Bun.spawn(args, {
         stdout: "pipe",
         stderr: "pipe"
       });
@@ -242,23 +246,50 @@ function serveWithPluginUI(options) {
         }
       }
       if (request.method === "POST" && url.pathname === "/api/rotate") {
-        const enableAuto = Bun.spawn(
-          ["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"],
+        if (isEmulator) {
+          const enableAuto = Bun.spawn(
+            ["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"],
+            {
+              stdout: "pipe",
+              stderr: "pipe"
+            }
+          );
+          await enableAuto.exited;
+          let code = 0;
+          for (let i = 0; i < 3; i++) {
+            const rot = Bun.spawn(["adb", "-s", serial, "emu", "rotate"], {
+              stdout: "pipe",
+              stderr: "pipe"
+            });
+            code = await rot.exited;
+            if (code !== 0) break;
+          }
+          return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
+        }
+        const curProc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "system", "user_rotation"], {
+          stdout: "pipe",
+          stderr: "pipe"
+        });
+        const curText = (await new Response(curProc.stdout).text()).trim();
+        await curProc.exited;
+        const current = Number.parseInt(curText, 10);
+        const next = Number.isInteger(current) && current >= 0 && current <= 3 ? (current + 1) % 4 : 1;
+        const disableAuto = Bun.spawn(
+          ["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "0"],
           {
             stdout: "pipe",
             stderr: "pipe"
           }
         );
-        await enableAuto.exited;
-        let code = 0;
-        for (let i = 0; i < 3; i++) {
-          const rot = Bun.spawn(["adb", "-s", serial, "emu", "rotate"], {
+        await disableAuto.exited;
+        const setRot = Bun.spawn(
+          ["adb", "-s", serial, "shell", "settings", "put", "system", "user_rotation", String(next)],
+          {
             stdout: "pipe",
             stderr: "pipe"
-          });
-          code = await rot.exited;
-          if (code !== 0) break;
-        }
+          }
+        );
+        const code = await setRot.exited;
         return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
       }
       if (request.method === "POST" && url.pathname === "/api/screenshot-save") {
@@ -349,20 +380,30 @@ async function openAcceleratedPreview() {
     return endpoint;
   }
 
-  const endpoint = existingEndpoint(serial);
-  const foldableDisplay = readFoldableDisplayConfig(endpoint.avdName, serial);
-  const resolveTouchSize = foldableDisplay
-    ? (image) => resolveFoldableGrpcTouchSize(image.width, image.height, foldableDisplay)
-    : undefined;
+  let streamMode = "scrcpy";
+  let inputSource = "scrcpy";
+  let resolveTouchSize;
+  if (isEmulator) {
+    try {
+      const endpoint = existingEndpoint(serial);
+      const foldableDisplay = readFoldableDisplayConfig(endpoint.avdName, serial);
+      resolveTouchSize = foldableDisplay
+        ? (image) => resolveFoldableGrpcTouchSize(image.width, image.height, foldableDisplay)
+        : undefined;
+      streamMode = "grpc-screenshot";
+      inputSource = "grpc";
+    } catch (error) {
+      console.error("Accelerated gRPC capture unavailable; using scrcpy streamer:", error.message);
+    }
+  }
   return startServer(
     {
       host,
       port,
       serial,
-      streamMode: "grpc-screenshot",
-      grpcImageMode: "mmap",
-      encoder: "software",
-      inputSource: "grpc",
+      streamMode,
+      ...(streamMode === "grpc-screenshot" ? { grpcImageMode: "mmap", encoder: "software" } : {}),
+      inputSource,
       maxFps: 60,
       maxSize: initialSettings.maxDimension,
       bitRate: initialSettings.h264Bitrate
@@ -378,7 +419,7 @@ async function openAcceleratedPreview() {
 }
 
 const preview = await openAcceleratedPreview().catch((error) => {
-  console.error("Accelerated gRPC capture unavailable; using the bundled scrcpy streamer:", error.message);
+  console.error("Plugin Android server unavailable; using the bundled scrcpy CLI:", error.message);
 });
 if (preview) {
   for (const signal of ["SIGTERM", "SIGINT"]) {

@@ -4,6 +4,7 @@ import { basename, join, resolve } from "node:path";
 import { findAdbPath, findAvdHome, findSdkRoot, iniValue } from "../../shared/paths.mjs";
 
 function queryAvdName(serial) {
+  if (!/^emulator-\d+$/.test(serial ?? "")) return "";
   try {
     const out = execFileSync(findAdbPath(), ["-s", serial, "emu", "avd", "name"], {
       encoding: "utf8",
