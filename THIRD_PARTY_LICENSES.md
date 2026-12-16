@@ -10,7 +10,7 @@ Distributable plugin packages (`dist/plugin` and release archives) bundle third-
 | --- | --- | --- | --- |
 | [`serve-sim`](https://github.com/EvanBacon/serve-sim) | Apache-2.0 | Evan Bacon | Bundled under `runtime-tools/node_modules/serve-sim` with modifications applied from `patches/serve-sim/screenshot-filename.patch` (Apache-2.0 §4(b)). |
 | [`serve-emu`](https://github.com/jiunshinn/serve-emu) | Apache-2.0 | `serve-emu` contributors | Bundled under `runtime-tools/node_modules/serve-emu` with modifications applied from `patches/serve-emu/compact-ui.patch` (Apache-2.0 §4(b)). |
-| [`scrcpy-server`](https://github.com/Genymobile/scrcpy) | Apache-2.0 | Genymobile | Bundled by `serve-emu` at `runtime-tools/node_modules/serve-emu/vendor/scrcpy-server-v4.0`. |
+| [`scrcpy-server`](https://github.com/Genymobile/scrcpy) | Apache-2.0 | Genymobile | Bundled by `serve-emu` at `runtime-tools/node_modules/serve-emu/vendor/scrcpy-server-v4.0` and copied to `runtime-tools/accelerated-serve-emu/vendor/scrcpy-server-v4.0`. |
 | [`expo-device-hub`](https://github.com/expo/expo-device-hub) (vendored `serve-emu`) | MIT / Apache-2.0 | 650 Industries, Inc. (Expo) / `serve-emu` contributors | Vendored Android gRPC streamer copied to `runtime-tools/accelerated-serve-emu` with modifications applied from `patches/expo-device-hub/*.patch` (Apache-2.0 §4(b)). |
 | Transitive runtime dependencies (`@fastify/busboy`, `inspect-webkit`, `js-tokens`, `loose-envify`, `react`, `react-dom`, `scheduler`, `sonner`, `typescript`, `ws`) | MIT / Apache-2.0 | Respective authors | Individual license files are preserved under `runtime-tools/node_modules/<package>/`. |
 
@@ -37,7 +37,7 @@ Each modified file carries a prominent modification notice at the top of the fil
 
 - `serve-sim` (`patches/serve-sim/screenshot-filename.patch`): `dist/serve-sim.js` — changes saved screenshot filenames to use the simulator name and a local timestamp.
 - `serve-emu` (`patches/serve-emu/compact-ui.patch`): `src/scrcpy.ts`, `src/server.ts`, `src/ui/app.tsx`, `src/ui/components/control-bar.tsx`, `src/ui/components/device-stream.tsx`, `src/ui/components/status-bar.tsx`, `src/ui/lib/stream-worker.ts`, `src/ui/lib/use-stream.ts`, `src/ui/styles.css` — adds compact embedded UI styling, Android device skin & foldable endpoints, Flutter reload endpoint, device-based screenshot filenames, and `TCP_NODELAY`.
-- `expo-device-hub/vendor/serve-emu` (`patches/expo-device-hub/*.patch`): `dist/grpc-session.js`, `dist/h264-encoder.js`, `dist/scrcpy.js` — adds low-latency gRPC pacing, fold touch mapping, zero-latency H.264 access-unit flushing, and `TCP_NODELAY`.
+- `expo-device-hub/vendor/serve-emu` (`patches/expo-device-hub/*.patch`): `dist/grpc-session.js`, `dist/h264-encoder.js`, `dist/scrcpy.js` — adds low-latency gRPC pacing, fold touch mapping, zero-latency H.264 access-unit flushing, `TCP_NODELAY`, `stay_awake=true`, and physical device display-power off (`TYPE_SET_DISPLAY_POWER`).
 
 ---
 
