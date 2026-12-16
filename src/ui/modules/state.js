@@ -1,6 +1,9 @@
 export const els = {
   picker: document.querySelector("#picker"),
   viewer: document.querySelector("#viewer"),
+  devicesMenuBtn: document.querySelector("#devices-menu-btn"),
+  devicesMenu: document.querySelector("#devices-menu"),
+  showMetricsToggle: document.querySelector("#show-metrics-toggle"),
   refresh: document.querySelector("#refresh"),
   stopAll: document.querySelector("#stop-all"),
   back: document.querySelector("#back"),
@@ -51,6 +54,9 @@ export const state = {
   lastRefreshedAt: 0,
   lastActivityAt: Date.now(),
   autoRefreshTimer: 0,
+  deviceMetrics: new Map(),
+  metricsTimer: 0,
+  metricsRefreshing: false,
   busy: "",
   busyDevices: new Map(),
   activeDevice: "",
@@ -61,7 +67,7 @@ export const state = {
   hostPinnedTheme: "",
   currentTheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
   currentVariables: {},
-  settingsState: { agentControl: true, agentDeviceAvailable: false },
+  settingsState: { agentControl: true, showMetrics: false, agentDeviceAvailable: false },
   savingSettings: false,
   updateState: null,
   updateDismissed: false

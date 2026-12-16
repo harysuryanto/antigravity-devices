@@ -1,5 +1,12 @@
 import { PICKER_ICONS as ICONS } from "../../shared/icons.mjs";
-import { destroyFrame, ensureFrame, syncStreamTheme, updateViewerVisibility } from "./frames.js";
+import {
+  clearStreamMetrics,
+  destroyFrame,
+  ensureFrame,
+  postMetricsToFrame,
+  syncStreamTheme,
+  updateViewerVisibility
+} from "./frames.js";
 import { call, parse } from "./mcp-bridge.js";
 import { els, PLATFORMS, showError, state } from "./state.js";
 import { createTabsController } from "./tabs.js";
@@ -7,10 +14,39 @@ import { createTabsController } from "./tabs.js";
 const POLL_STARTING_MS = 3_000;
 const POLL_FOCUSED_MS = 5_000;
 const POLL_UNFOCUSED_MS = 12_000;
+const METRICS_FOCUSED_MS = 3_000;
+const METRICS_UNFOCUSED_MS = 8_000;
 const UNFOCUSED_IDLE_MS = 120_000;
 const REFOCUS_COOLDOWN_MS = 2_000;
 
 let tabsCtrl;
+
+function formatDeviceMetrics(metric) {
+  if (!metric || typeof metric.cpu !== "number" || typeof metric.memoryMb !== "number") return "";
+  const cpuText = metric.cpu < 10 ? `${metric.cpu.toFixed(1)}%` : `${Math.round(metric.cpu)}%`;
+  const memText = metric.memoryMb >= 1024 ? `${(metric.memoryMb / 1024).toFixed(1)} GB` : `${metric.memoryMb} MB`;
+  return `CPU ${cpuText} · Memory ${memText}`;
+}
+
+function getRunningVirtualDevices() {
+  return (state.listing?.devices || []).filter((d) => d.state === "running" && !d.physical);
+}
+
+function getMetricsTargets() {
+  if (!els.picker.hidden) return getRunningVirtualDevices();
+  if (!state.activeDevice) return [];
+  const active =
+    state.openDevices.get(state.activeDevice) || state.listing?.devices?.find((d) => d.id === state.activeDevice);
+  if (!active || active.physical) return [];
+  return [active];
+}
+
+function updateMetricsDom() {
+  for (const el of els.groups.querySelectorAll("[data-metrics-for]")) {
+    const text = formatDeviceMetrics(state.deviceMetrics.get(el.dataset.metricsFor));
+    el.textContent = text || "CPU — · Memory —";
+  }
+}
 
 function makeSkeletonSection(platform) {
   const section = document.createElement("section");
@@ -83,6 +119,15 @@ function makeRow(device) {
   metadata.append(detail);
 
   info.append(titleRow, metadata);
+
+  if (state.settingsState.showMetrics && device.state === "running" && !device.physical) {
+    const metricsEl = document.createElement("span");
+    metricsEl.className = "metadata metrics-line";
+    metricsEl.dataset.metricsFor = device.id;
+    const text = formatDeviceMetrics(state.deviceMetrics.get(device.id));
+    metricsEl.textContent = text || "CPU — · Memory —";
+    info.append(metricsEl);
+  }
 
   const actions = document.createElement("div");
   actions.className = "row-actions";
@@ -277,9 +322,111 @@ export function applyListing(data, { shouldDraw = true, fromToolResult = false }
   state.lastRefreshedAt = Date.now();
   if (changed) state.lastActivityAt = state.lastRefreshedAt;
   const pruned = tabsCtrl.pruneStoppedTabs(data.devices);
+  const runningIds = new Set(data.devices.filter((d) => d.state === "running" && !d.physical).map((d) => d.id));
+  for (const id of [...state.deviceMetrics.keys()]) {
+    if (!runningIds.has(id)) state.deviceMetrics.delete(id);
+  }
   const opened = !fromToolResult || isCurrentServer ? tabsCtrl.openFromAgent(data.lastAgentOpened) : false;
   if (shouldDraw && changed && !pruned && !opened) draw();
+  if (state.settingsState.showMetrics && !els.picker.hidden && runningIds.size > 0 && !state.metricsRefreshing) {
+    void refreshMetrics();
+  }
   return changed;
+}
+
+export function stopMetricsPolling() {
+  if (state.metricsTimer) {
+    clearTimeout(state.metricsTimer);
+    state.metricsTimer = 0;
+  }
+}
+
+function getMetricsPollDelay() {
+  if (
+    !state.connected ||
+    !state.settingsState.showMetrics ||
+    document.hidden ||
+    state.busy ||
+    state.metricsRefreshing ||
+    getMetricsTargets().length === 0
+  ) {
+    return 0;
+  }
+  if (document.hasFocus()) return METRICS_FOCUSED_MS;
+  if (Date.now() - state.lastActivityAt >= UNFOCUSED_IDLE_MS) return 0;
+  return METRICS_UNFOCUSED_MS;
+}
+
+function scheduleMetricsPolling() {
+  stopMetricsPolling();
+  const delay = getMetricsPollDelay();
+  if (!delay) return;
+  state.metricsTimer = setTimeout(() => {
+    state.metricsTimer = 0;
+    void refreshMetrics();
+  }, delay);
+}
+
+export function syncMetricsEnabled(enabled) {
+  if (!enabled) {
+    stopMetricsPolling();
+    state.deviceMetrics.clear();
+    clearStreamMetrics();
+    draw();
+    return;
+  }
+  draw();
+  void refreshMetrics();
+}
+
+async function refreshMetrics() {
+  if (
+    !state.connected ||
+    !state.settingsState.showMetrics ||
+    document.hidden ||
+    state.busy ||
+    state.metricsRefreshing
+  ) {
+    return;
+  }
+  const targets = getMetricsTargets();
+  if (targets.length === 0) {
+    stopMetricsPolling();
+    return;
+  }
+  stopMetricsPolling();
+  state.metricsRefreshing = true;
+  try {
+    const payload = targets.map(({ id, platform, target, name }) => ({ id, platform, target, name }));
+    const data = parse(await call("device_metrics", { devices: payload }));
+    if (data?.metrics && typeof data.metrics === "object") {
+      if (!els.picker.hidden) {
+        const next = new Map();
+        for (const dev of targets) {
+          const entry = data.metrics[dev.id];
+          if (entry && typeof entry.cpu === "number" && typeof entry.memoryMb === "number") {
+            next.set(dev.id, entry);
+          }
+        }
+        state.deviceMetrics = next;
+        updateMetricsDom();
+      } else if (state.activeDevice) {
+        const entry = data.metrics[state.activeDevice];
+        if (entry && typeof entry.cpu === "number" && typeof entry.memoryMb === "number") {
+          state.deviceMetrics.set(state.activeDevice, entry);
+          postMetricsToFrame(state.frames.get(state.activeDevice), formatDeviceMetrics(entry));
+        } else {
+          state.deviceMetrics.delete(state.activeDevice);
+          postMetricsToFrame(state.frames.get(state.activeDevice), "");
+        }
+      }
+    }
+  } catch {
+    // Silent background metrics poll: keep last known values.
+  } finally {
+    state.metricsRefreshing = false;
+    scheduleMetricsPolling();
+  }
 }
 
 export function stopAutoRefresh() {
@@ -287,6 +434,7 @@ export function stopAutoRefresh() {
     clearTimeout(state.autoRefreshTimer);
     state.autoRefreshTimer = 0;
   }
+  stopMetricsPolling();
 }
 
 function getAutoRefreshDelay() {
@@ -308,11 +456,13 @@ function getAutoRefreshDelay() {
 export function scheduleAutoRefresh() {
   stopAutoRefresh();
   const delay = getAutoRefreshDelay();
-  if (!delay) return;
-  state.autoRefreshTimer = setTimeout(() => {
-    state.autoRefreshTimer = 0;
-    void reload({ silent: true });
-  }, delay);
+  if (delay) {
+    state.autoRefreshTimer = setTimeout(() => {
+      state.autoRefreshTimer = 0;
+      void reload({ silent: true });
+    }, delay);
+  }
+  scheduleMetricsPolling();
 }
 
 export function wakeAndRefresh() {
@@ -389,6 +539,7 @@ export function showPicker(focusId) {
     tabsCtrl.drawTabs();
     if (focusId) focusDevice(focusId);
     void reload({ silent: true });
+    void refreshMetrics();
   } else {
     void reload({ restoreFocus: focusId });
   }
@@ -419,6 +570,9 @@ export async function select(device, fromTab = false) {
     els.picker.hidden = true;
     updateViewerVisibility();
     syncStreamTheme();
+    if (state.settingsState.showMetrics) {
+      postMetricsToFrame(state.frames.get(opened.id), formatDeviceMetrics(state.deviceMetrics.get(opened.id)));
+    }
   } catch (error) {
     if (fromTab) {
       state.activeDevice = "";

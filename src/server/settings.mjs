@@ -3,7 +3,8 @@ import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 
 const DEFAULTS = {
-  agentControl: true
+  agentControl: true,
+  showMetrics: false
 };
 
 function configDir() {
@@ -48,7 +49,8 @@ function readStoredSettings() {
     const raw = readFileSync(settingsPath(), "utf8");
     const parsed = JSON.parse(raw);
     return {
-      agentControl: typeof parsed?.agentControl === "boolean" ? parsed.agentControl : DEFAULTS.agentControl
+      agentControl: typeof parsed?.agentControl === "boolean" ? parsed.agentControl : DEFAULTS.agentControl,
+      showMetrics: typeof parsed?.showMetrics === "boolean" ? parsed.showMetrics : DEFAULTS.showMetrics
     };
   } catch {
     return { ...DEFAULTS };
@@ -76,6 +78,12 @@ export function updateSettings(patch) {
       throw new Error("agentControl must be a boolean.");
     }
     next.agentControl = patch.agentControl;
+  }
+  if ("showMetrics" in patch) {
+    if (typeof patch.showMetrics !== "boolean") {
+      throw new Error("showMetrics must be a boolean.");
+    }
+    next.showMetrics = patch.showMetrics;
   }
   const dir = configDir();
   mkdirSync(dir, { recursive: true });

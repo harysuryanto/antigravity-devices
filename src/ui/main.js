@@ -8,9 +8,10 @@ import {
   showPicker,
   stopAllRunning,
   stopAutoRefresh,
+  syncMetricsEnabled,
   wakeAndRefresh
 } from "./modules/picker.js";
-import { loadSettings, toggleAgentControl } from "./modules/settings.js";
+import { loadSettings, toggleAgentControl, toggleShowMetrics } from "./modules/settings.js";
 import { els, showError, state } from "./modules/state.js";
 import { checkUpdate, drawUpdate, runUpdate } from "./modules/updater.js";
 
@@ -20,10 +21,26 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) =>
   syncStreamTheme();
 });
 
+function setDevicesMenuOpen(open) {
+  els.devicesMenu.hidden = !open;
+  els.devicesMenuBtn.setAttribute("aria-expanded", String(open));
+}
+
+els.devicesMenuBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  setDevicesMenuOpen(els.devicesMenu.hidden);
+});
+els.showMetricsToggle.addEventListener("click", () => {
+  void toggleShowMetrics({ onShowMetricsChange: syncMetricsEnabled });
+});
 document.addEventListener("click", (event) => {
+  if (!els.devicesMenu.hidden && !event.target.closest(".title-menu-wrap")) {
+    setDevicesMenuOpen(false);
+  }
   const link = event.target.closest("a[data-external-link]");
   if (!link) return;
   event.preventDefault();
+  setDevicesMenuOpen(false);
   openExternalLink(link.href);
 });
 
@@ -67,6 +84,12 @@ els.clearFilter.addEventListener("click", () => {
   els.filterInput.focus();
 });
 addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !els.devicesMenu.hidden) {
+    event.preventDefault();
+    setDevicesMenuOpen(false);
+    els.devicesMenuBtn.focus();
+    return;
+  }
   if (event.key !== "/" || els.picker.hidden || els.searchWrap.hidden) return;
   const tag = document.activeElement?.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
@@ -88,7 +111,7 @@ addEventListener("message", ({ source, data }) => {
     broadcast({ method: "ui/notifications/initialized" });
     draw();
     void reload();
-    void loadSettings();
+    void loadSettings({ onShowMetricsChange: syncMetricsEnabled });
     void checkUpdate();
     return;
   }

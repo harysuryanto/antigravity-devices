@@ -1149,7 +1149,7 @@ index f3a3749..2173caa 100644
      if (up) sendTouch("up", up, active.id);
      try {
 diff --git a/src/ui/components/status-bar.tsx b/src/ui/components/status-bar.tsx
-index c033495..57611c7 100644
+index c033495..25aebf3 100644
 --- a/src/ui/components/status-bar.tsx
 +++ b/src/ui/components/status-bar.tsx
 @@ -1,3 +1,5 @@
@@ -1172,7 +1172,7 @@ index c033495..57611c7 100644
  export function StatusBar({
    status,
    deviceSize,
-@@ -17,13 +26,72 @@ export function StatusBar({
+@@ -17,13 +26,85 @@ export function StatusBar({
    controlError,
    onDismissError,
  }: Props) {
@@ -1186,7 +1186,20 @@ index c033495..57611c7 100644
 +  const [menuOpen, setMenuOpen] = useState(false);
 +  const [activeMaxDim, setActiveMaxDim] = useState<number>(800);
 +  const [updating, setUpdating] = useState(false);
++  const [metricsText, setMetricsText] = useState("");
 +  const pickerRef = useRef<HTMLDivElement>(null);
++
++  useEffect(() => {
++    const onMessage = (event: MessageEvent) => {
++      if (event.source !== window.parent) return;
++      const data = event.data;
++      if (data && typeof data === "object" && data.type === "ag-metrics") {
++        setMetricsText(typeof data.text === "string" ? data.text.trim() : "");
++      }
++    };
++    window.addEventListener("message", onMessage);
++    return () => window.removeEventListener("message", onMessage);
++  }, []);
 +
 +  useEffect(() => {
 +    if (status !== "streaming") return;
@@ -1252,7 +1265,7 @@ index c033495..57611c7 100644
    const detail = stats
      ? [
          stats.transitMs != null ? `transit ${stats.transitMs}ms` : null,
-@@ -43,18 +111,60 @@ export function StatusBar({
+@@ -43,18 +124,61 @@ export function StatusBar({
          .join(" • ")
      : undefined;
    return (
@@ -1311,6 +1324,7 @@ index c033495..57611c7 100644
 +              ) : null}
 +            </span>
 +            <span className="meta-fps"> · {frameRate}</span>
++            {metricsText ? <span className="meta-fps"> · {metricsText}</span> : null}
 +          </span>
 +        ) : (
 +          <span className="meta-text">{status}</span>

@@ -1,4 +1,5 @@
 import { deviceAct, deviceOpenApp, deviceSnapshot, deviceWait } from "../devices/agent-device.mjs";
+import { collectDeviceMetrics } from "../devices/metrics.mjs";
 import { listDevices, openDevice, screenshotDevice, stopDevice } from "../devices/registry.mjs";
 import { getSettings, updateSettings } from "./settings.mjs";
 import { checkForUpdate, installUpdate } from "./updater.mjs";
@@ -36,6 +37,33 @@ export const baseTools = [
     _meta: appOnly
   },
   {
+    name: "device_metrics",
+    description: "Collect host CPU and memory usage for active local simulators and emulators.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["devices"],
+      properties: {
+        devices: {
+          type: "array",
+          maxItems: 32,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "platform", "target"],
+            properties: {
+              id: { type: "string", maxLength: 200 },
+              platform: { type: "string", enum: ["ios", "android"] },
+              target: { type: "string", maxLength: 200 },
+              name: { type: "string", maxLength: 200 }
+            }
+          }
+        }
+      }
+    },
+    _meta: appOnly
+  },
+  {
     name: "open_device",
     description: "Open the selected device in the picker.",
     inputSchema: deviceIdSchema,
@@ -60,7 +88,8 @@ export const baseTools = [
       type: "object",
       additionalProperties: false,
       properties: {
-        agentControl: { type: "boolean" }
+        agentControl: { type: "boolean" },
+        showMetrics: { type: "boolean" }
       }
     },
     _meta: appOnly
@@ -220,6 +249,8 @@ export function createToolCaller({ notify = () => {} } = {}) {
         case "device_picker":
         case "list_devices":
           return result(await listDevices());
+        case "device_metrics":
+          return result(await collectDeviceMetrics(args?.devices));
         case "open_device":
           if (typeof args?.id !== "string" || args.id.length > 200) throw new Error("Select a device from the list.");
           return result(await openDevice(args.id));

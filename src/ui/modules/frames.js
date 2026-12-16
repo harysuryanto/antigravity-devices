@@ -16,6 +16,27 @@ export function postThemeToFrame(entry) {
   }
 }
 
+export function postMetricsToFrame(entry, text = "") {
+  if (!entry?.origin || !entry.iframe.contentWindow) return;
+  try {
+    entry.iframe.contentWindow.postMessage(
+      {
+        type: "ag-metrics",
+        text
+      },
+      entry.origin
+    );
+  } catch {
+    // Ignore cross-frame timing errors before stream page mounts.
+  }
+}
+
+export function clearStreamMetrics() {
+  for (const entry of state.frames.values()) {
+    postMetricsToFrame(entry, "");
+  }
+}
+
 export function syncStreamTheme() {
   for (const entry of state.frames.values()) {
     postThemeToFrame(entry);

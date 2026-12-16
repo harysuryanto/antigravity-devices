@@ -126,10 +126,18 @@ if (initialTheme === "light" || initialTheme === "dark") {
   document.documentElement.style.colorScheme = initialTheme;
 }
 
+let currentMetricsText = "";
+
 window.addEventListener("message", (event) => {
   if (event.source !== window.parent) return;
   const data = event.data;
-  if (!data || typeof data !== "object" || data.type !== "ag-theme") return;
+  if (!data || typeof data !== "object") return;
+  if (data.type === "ag-metrics") {
+    currentMetricsText = typeof data.text === "string" ? data.text.trim() : "";
+    if (typeof syncState === "function") syncState();
+    return;
+  }
+  if (data.type !== "ag-theme") return;
   if (data.theme === "light" || data.theme === "dark") {
     document.documentElement.dataset.theme = data.theme;
     document.documentElement.style.colorScheme = data.theme;
@@ -605,6 +613,7 @@ function mountShell() {
         } else {
           nextText = "streaming";
         }
+        if (currentMetricsText) nextText += " · " + currentMetricsText;
       }
       if (metaText.textContent !== nextText) metaText.textContent = nextText;
       metaText.title = simName && simName !== "No simulator" ? simName : "";

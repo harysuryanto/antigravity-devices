@@ -451,6 +451,104 @@ button:disabled {
   gap: 0.625rem;
   min-width: 0;
 }
+.title-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.title-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.375rem 0.125rem 0.25rem;
+  margin-left: -0.25rem;
+  border-radius: var(--r-md);
+  border-color: transparent;
+  background: transparent;
+  color: var(--ag-fg);
+}
+.title-menu-btn:hover,
+.title-menu-btn[aria-expanded="true"] {
+  background: var(--ag-hover);
+}
+.title-menu-btn:active {
+  background: var(--ag-press);
+}
+.title-menu-chevron {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--ag-fg-muted);
+  transition: transform 0.14s var(--ease);
+}
+.title-menu-btn[aria-expanded="true"] .title-menu-chevron {
+  transform: rotate(180deg);
+}
+.devices-menu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: -0.25rem;
+  z-index: 20;
+  min-width: 13.5rem;
+  padding: 0.25rem;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--ag-card-border);
+  background: var(--ag-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.devices-menu[hidden] {
+  display: none;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 1.875rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ag-fg);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:hover {
+  background: var(--ag-hover);
+}
+.menu-item:active {
+  background: var(--ag-press);
+}
+.menu-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  color: var(--ag-primary);
+  opacity: 0;
+}
+.menu-toggle[aria-checked="true"] .menu-check {
+  opacity: 1;
+}
+.menu-divider {
+  height: 1px;
+  margin: 0.25rem 0.375rem;
+  background: var(--ag-card-border);
+}
+.menu-version {
+  padding: 0.1875rem 0.5rem;
+  font-size: var(--text-2xs);
+  color: var(--ag-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
 h1 {
   margin: 0;
   font-size: var(--text-base);
@@ -668,6 +766,9 @@ h1 {
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
+}
+.metrics-line {
+  font-size: var(--text-2xs);
 }
 
 /* Row Action Buttons */

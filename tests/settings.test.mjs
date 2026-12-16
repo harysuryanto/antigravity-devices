@@ -12,16 +12,19 @@ test("settings default to agentControl=true and persist updates atomically", () 
 
   try {
     assert.equal(getSettings().agentControl, true);
+    assert.equal(getSettings().showMetrics, false);
 
     const disabled = updateSettings({ agentControl: false });
     assert.equal(disabled.agentControl, false);
     assert.equal(getSettings().agentControl, false);
 
     const persisted = JSON.parse(readFileSync(join(tempDir, "settings.json"), "utf8"));
-    assert.deepEqual(persisted, { agentControl: false });
+    assert.deepEqual(persisted, { agentControl: false, showMetrics: false });
 
-    const enabled = updateSettings({ agentControl: true });
+    const enabled = updateSettings({ agentControl: true, showMetrics: true });
     assert.equal(enabled.agentControl, true);
+    assert.equal(enabled.showMetrics, true);
+    assert.equal(getSettings().showMetrics, true);
   } finally {
     if (previous === undefined) delete process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR;
     else process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR = previous;
@@ -40,6 +43,7 @@ test("settings reject invalid updates and recover from corrupt JSON", () => {
 
     assert.throws(() => updateSettings(null), /Invalid settings update/);
     assert.throws(() => updateSettings({ agentControl: "yes" }), /must be a boolean/);
+    assert.throws(() => updateSettings({ showMetrics: 1 }), /must be a boolean/);
   } finally {
     if (previous === undefined) delete process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR;
     else process.env.ANTIGRAVITY_DEVICES_CONFIG_DIR = previous;
