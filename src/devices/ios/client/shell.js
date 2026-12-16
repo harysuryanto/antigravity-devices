@@ -26,6 +26,7 @@ const handleHidBinary = (bytes) => {
     try {
       const cfg = JSON.parse(utf8Decoder.decode(bytes.subarray(1)));
       if (typeof cfg?.hingeDegrees === "number" && Number.isFinite(cfg.hingeDegrees)) {
+        duoConfirmed = true;
         duoHingeDegrees = cfg.hingeDegrees;
         onDuoStateChange?.();
       }
@@ -44,7 +45,7 @@ const handleHidBinary = (bytes) => {
   }
 };
 
-let duoSeeded = false;
+let duoConfirmed = false;
 const isDuoSession = (session) => {
   const duo = session?.duo;
   if (!duo || typeof duo !== "object") return false;
@@ -57,34 +58,40 @@ const isDuoSession = (session) => {
     duo.renderer === "starting"
   );
 };
-const seedDuoIfNeeded = (ws) => {
-  if (duoSeeded || typeof duoHingeDegrees === "number") return;
+const seedDuoIfNeeded = (ws, attempt = 0) => {
+  if (duoConfirmed || ws.readyState !== WebSocket.OPEN) return;
   fetch("/api/diagnostics", { cache: "no-store" })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
-      if (duoSeeded || typeof duoHingeDegrees === "number") return;
+      if (duoConfirmed || ws.readyState !== WebSocket.OPEN) return;
       const sessions = Array.isArray(data?.sessions) ? data.sessions : [];
-      const session = sessions.find(isDuoSession) || null;
-      if (!session) return;
-      duoSeeded = true;
-      if (typeof session.duo.hinge_degrees === "number" && Number.isFinite(session.duo.hinge_degrees)) {
+      const session = sessions.find(isDuoSession) || (isDuoHint ? sessions[0] || null : null);
+      if (!session) {
+        if (isDuoHint && attempt < 25) {
+          setTimeout(() => seedDuoIfNeeded(ws, attempt + 1), 500);
+        }
+        return;
+      }
+      if (typeof session.duo?.hinge_degrees === "number" && Number.isFinite(session.duo.hinge_degrees)) {
+        duoConfirmed = true;
         duoHingeDegrees = session.duo.hinge_degrees;
         onDuoStateChange?.();
         return;
       }
-      const panel = session.duo.primary_panel || session.duo.active_panel || session.duo.panel;
-      const seedAngle = panel === "cover" ? 0 : 180;
-      duoHingeDegrees = seedAngle;
-      onDuoStateChange?.();
-      if (ws.readyState === WebSocket.OPEN) {
-        const json = new TextEncoder().encode(JSON.stringify({ hinge: seedAngle }));
-        const frame = new Uint8Array(1 + json.length);
-        frame[0] = 14;
-        frame.set(json, 1);
-        ws.send(frame);
+      const panel = session.duo?.primary_panel || session.duo?.active_panel || session.duo?.panel;
+      if (panel === "cover" || panel === "inner") {
+        duoHingeDegrees = panel === "cover" ? 0 : 180;
+        onDuoStateChange?.();
+      }
+      if (isDuoHint && attempt < 25) {
+        setTimeout(() => seedDuoIfNeeded(ws, attempt + 1), 1000);
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      if (isDuoHint && attempt < 25 && ws.readyState === WebSocket.OPEN) {
+        setTimeout(() => seedDuoIfNeeded(ws, attempt + 1), 1000);
+      }
+    });
 };
 
 window.WebSocket = function PatchedWebSocket(url, protocols) {
