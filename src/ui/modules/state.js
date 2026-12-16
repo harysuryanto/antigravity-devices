@@ -52,6 +52,7 @@ export const state = {
   lastActivityAt: Date.now(),
   autoRefreshTimer: 0,
   busy: "",
+  busyDevices: new Map(),
   activeDevice: "",
   lastSeenOpenSeq: 0,
   liveServerInstanceId: "",

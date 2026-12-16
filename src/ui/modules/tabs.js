@@ -4,7 +4,7 @@ import { els, showError, state } from "./state.js";
 
 export function createTabsController({ draw, showPicker, select, scheduleAutoRefresh, stopAutoRefresh }) {
   function activateTab(device) {
-    if (state.busy) return;
+    if (state.busy || state.busyDevices.has(device.id)) return;
     if (!state.frames.has(device.id)) {
       void select(device, true);
       return;
@@ -28,7 +28,7 @@ export function createTabsController({ draw, showPicker, select, scheduleAutoRef
     els.openCount.hidden = state.openDevices.size === 0;
 
     function closeTab(device) {
-      if (state.busy || !state.openDevices.has(device.id)) return;
+      if (state.busy || state.busyDevices.has(device.id) || !state.openDevices.has(device.id)) return;
       const ids = [...state.openDevices.keys()];
       const index = ids.indexOf(device.id);
       const neighbor = state.openDevices.get(ids[index + 1] ?? ids[index - 1] ?? "");
@@ -67,12 +67,13 @@ export function createTabsController({ draw, showPicker, select, scheduleAutoRef
       const item = document.createElement("div");
       item.className = "device-tab";
 
+      const tabBusy = Boolean(state.busy) || state.busyDevices.has(device.id);
       const show = document.createElement("button");
       show.type = "button";
       show.className = "tab-name";
       show.title = device.name;
       show.setAttribute("aria-current", String(state.activeDevice === device.id));
-      show.disabled = Boolean(state.busy);
+      show.disabled = tabBusy;
 
       const label = document.createElement("span");
       label.className = "tab-name-label";
@@ -90,7 +91,7 @@ export function createTabsController({ draw, showPicker, select, scheduleAutoRef
       close.className = "tab-close";
       close.setAttribute("aria-label", "Close " + device.name + " tab");
       close.title = "Close " + device.name + " tab";
-      close.disabled = Boolean(state.busy);
+      close.disabled = tabBusy;
       close.innerHTML = ICONS.close;
       close.addEventListener("click", () => closeTab(device));
 

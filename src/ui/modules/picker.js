@@ -87,14 +87,17 @@ function makeRow(device) {
   const actions = document.createElement("div");
   actions.className = "row-actions";
 
+  const deviceBusy = state.busyDevices.get(device.id);
+  const rowBusy = Boolean(deviceBusy) || Boolean(state.busy);
+
   if (device.state === "running" && !device.physical) {
     const stopBtn = document.createElement("button");
     stopBtn.type = "button";
     stopBtn.className = "stop-btn";
     stopBtn.setAttribute("aria-label", "Stop " + device.name);
     stopBtn.title = "Stop " + device.name;
-    stopBtn.innerHTML = state.busy === "stop:" + device.id ? ICONS.spinner : ICONS.stop;
-    stopBtn.disabled = Boolean(state.busy);
+    stopBtn.innerHTML = deviceBusy === "stop" ? ICONS.spinner : ICONS.stop;
+    stopBtn.disabled = rowBusy;
     stopBtn.addEventListener("click", () => stopOne(device));
     actions.append(stopBtn);
   }
@@ -106,7 +109,7 @@ function makeRow(device) {
   const action = device.state === "stopped" ? "Start" : device.state === "starting" ? "Connect" : "Open";
   open.dataset.variant = device.state === "stopped" ? "secondary" : "primary";
   open.setAttribute("aria-label", action + " " + device.name);
-  if (state.busy === device.id) {
+  if (deviceBusy === "open") {
     open.innerHTML = ICONS.spinner;
     const lbl = document.createElement("span");
     lbl.textContent = action === "Start" ? "Starting…" : "Opening…";
@@ -114,7 +117,7 @@ function makeRow(device) {
   } else {
     open.textContent = action;
   }
-  open.disabled = Boolean(state.busy);
+  open.disabled = rowBusy;
   open.addEventListener("click", () => select(device));
   actions.append(open);
 
@@ -140,7 +143,7 @@ export function draw() {
   els.refresh.dataset.spinning = String(state.busy === "refresh");
   els.stopAll.hidden = !hasRunning;
   els.stopAll.disabled = !state.connected || Boolean(state.busy);
-  els.picker.setAttribute("aria-busy", String(Boolean(state.busy) || !state.listing));
+  els.picker.setAttribute("aria-busy", String(Boolean(state.busy) || state.busyDevices.size > 0 || !state.listing));
 
   if (!state.listing) {
     els.groups.replaceChildren(...PLATFORMS.map(makeSkeletonSection));
@@ -392,13 +395,13 @@ export function showPicker(focusId) {
 }
 
 export async function select(device, fromTab = false) {
-  if (state.busy) return;
+  if (state.busy || state.busyDevices.has(device.id)) return;
   if (!fromTab && device.state === "running" && state.openDevices.has(device.id) && state.frames.has(device.id)) {
     tabsCtrl.activateTab(device);
     return;
   }
   stopAutoRefresh();
-  state.busy = device.id;
+  state.busyDevices.set(device.id, "open");
   showError("");
   draw();
   tabsCtrl.drawTabs();
@@ -424,7 +427,7 @@ export async function select(device, fromTab = false) {
     }
     showError(error.message);
   } finally {
-    state.busy = "";
+    state.busyDevices.delete(device.id);
     draw();
     tabsCtrl.drawTabs(els.picker.hidden || fromTab ? device.id : "");
     if (!els.picker.hidden && !fromTab) focusDevice(device.id);
@@ -433,9 +436,9 @@ export async function select(device, fromTab = false) {
 }
 
 export async function stopOne(device) {
-  if (state.busy) return;
+  if (state.busy || state.busyDevices.has(device.id)) return;
   stopAutoRefresh();
-  state.busy = "stop:" + device.id;
+  state.busyDevices.set(device.id, "stop");
   showError("");
   draw();
   tabsCtrl.drawTabs();
@@ -457,7 +460,7 @@ export async function stopOne(device) {
   } catch (error) {
     showError(error.message);
   } finally {
-    state.busy = "";
+    state.busyDevices.delete(device.id);
     draw();
     tabsCtrl.drawTabs();
     scheduleAutoRefresh();
