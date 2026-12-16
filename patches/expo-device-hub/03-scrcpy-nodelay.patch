@@ -1,5 +1,5 @@
 diff --git a/dist/scrcpy.js b/dist/scrcpy.js
-index 90f90ad..d00f48a 100644
+index 90f90ad..25d2685 100644
 --- a/dist/scrcpy.js
 +++ b/dist/scrcpy.js
 @@ -1,3 +1,4 @@
@@ -15,3 +15,24 @@ index 90f90ad..d00f48a 100644
          let settled = false;
          const finish = (callback)=>{
              if (settled) return;
+@@ -710,6 +712,7 @@ async function startScrcpyTransport(opts, deps, video) {
+                 ] : []
+             ] : [],
+             "clipboard_autosync=false",
++            "stay_awake=true",
+             "cleanup=true"
+         ].filter((arg)=>!SCRCPY_SERVER_DEFAULT_ARGS.has(arg)));
+         childSettled = false;
+@@ -740,6 +743,12 @@ async function startScrcpyTransport(opts, deps, video) {
+         controlSock = await withDeadline(runtime, startupController.signal, timeouts.connectMs, "connecting scrcpy control socket", (signal)=>runtime.connect(localPort, timeouts.connectMs, signal));
+         throwIfAborted(startupController.signal, "scrcpy startup aborted");
+         controlSock.on("data", ()=>{});
++        if (video && !/^emulator-\d+$/.test(serial)) {
++            controlSock.write(Buffer.from([
++                10,
++                0
++            ]));
++        }
+         if (!video) {
+             startupComplete = true;
+             return {
