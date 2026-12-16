@@ -422,11 +422,41 @@ const preview = await openAcceleratedPreview().catch((error) => {
   console.error("Plugin Android server unavailable; using the bundled scrcpy CLI:", error.message);
 });
 if (preview) {
+  let idleMonitor = null;
+  let stopping = false;
+  const shutdown = async () => {
+    if (stopping) return;
+    stopping = true;
+    if (idleMonitor) clearInterval(idleMonitor);
+    await preview.stop();
+    process.exit(0);
+  };
   for (const signal of ["SIGTERM", "SIGINT"]) {
-    process.once(signal, async () => {
-      await preview.stop();
-      process.exit(0);
-    });
+    process.once(signal, shutdown);
+  }
+  if (!isEmulator) {
+    let hadClient = false;
+    let idleSince = 0;
+    idleMonitor = setInterval(async () => {
+      if (stopping) return;
+      try {
+        const res = await fetch(`http://${host}:${port}/health`, { signal: AbortSignal.timeout(800) });
+        const data = res.ok ? await res.json() : null;
+        const clients = typeof data?.clients === "number" ? data.clients : 0;
+        if (clients > 0) {
+          hadClient = true;
+          idleSince = 0;
+        } else if (hadClient) {
+          if (!idleSince) idleSince = Date.now();
+          if (Date.now() - idleSince >= 3_000) {
+            void shutdown();
+          }
+        }
+      } catch {
+        // Ignore transient health check errors.
+      }
+    }, 1_000);
+    idleMonitor.unref?.();
   }
 } else {
   process.argv = [
