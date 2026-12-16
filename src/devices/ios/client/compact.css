@@ -87,6 +87,29 @@ body {
     width 340ms var(--ease),
     height 340ms var(--ease) !important;
 }
+html[data-ag-duo-loading="true"] #root [data-device-chrome] {
+  aspect-ratio: 2007 / 2853 !important;
+  width: min(100cqw, calc(100cqh * 0.70347)) !important;
+  height: min(100cqh, calc(100cqw / 0.70347)) !important;
+  border-radius: 28px !important;
+  corner-shape: round !important;
+  transition: none !important;
+}
+html[data-ag-duo-loading="true"] #root [data-device-chrome] > *,
+html[data-ag-duo-loading="true"] #root [data-device-chrome] * {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  border-radius: 28px !important;
+  corner-shape: round !important;
+  transition: none !important;
+}
+html[data-ag-duo-loading="true"] #root [data-device-chrome] > div,
+html[data-ag-duo-loading="true"] #root [data-device-chrome] div[style*="aspect-ratio"],
+html[data-ag-duo-loading="true"] #root [data-device-chrome] div[style*="width"] {
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+}
 #root [data-device-chrome][data-ag-fold-anim="folding"] {
   transform-origin: center center;
   animation: ag-ios-fold-close 480ms var(--ease) both;
@@ -94,22 +117,6 @@ body {
 #root [data-device-chrome][data-ag-fold-anim="unfolding"] {
   transform-origin: center center;
   animation: ag-ios-fold-open 480ms var(--ease) both;
-}
-.ag-ios-fold-crease {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 8;
-  border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    transparent 34%,
-    rgba(0, 0, 0, 0.36) 47.5%,
-    rgba(255, 255, 255, 0.22) 50%,
-    rgba(0, 0, 0, 0.36) 52.5%,
-    transparent 66%
-  );
-  animation: ag-ios-fold-crease 480ms var(--ease) both;
 }
 #ag-ios-fold .ag-ios-fold-icon {
   display: inline-flex;
@@ -289,26 +296,11 @@ body {
     transform: rotateY(0deg) scaleX(1) scale(1);
   }
 }
-@keyframes ag-ios-fold-crease {
-  0% {
-    opacity: 0;
-    transform: scaleX(0.35);
-  }
-  35% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleX(1.25);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   #root [data-device-chrome] {
     transition: none !important;
   }
-  #root [data-device-chrome][data-ag-fold-anim],
-  .ag-ios-fold-crease {
+  #root [data-device-chrome][data-ag-fold-anim] {
     animation: none !important;
   }
 }

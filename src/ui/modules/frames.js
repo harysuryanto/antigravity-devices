@@ -57,6 +57,9 @@ export function ensureFrame(device, url) {
   iframe.addEventListener("load", () => postThemeToFrame(entry));
   url.searchParams.set("layout", "compact");
   url.searchParams.set("theme", state.currentTheme);
+  if (device.platform === "ios" && /\bduo\b/i.test(device.name || "")) {
+    url.searchParams.set("duo", "1");
+  }
   iframe.src = url.href;
   els.viewer.append(iframe);
   state.frames.set(device.id, entry);

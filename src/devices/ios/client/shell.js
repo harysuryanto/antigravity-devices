@@ -1,5 +1,11 @@
 import { IOS_STAGE_ICONS } from "../../../shared/icons.mjs";
 
+const isDuoHint = new URLSearchParams(window.location.search).get("duo") === "1";
+if (isDuoHint) {
+  document.documentElement.dataset.agDuoLoading = "true";
+  document.documentElement.style.setProperty("--ag-device-ar", "0.703470");
+}
+
 const OrigWebSocket = window.WebSocket;
 let activeHidWs = null;
 let duoHingeDegrees = null;
@@ -39,6 +45,18 @@ const handleHidBinary = (bytes) => {
 };
 
 let duoSeeded = false;
+const isDuoSession = (session) => {
+  const duo = session?.duo;
+  if (!duo || typeof duo !== "object") return false;
+  return (
+    (typeof duo.hinge_degrees === "number" && Number.isFinite(duo.hinge_degrees)) ||
+    typeof duo.primary_panel === "string" ||
+    typeof duo.followed_cover === "boolean" ||
+    duo.has_capture_frame === true ||
+    duo.renderer === "ready" ||
+    duo.renderer === "starting"
+  );
+};
 const seedDuoIfNeeded = (ws) => {
   if (duoSeeded || typeof duoHingeDegrees === "number") return;
   fetch("/api/diagnostics", { cache: "no-store" })
@@ -46,15 +64,15 @@ const seedDuoIfNeeded = (ws) => {
     .then((data) => {
       if (duoSeeded || typeof duoHingeDegrees === "number") return;
       const sessions = Array.isArray(data?.sessions) ? data.sessions : [];
-      const session = sessions.find((s) => s?.duo) || null;
-      if (!session?.duo) return;
+      const session = sessions.find(isDuoSession) || null;
+      if (!session) return;
       duoSeeded = true;
       if (typeof session.duo.hinge_degrees === "number" && Number.isFinite(session.duo.hinge_degrees)) {
         duoHingeDegrees = session.duo.hinge_degrees;
         onDuoStateChange?.();
         return;
       }
-      const panel = session.duo.panel || session.duo.active_panel || session.duo.primary_panel;
+      const panel = session.duo.primary_panel || session.duo.active_panel || session.duo.panel;
       const seedAngle = panel === "cover" ? 0 : 180;
       duoHingeDegrees = seedAngle;
       onDuoStateChange?.();
@@ -343,17 +361,11 @@ function mountShell() {
     if (!chrome) return;
     if (foldAnimTimer) clearTimeout(foldAnimTimer);
     chrome.removeAttribute("data-ag-fold-anim");
-    chrome.querySelector(".ag-ios-fold-crease")?.remove();
     void chrome.offsetWidth;
     chrome.setAttribute("data-ag-fold-anim", dir);
-    const crease = document.createElement("div");
-    crease.className = "ag-ios-fold-crease";
-    crease.setAttribute("aria-hidden", "true");
-    chrome.appendChild(crease);
     foldAnimTimer = setTimeout(() => {
       foldAnimTimer = null;
       chrome.removeAttribute("data-ag-fold-anim");
-      crease.remove();
     }, 520);
   };
 
@@ -539,10 +551,18 @@ function mountShell() {
   };
 
   const syncUi = () => {
+    const pill = q('[data-testid="stream-status-pill"]');
+    const pillText = pill?.textContent?.trim() || "";
+    const isLive = pillText === "live";
+    if (isDuoHint) {
+      if (isLive) delete document.documentElement.dataset.agDuoLoading;
+      else document.documentElement.dataset.agDuoLoading = "true";
+    }
+
     const deviceEl = q("[data-device-chrome]");
     if (deviceEl) {
       const ar = parseAspectRatio(deviceEl.style.aspectRatio || getComputedStyle(deviceEl).aspectRatio);
-      if (ar) {
+      if (ar && (!isDuoHint || isLive || ar >= 0.6)) {
         const nextAr = ar.toFixed(6);
         if (nextAr !== lastDeviceAr) {
           lastDeviceAr = nextAr;
@@ -551,9 +571,6 @@ function mountShell() {
       }
     }
 
-    const pill = q('[data-testid="stream-status-pill"]');
-    const pillText = pill?.textContent?.trim() || "";
-    const isLive = pillText === "live";
     if (!isLive) {
       currentFps = null;
       streamWidth = 0;
