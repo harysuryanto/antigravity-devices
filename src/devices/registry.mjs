@@ -108,29 +108,78 @@ async function avdDetail(name) {
   return formatAndroidDetail(release, api);
 }
 
+export function isEmulatorSerial(serial) {
+  return /^emulator-\d+$/.test(serial ?? "");
+}
+
+export function parseAdbDevices(output) {
+  if (typeof output !== "string") return [];
+  const serials = [];
+  for (const line of output.split(/\r?\n/)) {
+    const match = line.match(/^([A-Za-z0-9._:-]+)[ \t]+device(?:[ \t].*)?$/);
+    if (match && match[1] !== "List") serials.push(match[1]);
+  }
+  return serials;
+}
+
+export function formatPhysicalAndroidName({ marketname, manufacturer, model, serial }) {
+  const clean = (value) => (typeof value === "string" ? value.trim() : "");
+  const market = clean(marketname);
+  if (market) return market;
+  const mod = clean(model);
+  const mfg = clean(manufacturer);
+  if (mod && mfg) {
+    if (mod.toLowerCase().startsWith(mfg.toLowerCase())) return mod;
+    return `${mfg} ${mod}`;
+  }
+  if (mod) return mod;
+  return clean(serial) || "Android device";
+}
+
 async function runningAndroid() {
   const output = await adb(["devices"]);
-  const serials = [...output.matchAll(/^(emulator-\d+)\s+device\s*$/gm)].map((match) => match[1]);
+  const serials = parseAdbDevices(output);
   return Promise.all(
     serials.map(async (serial) => {
-      const [name, release, api] = await Promise.all([
-        adb(["-s", serial, "emu", "avd", "name"])
-          .then((output) => output.split(/\r?\n/)[0].trim())
-          .catch(() => ""),
+      const physical = !isEmulatorSerial(serial);
+      const [release, api] = await Promise.all([
         adb(["-s", serial, "shell", "getprop", "ro.build.version.release"])
-          .then((output) => output.trim())
+          .then((out) => out.trim())
           .catch(() => ""),
         adb(["-s", serial, "shell", "getprop", "ro.build.version.sdk"])
-          .then((output) => output.trim())
+          .then((out) => out.trim())
           .catch(() => "")
       ]);
-      return { serial, name, release, api };
+      if (physical) {
+        const [marketname, manufacturer, model] = await Promise.all([
+          adb(["-s", serial, "shell", "getprop", "ro.product.marketname"])
+            .then((out) => out.trim())
+            .catch(() => ""),
+          adb(["-s", serial, "shell", "getprop", "ro.product.manufacturer"])
+            .then((out) => out.trim())
+            .catch(() => ""),
+          adb(["-s", serial, "shell", "getprop", "ro.product.model"])
+            .then((out) => out.trim())
+            .catch(() => "")
+        ]);
+        const name = formatPhysicalAndroidName({ marketname, manufacturer, model, serial });
+        return { serial, name, release, api, physical: true };
+      }
+      const name = await adb(["-s", serial, "emu", "avd", "name"])
+        .then((out) => out.split(/\r?\n/)[0].trim())
+        .catch(() => "");
+      return { serial, name, release, api, physical: false };
     })
   );
 }
 
 async function listAndroid() {
-  const [running, avds] = await Promise.all([runningAndroid(), run(emulator, ["-list-avds"])]);
+  const [runningResult, avdsResult] = await Promise.allSettled([runningAndroid(), run(emulator, ["-list-avds"])]);
+  if (runningResult.status === "rejected" && avdsResult.status === "rejected") {
+    throw runningResult.reason;
+  }
+  const running = runningResult.status === "fulfilled" ? runningResult.value : [];
+  const avds = avdsResult.status === "fulfilled" ? avdsResult.value : "";
   const names = new Set(
     avds
       .split(/\r?\n/)
@@ -139,7 +188,19 @@ async function listAndroid() {
   );
   const found = new Set();
   const devices = await Promise.all(
-    running.map(async ({ serial, name, release, api }) => {
+    running.map(async ({ serial, name, release, api, physical }) => {
+      if (physical) {
+        const baseDetail = release || api ? formatAndroidDetail(release, api) : "Android device";
+        return {
+          id: "android:" + serial,
+          target: serial,
+          name,
+          platform: "android",
+          detail: baseDetail + " · Physical",
+          state: "running",
+          physical: true
+        };
+      }
       // If multiple instances of an AVD are open, keep each visible and addressable.
       const primary = name && !found.has(name);
       if (name) found.add(name);
@@ -371,7 +432,7 @@ async function stop(id) {
     }
   }
 
-  if (device.state !== "stopped") {
+  if (device.state !== "stopped" && !device.physical) {
     if (device.platform === "ios") {
       try {
         await run("/usr/bin/xcrun", ["simctl", "shutdown", device.target], 20_000);

@@ -87,7 +87,7 @@ function makeRow(device) {
   const actions = document.createElement("div");
   actions.className = "row-actions";
 
-  if (device.state === "running") {
+  if (device.state === "running" && !device.physical) {
     const stopBtn = document.createElement("button");
     stopBtn.type = "button";
     stopBtn.className = "stop-btn";
@@ -124,7 +124,9 @@ function makeRow(device) {
 
 function matchesFilter(device, needle) {
   if (!needle) return true;
-  const haystack = [device.name, device.detail, device.state, device.platform].join(" ").toLowerCase();
+  const haystack = [device.name, device.detail, device.state, device.platform, device.physical ? "physical" : ""]
+    .join(" ")
+    .toLowerCase();
   return haystack.includes(needle);
 }
 
@@ -133,7 +135,7 @@ export function focusDevice(id) {
 }
 
 export function draw() {
-  const hasRunning = Boolean(state.listing?.devices?.some((d) => d.state === "running"));
+  const hasRunning = Boolean(state.listing?.devices?.some((d) => d.state === "running" && !d.physical));
   els.refresh.disabled = !state.connected || Boolean(state.busy);
   els.refresh.dataset.spinning = String(state.busy === "refresh");
   els.stopAll.hidden = !hasRunning;
@@ -464,7 +466,7 @@ export async function stopOne(device) {
 
 export async function stopAllRunning() {
   if (state.busy) return;
-  const running = (state.listing?.devices || []).filter((d) => d.state === "running");
+  const running = (state.listing?.devices || []).filter((d) => d.state === "running" && !d.physical);
   if (!running.length) return;
   stopAutoRefresh();
   state.busy = "stop-all";

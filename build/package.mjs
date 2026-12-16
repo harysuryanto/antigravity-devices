@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeUiBundles } from "./bundle-ui.mjs";
@@ -49,6 +49,9 @@ try {
 
   const accelerated = join(runtime, "accelerated-serve-emu");
   cpSync(join(root, "node_modules/expo-device-hub/vendor/serve-emu"), accelerated, { recursive: true });
+  if (existsSync(join(serveEmu, "vendor"))) {
+    cpSync(join(serveEmu, "vendor"), join(accelerated, "vendor"), { recursive: true });
+  }
   applyPatches(join(root, "patches/expo-device-hub"), accelerated);
 
   cpSync(join(root, "bin"), join(stage, "bin"), { recursive: true });
