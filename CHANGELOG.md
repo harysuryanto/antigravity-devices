@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-18
+
+### Added
+- Portrait/landscape rotation toggle with dynamic icon and linear rotation transition.
+- Full picker chrome with 1:1 loading skeletons while devices load, plus `Escape` to unfocus the search field.
+
+### Changed
+- Cut preview time-to-first-frame, tab-switch, and MCP tool latency; pool Android mmap frame buffers, throttle iOS static MJPEG resends, and refresh `maxFps` in the background.
+
+### Fixed
+- Fix Android landscape orientation handling during rotation.
+- Prevent white flash on initial dark mode panel load.
+- Add PNG and ICO favicons to `site/` for Google Search.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added
