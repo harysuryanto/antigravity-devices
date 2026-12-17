@@ -27,6 +27,10 @@
 }
 
 html {
+  background: var(--color-background-primary, transparent);
+}
+html[data-theme],
+html[data-theme] body {
   background: var(--ag-bg);
 }
 body {
@@ -37,7 +41,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--ag-bg);
+  background: var(--color-background-primary, transparent);
   color: var(--ag-fg);
   font-family: var(--ag-font);
   font-size: var(--text-base);
