@@ -32,8 +32,6 @@ const settingsPath = join(
   "android-settings.json"
 );
 
-const MAX_FPS_CACHE_TTL_MS = 10 * 60_000;
-
 function readSavedSettings() {
   const defaults = { maxDimension: 800, h264Bitrate: 4_000_000, maxFps: null, maxFpsCheckedAt: 0 };
   try {
@@ -84,10 +82,10 @@ let maxFps = initialSettings.maxFps;
 if (maxFps === null) {
   maxFps = detectMonitorMaxFps();
   saveSettings({ maxFps, maxFpsCheckedAt: Date.now() });
-} else if (Date.now() - initialSettings.maxFpsCheckedAt > MAX_FPS_CACHE_TTL_MS) {
+} else {
   setTimeout(() => {
     const fresh = detectMonitorMaxFps();
-    saveSettings({ maxFps: fresh, maxFpsCheckedAt: Date.now() });
+    if (fresh !== maxFps) saveSettings({ maxFps: fresh, maxFpsCheckedAt: Date.now() });
   }, 0).unref?.();
 }
 

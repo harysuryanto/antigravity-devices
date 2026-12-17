@@ -39,7 +39,7 @@ let agentOpenSeq = 0;
 let lastAgentOpened = null;
 const children = new Map();
 
-function invalidateDeviceCache() {
+export function invalidateDeviceCache() {
   cachedListing = null;
   cachedListingAt = 0;
 }
