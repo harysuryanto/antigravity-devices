@@ -6,7 +6,9 @@ import {
   extractEmulatorMatch,
   extractSimulatorUdid,
   parsePsEnvOutput,
-  parsePsTable
+  parsePsTable,
+  parseTopMemOutput,
+  parseTopMemValue
 } from "../src/devices/metrics.mjs";
 
 test("parsePsTable parses macOS ps output rows", () => {
@@ -85,5 +87,48 @@ test("computeDeviceMetrics maps iOS process trees and Android qemu instances by 
     [`ios:${udid}`]: { cpu: 8.4, memoryMb: 500 },
     "avd:Pixel_8": { cpu: 22.6, memoryMb: 1536 },
     "android:emulator-5556": { cpu: 14.1, memoryMb: 1024 }
+  });
+});
+
+test("parseTopMemValue and parseTopMemOutput parse macOS top phys_footprint values", () => {
+  assert.equal(parseTopMemValue("0B"), 0);
+  assert.equal(parseTopMemValue("512B"), 0.5);
+  assert.equal(parseTopMemValue("4096K"), 4096);
+  assert.equal(parseTopMemValue("12M+"), 12 * 1024);
+  assert.equal(parseTopMemValue("1.5G-"), 1.5 * 1024 * 1024);
+  assert.equal(parseTopMemValue("invalid"), null);
+
+  const sample = [
+    "Processes: 512 total, 2 running, 510 sleeping, 2400 threads",
+    "2026/12/17 15:30:00",
+    "PhysMem: 12G used (2048M wired, 3072M compressor), 4096M unused.",
+    "",
+    "PID    MEM",
+    "100    24M",
+    "101    128M+",
+    "200    1024M-"
+  ].join("\n");
+
+  const map = parseTopMemOutput(sample);
+  assert.equal(map.get(100), 24 * 1024);
+  assert.equal(map.get(101), 128 * 1024);
+  assert.equal(map.get(200), 1024 * 1024);
+  assert.equal(map.size, 3);
+});
+
+test("aggregateProcessTree prefers phys_footprint over rssKb and falls back when missing", () => {
+  const procs = [
+    { pid: 10, ppid: 1, cpu: 1.5, rssKb: 500 * 1024, args: "launchd_sim" },
+    { pid: 11, ppid: 10, cpu: 4.2, rssKb: 800 * 1024, args: "SpringBoard" },
+    { pid: 12, ppid: 11, cpu: 2.3, rssKb: 50 * 1024, args: "MyApp" }
+  ];
+  const footprint = new Map([
+    [10, 20 * 1024],
+    [11, 130 * 1024]
+  ]);
+  // PID 12 is missing from footprint map, so it falls back to rssKb (50 MB)
+  assert.deepEqual(aggregateProcessTree(procs, [10], footprint), {
+    cpu: 8,
+    memoryMb: 200
   });
 });

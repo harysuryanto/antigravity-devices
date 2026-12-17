@@ -4,6 +4,44 @@ import { promisify } from "node:util";
 const exec = promisify(execFile);
 const PS_TIMEOUT_MS = 4_000;
 const PS_MAX_BUFFER = 8 * 1024 * 1024;
+const TOP_TIMEOUT_MS = 4_000;
+const TOP_MAX_BUFFER = 8 * 1024 * 1024;
+
+const MEM_UNIT_KB = {
+  B: 1 / 1024,
+  K: 1,
+  M: 1024,
+  G: 1024 * 1024,
+  T: 1024 * 1024 * 1024
+};
+
+export function parseTopMemValue(token) {
+  if (typeof token !== "string") return null;
+  const match = token.trim().match(/^(\d+(?:\.\d+)?)([BKMGT])[+-]?$/i);
+  if (!match) return null;
+  const value = Number(match[1]);
+  const mult = MEM_UNIT_KB[match[2].toUpperCase()];
+  if (!Number.isFinite(value) || !mult) return null;
+  return value * mult;
+}
+
+export function parseTopMemOutput(output) {
+  const byPid = new Map();
+  if (typeof output !== "string" || !output.trim()) return byPid;
+  let inTable = false;
+  for (const line of output.split(/\r?\n/)) {
+    if (!inTable) {
+      if (/^\s*PID\s+MEM\b/i.test(line)) inTable = true;
+      continue;
+    }
+    const match = line.match(/^\s*(\d+)\s+(\S+)/);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    const kb = parseTopMemValue(match[2]);
+    if (kb !== null) byPid.set(pid, kb);
+  }
+  return byPid;
+}
 
 export function parsePsTable(output) {
   if (typeof output !== "string" || !output.trim()) return [];
@@ -72,7 +110,7 @@ export function parsePsEnvOutput(output) {
   return byPid;
 }
 
-export function aggregateProcessTree(processes, rootPids) {
+export function aggregateProcessTree(processes, rootPids, footprintKbByPid = null) {
   const byPid = new Map();
   const children = new Map();
   for (const proc of processes) {
@@ -88,7 +126,7 @@ export function aggregateProcessTree(processes, rootPids) {
   const visited = new Set();
   const stack = [...rootPids];
   let cpu = 0;
-  let rssKb = 0;
+  let memKb = 0;
   while (stack.length > 0) {
     const pid = stack.pop();
     if (visited.has(pid)) continue;
@@ -96,7 +134,7 @@ export function aggregateProcessTree(processes, rootPids) {
     const proc = byPid.get(pid);
     if (!proc) continue;
     cpu += proc.cpu;
-    rssKb += proc.rssKb;
+    memKb += footprintKbByPid?.has(pid) ? footprintKbByPid.get(pid) : proc.rssKb;
     const kids = children.get(pid);
     if (kids) {
       for (const kid of kids) {
@@ -106,11 +144,11 @@ export function aggregateProcessTree(processes, rootPids) {
   }
   return {
     cpu: Math.round(cpu * 10) / 10,
-    memoryMb: Math.round(rssKb / 1024)
+    memoryMb: Math.round(memKb / 1024)
   };
 }
 
-export function computeDeviceMetrics(devices, processes, simPidToUdid = new Map()) {
+export function computeDeviceMetrics(devices, processes, simPidToUdid = new Map(), footprintKbByPid = null) {
   const metrics = {};
   if (!Array.isArray(devices) || devices.length === 0 || !Array.isArray(processes) || processes.length === 0) {
     return metrics;
@@ -141,7 +179,7 @@ export function computeDeviceMetrics(devices, processes, simPidToUdid = new Map(
       const udid = String(device.target || "").toUpperCase();
       const roots = udid ? simRootsByUdid.get(udid) : null;
       if (roots && roots.length > 0) {
-        metrics[device.id] = aggregateProcessTree(processes, roots);
+        metrics[device.id] = aggregateProcessTree(processes, roots, footprintKbByPid);
       }
       continue;
     }
@@ -160,7 +198,7 @@ export function computeDeviceMetrics(devices, processes, simPidToUdid = new Map(
       }
       if (matched) {
         usedQemuPids.add(matched.pid);
-        metrics[device.id] = aggregateProcessTree(processes, [matched.pid]);
+        metrics[device.id] = aggregateProcessTree(processes, [matched.pid], footprintKbByPid);
       }
     }
   }
@@ -176,6 +214,14 @@ async function runPs(args) {
   return stdout;
 }
 
+async function runTop(args) {
+  const { stdout } = await exec("/usr/bin/top", args, {
+    timeout: TOP_TIMEOUT_MS,
+    maxBuffer: TOP_MAX_BUFFER
+  });
+  return stdout;
+}
+
 export async function collectDeviceMetrics(devices) {
   const targets = Array.isArray(devices)
     ? devices.filter(
@@ -184,7 +230,12 @@ export async function collectDeviceMetrics(devices) {
     : [];
   if (targets.length === 0) return { metrics: {} };
 
-  const psOutput = await runPs(["-axo", "pid=,ppid=,%cpu=,rss=,args="]);
+  const [psOutput, footprintKbByPid] = await Promise.all([
+    runPs(["-axo", "pid=,ppid=,%cpu=,rss=,args="]),
+    runTop(["-l", "1", "-stats", "pid,mem"])
+      .then((out) => parseTopMemOutput(out))
+      .catch(() => null)
+  ]);
   const processes = parsePsTable(psOutput);
 
   const simPidToUdid = new Map();
@@ -205,5 +256,5 @@ export async function collectDeviceMetrics(devices) {
     }
   }
 
-  return { metrics: computeDeviceMetrics(targets, processes, simPidToUdid) };
+  return { metrics: computeDeviceMetrics(targets, processes, simPidToUdid, footprintKbByPid) };
 }
