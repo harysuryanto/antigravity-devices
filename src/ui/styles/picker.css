@@ -875,6 +875,10 @@ h1 {
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
+.skeleton-count {
+  width: 2.5rem;
+  height: 0.75rem;
+}
 .skeleton-name {
   width: 8.5rem;
   height: 0.8125rem;

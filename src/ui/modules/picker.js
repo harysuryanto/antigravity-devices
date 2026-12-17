@@ -59,7 +59,10 @@ function makeSkeletonSection(platform) {
   const label = document.createElement("span");
   label.textContent = platform.label;
   title.append(label);
-  header.append(title);
+  const count = document.createElement("span");
+  count.className = "skeleton-bar skeleton-count";
+  count.setAttribute("aria-hidden", "true");
+  header.append(title, count);
   section.append(header);
 
   const list = document.createElement("ul");
@@ -191,11 +194,16 @@ export function draw() {
   els.picker.setAttribute("aria-busy", String(Boolean(state.busy) || state.busyDevices.size > 0 || !state.listing));
 
   if (!state.listing) {
+    els.searchWrap.hidden = false;
+    els.filterInput.disabled = true;
+    els.clearFilter.hidden = true;
+    els.searchKbd.hidden = false;
     els.groups.replaceChildren(...PLATFORMS.map(makeSkeletonSection));
     return;
   }
 
   const totalDevices = state.listing.devices.length;
+  els.filterInput.disabled = false;
   els.searchWrap.hidden = totalDevices === 0 && !state.filterQuery;
   els.clearFilter.hidden = !state.filterQuery;
   els.searchKbd.hidden = Boolean(state.filterQuery);
