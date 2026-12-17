@@ -54,6 +54,7 @@ function checkDistPackage() {
           "src/server/settings.mjs",
           "src/server/updater.mjs",
           "src/shared/paths.mjs",
+          "src/shared/display-fps.mjs",
           "src/shared/icons.mjs",
           "src/devices/registry.mjs",
           "src/devices/agent-device.mjs",

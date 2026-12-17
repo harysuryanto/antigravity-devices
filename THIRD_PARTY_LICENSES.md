@@ -37,7 +37,7 @@ Each modified file carries a prominent modification notice at the top of the fil
 
 - `serve-sim` (`patches/serve-sim/screenshot-filename.patch`): `dist/serve-sim.js` — changes saved screenshot filenames to use the simulator name and a local timestamp, initializes a default iPhone Duo hinge angle on 3D stream attach before `devicectl` reports one, and increases the Duo 3D first-frame and render timeouts for cold-start warmup.
 - `serve-emu` (`patches/serve-emu/compact-ui.patch`): `src/scrcpy.ts`, `src/server.ts`, `src/ui/app.tsx`, `src/ui/components/control-bar.tsx`, `src/ui/components/device-stream.tsx`, `src/ui/components/status-bar.tsx`, `src/ui/lib/stream-worker.ts`, `src/ui/lib/use-stream.ts`, `src/ui/styles.css` — adds compact embedded UI styling, optional host CPU/memory status display, Android device skin & foldable endpoints, Flutter reload endpoint, device-based screenshot filenames, and `TCP_NODELAY`.
-- `expo-device-hub/vendor/serve-emu` (`patches/expo-device-hub/*.patch`): `dist/grpc-session.js`, `dist/h264-encoder.js`, `dist/scrcpy.js` — adds low-latency gRPC pacing, fold touch mapping, zero-latency H.264 access-unit flushing, `TCP_NODELAY`, `stay_awake=true`, and physical device display-power off (`TYPE_SET_DISPLAY_POWER`).
+- `expo-device-hub/vendor/serve-emu` (`patches/expo-device-hub/*.patch`): `dist/grpc-session.js`, `dist/h264-encoder.js`, `dist/scrcpy.js`, `dist/stream-settings.js` — adds low-latency gRPC pacing, fold touch mapping, zero-latency H.264 access-unit flushing, `TCP_NODELAY`, `stay_awake=true`, physical device display-power off (`TYPE_SET_DISPLAY_POWER`), and raises `MAX_H264_FPS` for high-refresh displays.
 
 ---
 

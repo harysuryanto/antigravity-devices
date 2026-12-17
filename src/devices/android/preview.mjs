@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { detectMonitorMaxFps } from "../../shared/display-fps.mjs";
 import { runtimeToolPath } from "../../shared/paths.mjs";
 import { screenshotFileName } from "../../shared/screenshot-name.mjs";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "../flutter.mjs";
@@ -69,6 +70,7 @@ function saveSettings(settings) {
 }
 
 const initialSettings = readSavedSettings();
+const maxFps = detectMonitorMaxFps();
 
 let deviceNamePromise = null;
 function androidDeviceName() {
@@ -404,7 +406,7 @@ async function openAcceleratedPreview() {
       streamMode,
       ...(streamMode === "grpc-screenshot" ? { grpcImageMode: "mmap", encoder: "software" } : {}),
       inputSource,
-      maxFps: 60,
+      maxFps,
       maxSize: initialSettings.maxDimension,
       bitRate: initialSettings.h264Bitrate
     },
@@ -469,7 +471,7 @@ if (preview) {
     "--serial",
     serial,
     "--max-fps",
-    "60",
+    String(maxFps),
     "--max-size",
     String(initialSettings.maxDimension),
     "--bit-rate",

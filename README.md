@@ -3,7 +3,7 @@
 
   # Devices for Antigravity
 
-  **Native-feel 60 fps iOS simulators and Android emulators inside Antigravity—engineered for ultra-low touch-to-display latency.**
+  **Native-feel, up to 120+ fps iOS simulators and Android emulators inside Antigravity—automatically matching your display's refresh rate for ultra-low touch-to-display latency.**
 
   [![CI](https://github.com/harysuryanto/antigravity-devices/actions/workflows/ci.yml/badge.svg)](https://github.com/harysuryanto/antigravity-devices/actions/workflows/ci.yml)
   [![Latest Release](https://img.shields.io/github/v/release/harysuryanto/antigravity-devices?include_prereleases&label=release)](https://github.com/harysuryanto/antigravity-devices/releases)
@@ -20,7 +20,7 @@
   <p><em>Navigate iPhone Settings, switch to Pixel 6 instantly, and open Android display settings beside the same conversation.</em></p>
 </div>
 
-| 60 fps Hardware Decode | Zero Guest-CPU Tax | 1 ms Flush & `TCP_NODELAY` | Instant Tab Switching |
+| Up to 120+ fps Hardware Decode | Zero Guest-CPU Tax | 1 ms Flush & `TCP_NODELAY` | Instant Tab Switching |
 | :---: | :---: | :---: | :---: |
 | `WebCodecs` + `desynchronized` `OffscreenCanvas` | Android `mmap` shared memory + host `libx264` | Zero-probe encoding & unbuffered touch dispatch | Persistent workers & iframes with zero flicker |
 
@@ -31,7 +31,7 @@
 When building or testing React Native, Expo, Flutter, Swift, or Kotlin apps with Antigravity, constantly switching between chat, Xcode Simulator, and Android Emulator breaks your flow—and typical embedded previews feel like laggy remote desktops.
 
 **Devices** (`antigravity-devices`) embeds your local simulators and emulators directly into Antigravity’s **Auxiliary Pane** without sacrificing responsiveness:
-- **Watch your agent work in real time** as it taps, scrolls, types, and dogfoods your mobile app smoothly at 60 fps.
+- **Watch your agent work in real time** as it taps, scrolls, types, and dogfoods your mobile app smoothly at up to 120+ fps (matching your display's refresh rate).
 - **Jump in instantly** with responsive mouse/touch input, keyboard typing, rotation, screenshots, and hardware keys—without leaving the conversation window.
 - **100% local loopback streaming** over `127.0.0.1` with zero cloud hops and no external hub app required.
 
@@ -60,19 +60,19 @@ flowchart LR
 
     subgraph Android["Android Emulator (-no-window -gpu host · Metal)"]
         AND_MMAP["gRPC mmap Shared Memory"] --> X264["Host libx264 (zerolatency · 1 ms flush)"]
-        AND_SCRCPY["Fallback: scrcpy 60 fps"]
+        AND_SCRCPY["Fallback: scrcpy (Display FPS)"]
     end
 
     SERVE_SIM -->|"127.0.0.1"| DECODE["WebCodecs + desynchronized OffscreenCanvas"]
     X264 -->|"127.0.0.1 (auto with ffmpeg)"| DECODE
     AND_SCRCPY -->|"127.0.0.1 (zero extra tools)"| DECODE
-    DECODE --> PANEL["Antigravity Devices Pane (60 fps)"]
+    DECODE --> PANEL["Antigravity Devices Pane (Display FPS)"]
 ```
 
 - **iOS — Native Framebuffer Capture:** Uses universal macOS native binaries (`serve-sim`, `arm64` & `x86_64`) to capture directly from the iOS Simulator framebuffer and inject HID touch/keyboard events with minimal CPU overhead.
-- **Android — Dual-Engine 60 fps Streaming (Built In):**
+- **Android — Dual-Engine 120+ fps Streaming (Built In):**
   1. **Zero-Latency Shared Memory (`mmap`) + Host `libx264` *(automatic when `ffmpeg` is installed)*:** Reads raw frames straight from the Android Emulator’s `mmap` shared memory via its local authenticated gRPC endpoint, encodes H.264 on the host with zero input probing (`-probesize 32 -analyzeduration 0 -fflags nobuffer -flags low_delay`), `-preset ultrafast -tune zerolatency`, and a **1 ms** trailing Annex-B access-unit flush, dispatches touch input immediately over `TCP_NODELAY`, and renders directly to a `desynchronized` `OffscreenCanvas`—keeping video encoding completely off the emulator’s guest CPU.
-  2. **60 fps `scrcpy` + WebCodecs Fallback *(zero extra tools required)*:** When `ffmpeg` isn’t installed, seamlessly falls back to bundled `serve-emu` (`scrcpy` H.264 + `WebCodecs` decoding at up to **60 fps**), while booting stopped AVDs headless with `-no-window -gpu host` so Android renders on macOS Metal without a duplicate window.
+  2. **120+ fps `scrcpy` + WebCodecs Fallback *(zero extra tools required)*:** When `ffmpeg` isn’t installed, seamlessly falls back to bundled `serve-emu` (`scrcpy` H.264 + `WebCodecs` decoding at up to your **display's refresh rate**), while booting stopped AVDs headless with `-no-window -gpu host` so Android renders on macOS Metal without a duplicate window.
 
 ---
 
@@ -85,7 +85,7 @@ flowchart LR
 - **Foldable Device Support** — Fold, unfold, and preview **iPhone Duo** (`Closed 0°`, `Book 130°`, `Open 180°`, plus a live `0°–180°` hinge slider) and **Android foldables** (`Closed 0°`, `Book 130°`, `Open 180°` with a GPU WebGL 3D book-fold view and accurate folded touch mapping).
 - **Compact Hardware & Dev Controls**
   - **iOS:** Icon-only bottom dock with delayed hover hints (`Home`, `Rotate`, `Fold / Hinge` on iPhone Duo, `Screenshot`, `Bezel`, `Inspect`, plus `Reload React Native` and single-instance `Hot reload Flutter`) + top-bar **WebKit Inspector** and **iOS tools** drawer, powered by universal `serve-sim`.
-  - **Android:** Icon-only bottom dock with delayed hover hints (`Back`, `Home`, `Recents`, `Virtual Keyboard`, `Rotate`, `Fold / Hinge` on foldables, `Screenshot` with Desktop save & Finder reveal toast, `Bezel`, `Power`, plus single-instance `Hot reload Flutter`) + **Android tools** drawer, powered by a dual-engine 60 fps streamer.
+  - **Android:** Icon-only bottom dock with delayed hover hints (`Back`, `Home`, `Recents`, `Virtual Keyboard`, `Rotate`, `Fold / Hinge` on foldables, `Screenshot` with Desktop save & Finder reveal toast, `Bezel`, `Power`, plus single-instance `Hot reload Flutter`) + **Android tools** drawer, powered by a dual-engine high-refresh streamer.
 - **In-Panel Self-Updater** — Automatically checks GitHub Releases for newer versions and lets you update in one click directly from the Devices picker.
 - **Feels Built Into Antigravity** — Synchronizes live with Antigravity Light & Dark Appearance themes, typography, full-stage `contain` scaling, and a clean resolution + live FPS telemetry bar.
 - **100% Local & Private** — Preview HTTP and WebSocket streams bind strictly to `127.0.0.1`. Screen contents and tokens are never logged or sent externally.
@@ -133,7 +133,7 @@ curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/d
 *(Or grab the `.tar.gz` / `.zip` archive manually from [GitHub Releases](https://github.com/harysuryanto/antigravity-devices/releases), extract it, and run `agy plugin install ./antigravity-devices`.)*
 
 > [!TIP]
-> **Unlock Maximum Android Speed:** Devices works out of the box at up to 60 fps via bundled `scrcpy` + `WebCodecs`. Install FFmpeg (`brew install ffmpeg`) to automatically enable the zero-latency `mmap` shared-memory + host `libx264` engine—zero configuration required.
+> **Unlock Maximum Android Speed:** Devices works out of the box at up to 120+ fps (matching your display's refresh rate) via bundled `scrcpy` + `WebCodecs`. Install FFmpeg (`brew install ffmpeg`) to automatically enable the zero-latency `mmap` shared-memory + host `libx264` engine—zero configuration required.
 
 ### Prerequisites
 

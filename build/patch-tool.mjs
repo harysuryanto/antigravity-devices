@@ -20,7 +20,8 @@ const TARGETS = {
     saveFiles: [
       { patch: "01-grpc-pacing-and-fold-touch.patch", paths: ["dist/grpc-session.js"] },
       { patch: "02-h264-zerolatency-flush.patch", paths: ["dist/h264-encoder.js"] },
-      { patch: "03-scrcpy-nodelay.patch", paths: ["dist/scrcpy.js"] }
+      { patch: "03-scrcpy-nodelay.patch", paths: ["dist/scrcpy.js"] },
+      { patch: "04-high-refresh-fps.patch", paths: ["dist/stream-settings.js"] }
     ]
   },
   "serve-sim": {
