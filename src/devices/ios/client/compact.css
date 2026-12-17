@@ -303,6 +303,9 @@ html[data-ag-duo-loading="true"] #root [data-device-chrome] div[style*="width"] 
   #root [data-device-chrome][data-ag-fold-anim] {
     animation: none !important;
   }
+  .ag-ios-rotate-device {
+    transition: none;
+  }
 }
 #root [data-device-chrome="off"]:not(:has(img[alt*="3D"])) img,
 #root [data-device-chrome="off"]:not(:has(img[alt*="3D"])) canvas {
@@ -575,6 +578,14 @@ aside.right-3 [role="switch"] > span {
 }
 .ag-ios-btn[aria-expanded="true"] .ag-ios-chevron {
   transform: rotate(180deg);
+}
+.ag-ios-rotate-device {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 160ms var(--ease);
+}
+#ag-ios-rotate[data-orientation="portrait"] .ag-ios-rotate-device {
+  transform: rotate(90deg);
 }
 
 /* Antigravity Bottom Hardware & Action Dock (matches Android compact layout) */

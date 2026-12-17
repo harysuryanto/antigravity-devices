@@ -25,6 +25,7 @@ const handleHidBinary = (bytes) => {
   if (opcode === 130) {
     try {
       const cfg = JSON.parse(utf8Decoder.decode(bytes.subarray(1)));
+      if (typeof cfg?.orientation === "string") setCurrentOrientation(cfg.orientation);
       if (typeof cfg?.hingeDegrees === "number" && Number.isFinite(cfg.hingeDegrees)) {
         duoConfirmed = true;
         duoHingeDegrees = cfg.hingeDegrees;
@@ -116,8 +117,25 @@ window.WebSocket = function PatchedWebSocket(url, protocols) {
 window.WebSocket.prototype = OrigWebSocket.prototype;
 Object.assign(window.WebSocket, OrigWebSocket);
 
-const ccwOrientations = ["portrait", "landscape_right", "portrait_upside_down", "landscape_left"];
-let ccwIndex = 0;
+const ORIENTATIONS = new Set(["portrait", "portrait_upside_down", "landscape_left", "landscape_right"]);
+const isLandscapeOrientation = (orientation) => orientation === "landscape_left" || orientation === "landscape_right";
+let currentOrientation = "portrait";
+
+function updateRotateButton() {
+  const btn = document.getElementById("ag-ios-rotate");
+  if (!btn) return;
+  const landscape = isLandscapeOrientation(currentOrientation);
+  const label = landscape ? "Rotate to portrait" : "Rotate to landscape";
+  btn.dataset.orientation = landscape ? "landscape" : "portrait";
+  btn.setAttribute("aria-label", label);
+  btn.setAttribute("data-tip", label);
+}
+
+function setCurrentOrientation(orientation) {
+  if (!ORIENTATIONS.has(orientation) || orientation === currentOrientation) return;
+  currentOrientation = orientation;
+  updateRotateButton();
+}
 
 const params = new URLSearchParams(window.location.search);
 const initialTheme = params.get("theme");
@@ -207,7 +225,7 @@ function mountShell() {
         ${IOS_STAGE_ICONS.home}
         <span class="ag-ios-dock-label">Home</span>
       </button>
-      <button id="ag-ios-rotate" type="button" class="ag-ios-btn" aria-label="Rotate simulator" data-tip="Rotate simulator">
+      <button id="ag-ios-rotate" type="button" class="ag-ios-btn" data-orientation="portrait" aria-label="Rotate to landscape" data-tip="Rotate to landscape">
         ${IOS_STAGE_ICONS.rotate}
         <span class="ag-ios-dock-label">Rotate</span>
       </button>
@@ -345,8 +363,10 @@ function mountShell() {
   document.getElementById("ag-ios-home").addEventListener("click", () => delegate('button[aria-label="Home"]'));
   document.getElementById("ag-ios-rotate").addEventListener("click", () => {
     if (activeHidWs && activeHidWs.readyState === WebSocket.OPEN) {
-      ccwIndex = (ccwIndex + 1) % ccwOrientations.length;
-      const json = new TextEncoder().encode(JSON.stringify({ orientation: ccwOrientations[ccwIndex] }));
+      const nextOrientation = isLandscapeOrientation(currentOrientation) ? "portrait" : "landscape_right";
+      currentOrientation = nextOrientation;
+      updateRotateButton();
+      const json = new TextEncoder().encode(JSON.stringify({ orientation: nextOrientation }));
       const frame = new Uint8Array(1 + json.length);
       frame[0] = 7;
       frame.set(json, 1);
@@ -355,6 +375,7 @@ function mountShell() {
     }
     delegate('button[aria-label="Rotate device"]');
   });
+  updateRotateButton();
 
   const foldControl = document.getElementById("ag-ios-fold-control");
   const foldBtn = document.getElementById("ag-ios-fold");

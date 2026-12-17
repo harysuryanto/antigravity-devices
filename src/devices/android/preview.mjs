@@ -12,6 +12,7 @@ import {
   setFoldHingeAngle,
   setFoldPosture
 } from "./fold.mjs";
+import { toggleAndroidRotation } from "./rotate.mjs";
 import { getAndroidSkinResponse, resolveAndroidSkinImage } from "./skin.mjs";
 
 const [portText, serial] = process.argv.slice(2);
@@ -265,51 +266,8 @@ function serveWithPluginUI(options) {
         }
       }
       if (request.method === "POST" && url.pathname === "/api/rotate") {
-        if (isEmulator) {
-          const enableAuto = Bun.spawn(
-            ["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "1"],
-            {
-              stdout: "pipe",
-              stderr: "pipe"
-            }
-          );
-          await enableAuto.exited;
-          let code = 0;
-          for (let i = 0; i < 3; i++) {
-            const rot = Bun.spawn(["adb", "-s", serial, "emu", "rotate"], {
-              stdout: "pipe",
-              stderr: "pipe"
-            });
-            code = await rot.exited;
-            if (code !== 0) break;
-          }
-          return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
-        }
-        const curProc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "system", "user_rotation"], {
-          stdout: "pipe",
-          stderr: "pipe"
-        });
-        const curText = (await new Response(curProc.stdout).text()).trim();
-        await curProc.exited;
-        const current = Number.parseInt(curText, 10);
-        const next = Number.isInteger(current) && current >= 0 && current <= 3 ? (current + 1) % 4 : 1;
-        const disableAuto = Bun.spawn(
-          ["adb", "-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "0"],
-          {
-            stdout: "pipe",
-            stderr: "pipe"
-          }
-        );
-        await disableAuto.exited;
-        const setRot = Bun.spawn(
-          ["adb", "-s", serial, "shell", "settings", "put", "system", "user_rotation", String(next)],
-          {
-            stdout: "pipe",
-            stderr: "pipe"
-          }
-        );
-        const code = await setRot.exited;
-        return Response.json({ ok: code === 0 }, { status: code === 0 ? 200 : 500 });
+        const result = await toggleAndroidRotation(serial);
+        return Response.json({ ok: result.ok }, { status: result.ok ? 200 : 500 });
       }
       if (request.method === "POST" && url.pathname === "/api/screenshot-save") {
         const cap = Bun.spawn(["adb", "-s", serial, "exec-out", "screencap", "-p"], {
