@@ -54,9 +54,9 @@ A crisp, conversion-focused macOS developer tool landing page. It pairs high-con
 
 ## Conversion Architecture
 
-1. **Hero**: Immediate pain-and-promise headline, 1-click copyable `curl` + `agy plugin install` command, trust strip, and interactive media stage (`Live 60 fps Demo`, `Light Mode · iOS`, `Dark Mode · Android`).
+1. **Hero**: Immediate pain-and-promise headline, 1-click copyable `curl` + `agy plugin install` command, trust strip, and interactive media stage (`Live Demo`, `Light Mode · iOS`, `Dark Mode · Android`).
 2. **Before vs. After**: Direct workflow comparison against window juggling and slow `adb` / remote previews.
 3. **Feature Deep-Dive**: Alternating media rows for Unified Picker, Multi-Device Tabs, Compact iOS & Android Controls, and Agent Control (with a clearly labeled screenshot placeholder ready for capture).
-4. **Performance Proof**: 3-engine breakdown (`serve-sim`, Android `mmap` + host `libx264`, 60 fps `scrcpy` fallback) and bottleneck comparison table.
+4. **Performance Proof**: 3-engine breakdown (`serve-sim`, Android `mmap` + host `libx264`, high-refresh `scrcpy` fallback) and bottleneck comparison table.
 5. **Quick Start & Prompts**: 3-step setup, clickable copyable Antigravity prompts, and prerequisites table.
 6. **FAQ & Final CTA**: Objection-handling `<details>` accordion and repeated 1-click install command.
