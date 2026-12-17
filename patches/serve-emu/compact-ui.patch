@@ -233,7 +233,7 @@ index 3369f52..e7edcd3 100644
          const apiResponse = await apiRouter.handle(req, {
            ...apiServices,
 diff --git a/src/ui/app.tsx b/src/ui/app.tsx
-index a6ea602..796c668 100644
+index a6ea602..2d54b0d 100644
 --- a/src/ui/app.tsx
 +++ b/src/ui/app.tsx
 @@ -1,3 +1,4 @@
@@ -340,7 +340,7 @@ index a6ea602..796c668 100644
    const keyboardProxyRef = useRef<HTMLInputElement>(null);
    const deviceSession = useDeviceSessionSnapshot();
    const renderCountRef = useRef(0);
-@@ -189,6 +244,242 @@ const AppShell = memo(function AppShell() {
+@@ -189,6 +244,295 @@ const AppShell = memo(function AppShell() {
      (key: HardwareKey) => send({ type: key }),
      [send],
    );
@@ -409,7 +409,56 @@ index a6ea602..796c668 100644
 +    return () => document.removeEventListener("pointerdown", onPointerDown);
 +  }, []);
 +
-+  const isPortrait = !deviceSize || deviceSize.height >= deviceSize.width;
++  const [manualOrientation, setManualOrientation] = useState<"portrait" | "landscape" | null>(null);
++  const prevIsPortraitRef = useRef<boolean | null>(null);
++  useEffect(() => {
++    let cancelled = false;
++    fetch("/api/rotate", { cache: "no-store" })
++      .then((res) => (res.ok ? res.json() : null))
++      .then((data: { orientation?: string | null } | null) => {
++        if (cancelled) return;
++        if (data?.orientation === "portrait" || data?.orientation === "landscape") {
++          prevIsPortraitRef.current = data.orientation === "portrait";
++          setManualOrientation(data.orientation);
++        }
++      })
++      .catch(() => {});
++    return () => {
++      cancelled = true;
++    };
++  }, [deviceSession.revision]);
++
++  const streamPortrait = !deviceSize || deviceSize.height >= deviceSize.width;
++  const prevStreamPortraitRef = useRef<boolean | null>(null);
++  useEffect(() => {
++    if (!deviceSize) return;
++    if (prevStreamPortraitRef.current !== null && prevStreamPortraitRef.current !== streamPortrait) {
++      setManualOrientation(null);
++    }
++    prevStreamPortraitRef.current = streamPortrait;
++  }, [streamPortrait, deviceSize]);
++
++  const isPortrait = manualOrientation ? manualOrientation === "portrait" : streamPortrait;
++  const effectiveDeviceAr = deviceSize
++    ? isPortrait
++      ? Math.min(deviceSize.width, deviceSize.height) / Math.max(deviceSize.width, deviceSize.height)
++      : Math.max(deviceSize.width, deviceSize.height) / Math.min(deviceSize.width, deviceSize.height)
++    : null;
++  const [rotateAnim, setRotateAnim] = useState<"to-landscape" | "to-portrait" | null>(null);
++  const rotateAnimTimerRef = useRef<number | null>(null);
++
++  useEffect(() => {
++    if (!deviceSize) return;
++    if (prevIsPortraitRef.current !== null && prevIsPortraitRef.current !== isPortrait) {
++      if (rotateAnimTimerRef.current) window.clearTimeout(rotateAnimTimerRef.current);
++      setRotateAnim(isPortrait ? "to-portrait" : "to-landscape");
++      rotateAnimTimerRef.current = window.setTimeout(() => {
++        rotateAnimTimerRef.current = null;
++        setRotateAnim(null);
++      }, 280);
++    }
++    prevIsPortraitRef.current = isPortrait;
++  }, [isPortrait, deviceSize]);
 +  const isHalfOpen = typeof foldAngle === "number" && foldAngle > 30 && foldAngle < 175;
 +
 +  useEffect(() => {
@@ -446,8 +495,8 @@ index a6ea602..796c668 100644
 +        width: `${(deviceSkin.display.width / deviceSkin.frameWidth!) * 100}%`,
 +        height: `${(deviceSkin.display.height / deviceSkin.frameHeight!) * 100}%`,
 +      }
-+    : deviceSize
-+      ? { ["--ag-device-ar"]: String(deviceSize.width / deviceSize.height) }
++    : effectiveDeviceAr
++      ? { ["--ag-device-ar"]: String(effectiveDeviceAr) }
 +      : undefined;
 +
 +  const deviceInner = (
@@ -456,6 +505,7 @@ index a6ea602..796c668 100644
 +      data-has-size={deviceSize ? "true" : undefined}
 +      data-in-skin={useAvdSkin ? "true" : undefined}
 +      data-fold-anim={foldAnim?.dir}
++      data-rotate-anim={rotateAnim ?? undefined}
 +      data-fold-bend={isHalfOpen ? "true" : undefined}
 +      style={deviceStyle}
 +    >
@@ -497,13 +547,15 @@ index a6ea602..796c668 100644
 +      className="device-frame"
 +      data-skin={useAvdSkin ? "avd" : useGenericBezel ? "generic" : "none"}
 +      data-orientation={isPortrait ? "portrait" : "landscape"}
++      data-stream-portrait={streamPortrait ? "true" : undefined}
 +      data-fold-anim={foldAnim?.dir}
++      data-rotate-anim={rotateAnim ?? undefined}
 +      data-fold-bend={isHalfOpen ? "true" : undefined}
 +      style={
 +        useAvdSkin && deviceSkin
 +          ? { ["--ag-frame-ar" as string]: String(deviceSkin.frameWidth! / deviceSkin.frameHeight!) }
-+          : useGenericBezel && deviceSize
-+            ? { ["--ag-device-ar" as string]: String(deviceSize.width / deviceSize.height) }
++          : useGenericBezel && effectiveDeviceAr
++            ? { ["--ag-device-ar" as string]: String(effectiveDeviceAr) }
 +            : undefined
 +      }
 +    >
@@ -574,6 +626,7 @@ index a6ea602..796c668 100644
 +          onToggleBezel={toggleBezel}
 +          deviceRevision={deviceSession.revision}
 +          orientation={isPortrait ? "portrait" : "landscape"}
++          onRotate={setManualOrientation}
 +          onFoldTransition={triggerFoldTransition}
 +          onFoldAngleChange={setFoldAngle}
 +        />
@@ -583,7 +636,7 @@ index a6ea602..796c668 100644
  
    return (
      <>
-@@ -211,41 +502,10 @@ const AppShell = memo(function AppShell() {
+@@ -211,41 +555,10 @@ const AppShell = memo(function AppShell() {
            </div>
            {devicesOpen ? <StableDevicePanel /> : null}
          </aside>
@@ -624,12 +677,12 @@ index a6ea602..796c668 100644
 +        <aside className="side-panel">{toolControls}</aside>
        </main>
 -      <StableControlBar onPress={onPress} />
-+      <StableControlBar onPress={onPress} deviceRevision={deviceSession.revision} orientation={isPortrait ? "portrait" : "landscape"} onFoldTransition={triggerFoldTransition} onFoldAngleChange={setFoldAngle} />
++      <StableControlBar onPress={onPress} deviceRevision={deviceSession.revision} orientation={isPortrait ? "portrait" : "landscape"} onRotate={setManualOrientation} onFoldTransition={triggerFoldTransition} onFoldAngleChange={setFoldAngle} />
      </>
    );
  });
 diff --git a/src/ui/components/control-bar.tsx b/src/ui/components/control-bar.tsx
-index 596894d..51285f1 100644
+index 596894d..875ba5d 100644
 --- a/src/ui/components/control-bar.tsx
 +++ b/src/ui/components/control-bar.tsx
 @@ -1,3 +1,5 @@
@@ -638,7 +691,7 @@ index 596894d..51285f1 100644
  import type { Gesture } from "../../shared/control-contracts";
  
  export type HardwareKey = Extract<
-@@ -7,21 +9,454 @@ export type HardwareKey = Extract<
+@@ -7,21 +9,459 @@ export type HardwareKey = Extract<
  
  type Props = {
    onPress: (key: HardwareKey) => void;
@@ -646,6 +699,7 @@ index 596894d..51285f1 100644
 +  onToggleBezel?: () => void;
 +  deviceRevision?: number;
 +  orientation?: "portrait" | "landscape";
++  onRotate?: (orientation: "portrait" | "landscape") => void;
 +  onFoldTransition?: (dir: "folding" | "unfolding") => void;
 +  onFoldAngleChange?: (angle: number | null) => void;
  };
@@ -701,7 +755,7 @@ index 596894d..51285f1 100644
 +  { id: "open", label: "Open", angle: 180 },
 +] as const;
 +
-+export function ControlBar({ onPress, showBezel = false, onToggleBezel, deviceRevision = 0, orientation = "portrait", onFoldTransition, onFoldAngleChange }: Props) {
++export function ControlBar({ onPress, showBezel = false, onToggleBezel, deviceRevision = 0, orientation = "portrait", onRotate, onFoldTransition, onFoldAngleChange }: Props) {
 +  const [softwareKeyboard, setSoftwareKeyboard] = useState<boolean | null>(null);
 +  const [keyboardBusy, setKeyboardBusy] = useState(false);
 +  const [flutterAvailable, setFlutterAvailable] = useState(false);
@@ -795,13 +849,17 @@ index 596894d..51285f1 100644
 +    if (rotateBusy) return;
 +    setRotateBusy(true);
 +    try {
-+      await fetch("/api/rotate", { method: "POST" });
++      const res = await fetch("/api/rotate", { method: "POST" });
++      const data = (await res.json().catch(() => null)) as { ok?: boolean; orientation?: string | null } | null;
++      if (data?.ok && (data.orientation === "portrait" || data.orientation === "landscape")) {
++        onRotate?.(data.orientation);
++      }
 +    } catch {
 +      // Ignore transient rotation errors.
 +    } finally {
 +      setRotateBusy(false);
 +    }
-+  }, [rotateBusy]);
++  }, [rotateBusy, onRotate]);
 +
 +  useEffect(() => {
 +    let cancelled = false;
@@ -1733,7 +1791,7 @@ index a8a0277..e5bd6f1 100644
 +  return { state, send, clearControlError, setFoldVisual };
  }
 diff --git a/src/ui/styles.css b/src/ui/styles.css
-index 35708ce..1f3bbf5 100644
+index 35708ce..0b7743f 100644
 --- a/src/ui/styles.css
 +++ b/src/ui/styles.css
 @@ -1,3 +1,4 @@
@@ -1741,7 +1799,7 @@ index 35708ce..1f3bbf5 100644
  :root {
    color-scheme: dark;
    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-@@ -821,3 +822,1085 @@ input[type="checkbox"] {
+@@ -821,3 +822,1126 @@ input[type="checkbox"] {
      max-height: 60vh;
    }
  }
@@ -2208,6 +2266,47 @@ index 35708ce..1f3bbf5 100644
 +#root:has(.compact-layout) .compact-stage .device-frame[data-skin="none"] > .device[data-fold-anim="unfolding"] {
 +  transform-origin: center center;
 +  animation: ag-fold-open 480ms var(--ease) both;
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-orientation="landscape"][data-stream-portrait="true"] .device {
++  container-type: size;
++  position: relative;
++  overflow: hidden;
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-orientation="landscape"][data-stream-portrait="true"] .device canvas {
++  position: absolute !important;
++  top: 50% !important;
++  left: 50% !important;
++  width: 100cqh !important;
++  height: 100cqw !important;
++  max-width: none !important;
++  max-height: none !important;
++  transform: translate(-50%, -50%) rotate(-90deg) !important;
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-rotate-anim] {
++  transition: none !important;
++  transform-origin: center center;
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-rotate-anim="to-landscape"] {
++  animation: ag-rotate-to-landscape 260ms linear both;
++}
++#root:has(.compact-layout) .compact-stage .device-frame[data-rotate-anim="to-portrait"] {
++  animation: ag-rotate-to-portrait 260ms linear both;
++}
++@keyframes ag-rotate-to-landscape {
++  0% {
++    transform: rotate(90deg) scale(0.92);
++  }
++  100% {
++    transform: rotate(0deg) scale(1);
++  }
++}
++@keyframes ag-rotate-to-portrait {
++  0% {
++    transform: rotate(-90deg) scale(0.92);
++  }
++  100% {
++    transform: rotate(0deg) scale(1);
++  }
 +}
 +#root:has(.compact-layout) > footer button.fold-btn .hw-icon {
 +  transition: transform 220ms var(--ease), opacity 180ms var(--ease);

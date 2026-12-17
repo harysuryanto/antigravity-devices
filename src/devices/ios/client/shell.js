@@ -131,6 +131,23 @@ function updateRotateButton() {
   btn.setAttribute("data-tip", label);
 }
 
+let rotateAnimTimer = null;
+let rotateLockUntil = 0;
+
+function triggerDeviceRotateAnimation(toLandscape) {
+  rotateLockUntil = Math.max(rotateLockUntil, Date.now() + 450);
+  const chrome = document.querySelector("#root [data-device-chrome]");
+  if (!chrome) return;
+  if (rotateAnimTimer) clearTimeout(rotateAnimTimer);
+  chrome.removeAttribute("data-ag-rotate-anim");
+  void chrome.offsetWidth;
+  chrome.setAttribute("data-ag-rotate-anim", toLandscape ? "to-landscape" : "to-portrait");
+  rotateAnimTimer = setTimeout(() => {
+    rotateAnimTimer = null;
+    chrome.removeAttribute("data-ag-rotate-anim");
+  }, 280);
+}
+
 function setCurrentOrientation(orientation) {
   if (!ORIENTATIONS.has(orientation) || orientation === currentOrientation) return;
   currentOrientation = orientation;
@@ -362,10 +379,10 @@ function mountShell() {
 
   document.getElementById("ag-ios-home").addEventListener("click", () => delegate('button[aria-label="Home"]'));
   document.getElementById("ag-ios-rotate").addEventListener("click", () => {
+    rotateLockUntil = Date.now() + 600;
     if (activeHidWs && activeHidWs.readyState === WebSocket.OPEN) {
       const nextOrientation = isLandscapeOrientation(currentOrientation) ? "portrait" : "landscape_right";
-      currentOrientation = nextOrientation;
-      updateRotateButton();
+      setCurrentOrientation(nextOrientation);
       const json = new TextEncoder().encode(JSON.stringify({ orientation: nextOrientation }));
       const frame = new Uint8Array(1 + json.length);
       frame[0] = 7;
@@ -601,8 +618,12 @@ function mountShell() {
       if (ar && (!isDuoHint || isLive || ar >= 0.6)) {
         const nextAr = ar.toFixed(6);
         if (nextAr !== lastDeviceAr) {
+          const prevAr = lastDeviceAr ? Number.parseFloat(lastDeviceAr) : null;
           lastDeviceAr = nextAr;
           document.documentElement.style.setProperty("--ag-device-ar", nextAr);
+          if (prevAr !== null && prevAr > 1 !== ar > 1) {
+            triggerDeviceRotateAnimation(ar > 1);
+          }
         }
       }
     }
@@ -667,17 +688,23 @@ function mountShell() {
     const frameBtn = document.getElementById("ag-ios-frame");
     const axBtn = document.getElementById("ag-ios-ax");
 
-    if (homeBtn) homeBtn.disabled = !homeSrc || homeSrc.disabled;
-    if (rotateBtn) rotateBtn.disabled = !rotateSrc || rotateSrc.disabled;
-    if (shotBtn) shotBtn.disabled = !shotSrc || shotSrc.disabled;
-    if (reloadBtn) reloadBtn.hidden = !reloadSrc;
-    if (frameBtn) {
-      frameBtn.hidden = !frameSrc;
-      setAttrIfChanged(frameBtn, "aria-pressed", String(frameSrc?.getAttribute("aria-label") === "Hide device frame"));
-    }
-    if (axBtn) {
-      axBtn.disabled = !axSrc || axSrc.disabled;
-      setAttrIfChanged(axBtn, "aria-pressed", String(axSrc?.getAttribute("aria-pressed") === "true"));
+    if (Date.now() >= rotateLockUntil) {
+      if (homeBtn) homeBtn.disabled = !homeSrc || homeSrc.disabled;
+      if (rotateBtn) rotateBtn.disabled = !rotateSrc || rotateSrc.disabled;
+      if (shotBtn) shotBtn.disabled = !shotSrc || shotSrc.disabled;
+      if (reloadBtn) reloadBtn.hidden = !reloadSrc;
+      if (frameBtn) {
+        frameBtn.hidden = !frameSrc;
+        setAttrIfChanged(
+          frameBtn,
+          "aria-pressed",
+          String(frameSrc?.getAttribute("aria-label") === "Hide device frame")
+        );
+      }
+      if (axBtn) {
+        axBtn.disabled = !axSrc || axSrc.disabled;
+        setAttrIfChanged(axBtn, "aria-pressed", String(axSrc?.getAttribute("aria-pressed") === "true"));
+      }
     }
   };
 

@@ -12,7 +12,7 @@ import {
   setFoldHingeAngle,
   setFoldPosture
 } from "./fold.mjs";
-import { toggleAndroidRotation } from "./rotate.mjs";
+import { getAndroidRotation, toggleAndroidRotation } from "./rotate.mjs";
 import { getAndroidSkinResponse, resolveAndroidSkinImage } from "./skin.mjs";
 
 const [portText, serial] = process.argv.slice(2);
@@ -265,9 +265,19 @@ function serveWithPluginUI(options) {
           return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
         }
       }
+      if (request.method === "GET" && url.pathname === "/api/rotate") {
+        const rotation = await getAndroidRotation(serial);
+        const orientation = typeof rotation === "number" ? (rotation % 2 === 1 ? "landscape" : "portrait") : null;
+        return Response.json({ ok: true, rotation, orientation });
+      }
       if (request.method === "POST" && url.pathname === "/api/rotate") {
         const result = await toggleAndroidRotation(serial);
-        return Response.json({ ok: result.ok }, { status: result.ok ? 200 : 500 });
+        const orientation =
+          typeof result.rotation === "number" ? (result.rotation % 2 === 1 ? "landscape" : "portrait") : null;
+        return Response.json(
+          { ok: result.ok, rotation: result.rotation, orientation },
+          { status: result.ok ? 200 : 500 }
+        );
       }
       if (request.method === "POST" && url.pathname === "/api/screenshot-save") {
         const cap = Bun.spawn(["adb", "-s", serial, "exec-out", "screencap", "-p"], {

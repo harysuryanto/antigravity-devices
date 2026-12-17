@@ -118,6 +118,16 @@ html[data-ag-duo-loading="true"] #root [data-device-chrome] div[style*="width"] 
   transform-origin: center center;
   animation: ag-ios-fold-open 480ms var(--ease) both;
 }
+#root [data-device-chrome][data-ag-rotate-anim] {
+  transition: none !important;
+  transform-origin: center center;
+}
+#root [data-device-chrome][data-ag-rotate-anim="to-landscape"] {
+  animation: ag-ios-rotate-to-landscape 260ms linear both;
+}
+#root [data-device-chrome][data-ag-rotate-anim="to-portrait"] {
+  animation: ag-ios-rotate-to-portrait 260ms linear both;
+}
 #ag-ios-fold .ag-ios-fold-icon {
   display: inline-flex;
   align-items: center;
@@ -296,11 +306,28 @@ html[data-ag-duo-loading="true"] #root [data-device-chrome] div[style*="width"] 
     transform: rotateY(0deg) scaleX(1) scale(1);
   }
 }
+@keyframes ag-ios-rotate-to-landscape {
+  0% {
+    transform: rotate(90deg) scale(0.92);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+@keyframes ag-ios-rotate-to-portrait {
+  0% {
+    transform: rotate(-90deg) scale(0.92);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   #root [data-device-chrome] {
     transition: none !important;
   }
-  #root [data-device-chrome][data-ag-fold-anim] {
+  #root [data-device-chrome][data-ag-fold-anim],
+  #root [data-device-chrome][data-ag-rotate-anim] {
     animation: none !important;
   }
   .ag-ios-rotate-device {
@@ -582,7 +609,6 @@ aside.right-3 [role="switch"] > span {
 .ag-ios-rotate-device {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 160ms var(--ease);
 }
 #ag-ios-rotate[data-orientation="portrait"] .ag-ios-rotate-device {
   transform: rotate(90deg);
@@ -593,7 +619,8 @@ aside.right-3 [role="switch"] > span {
   position: fixed;
   bottom: 0.5rem;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 0, 0);
+  will-change: transform;
   width: max-content;
   max-width: calc(100% - 1rem);
   box-sizing: border-box;
