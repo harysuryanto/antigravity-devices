@@ -1,8 +1,11 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { Server } from "node:http";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "../flutter.mjs";
+
+const execFileAsync = promisify(execFile);
 
 const udidPattern = /^[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}$/i;
 
@@ -118,30 +121,32 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     return originalEmit.call(this, event, req, res, ...rest);
   };
 
-  try {
-    const dtuhiddKey = "com.apple.coredevice.dtuhidd.active";
-    const status = execFileSync("/usr/bin/xcrun", ["simctl", "spawn", target, "notifyutil", "-g", dtuhiddKey], {
-      encoding: "utf8",
-      timeout: 5000,
-      stdio: ["ignore", "pipe", "ignore"]
-    }).trim();
-    if (status === `${dtuhiddKey} 1`) {
-      execFileSync("/usr/bin/xcrun", ["simctl", "spawn", target, "notifyutil", "-s", dtuhiddKey, "0"], {
-        timeout: 5000,
-        stdio: "ignore"
-      });
-      execFileSync(
+  // Run dtuhidd reset asynchronously so it does not block serve-sim startup / TTFF.
+  void (async () => {
+    try {
+      const dtuhiddKey = "com.apple.coredevice.dtuhidd.active";
+      const { stdout } = await execFileAsync(
         "/usr/bin/xcrun",
-        ["simctl", "spawn", target, "launchctl", "kickstart", "-k", "system/com.apple.backboardd"],
+        ["simctl", "spawn", target, "notifyutil", "-g", dtuhiddKey],
         {
-          timeout: 5000,
-          stdio: "ignore"
+          encoding: "utf8",
+          timeout: 5000
         }
       );
+      if (stdout.trim() === `${dtuhiddKey} 1`) {
+        await execFileAsync("/usr/bin/xcrun", ["simctl", "spawn", target, "notifyutil", "-s", dtuhiddKey, "0"], {
+          timeout: 5000
+        });
+        await execFileAsync(
+          "/usr/bin/xcrun",
+          ["simctl", "spawn", target, "launchctl", "kickstart", "-k", "system/com.apple.backboardd"],
+          { timeout: 5000 }
+        );
+      }
+    } catch {
+      // Older runtimes or unavailable simctl; continue with default HID path.
     }
-  } catch {
-    // Older runtimes or unavailable simctl; continue with default HID path.
-  }
+  })();
 
   process.argv = [
     process.execPath,
