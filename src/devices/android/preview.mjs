@@ -33,7 +33,7 @@ const settingsPath = join(
 );
 
 function readSavedSettings() {
-  const defaults = { maxDimension: 800, h264Bitrate: 4_000_000 };
+  const defaults = { maxDimension: 800, h264Bitrate: 4_000_000, maxFps: null, maxFpsCheckedAt: 0 };
   try {
     const raw = JSON.parse(readFileSync(settingsPath, "utf8"));
     const maxDimension =
@@ -44,7 +44,9 @@ function readSavedSettings() {
       Number.isInteger(raw?.h264Bitrate) && raw.h264Bitrate >= 100_000 && raw.h264Bitrate <= 50_000_000
         ? raw.h264Bitrate
         : defaults.h264Bitrate;
-    return { maxDimension, h264Bitrate };
+    const maxFps = Number.isInteger(raw?.maxFps) && raw.maxFps >= 30 && raw.maxFps <= 480 ? raw.maxFps : null;
+    const maxFpsCheckedAt = typeof raw?.maxFpsCheckedAt === "number" ? raw.maxFpsCheckedAt : 0;
+    return { maxDimension, h264Bitrate, maxFps, maxFpsCheckedAt };
   } catch {
     return defaults;
   }
@@ -53,12 +55,18 @@ function readSavedSettings() {
 function saveSettings(settings) {
   try {
     mkdirSync(dirname(settingsPath), { recursive: true });
+    const existing = readSavedSettings();
     writeFileSync(
       settingsPath,
       JSON.stringify(
         {
-          maxDimension: settings.maxDimension,
-          h264Bitrate: settings.h264Bitrate
+          maxDimension: settings.maxDimension ?? existing.maxDimension,
+          h264Bitrate: settings.h264Bitrate ?? existing.h264Bitrate,
+          ...(settings.maxFps != null
+            ? { maxFps: settings.maxFps, maxFpsCheckedAt: settings.maxFpsCheckedAt ?? Date.now() }
+            : existing.maxFps != null
+              ? { maxFps: existing.maxFps, maxFpsCheckedAt: existing.maxFpsCheckedAt }
+              : {})
         },
         null,
         2
@@ -70,7 +78,16 @@ function saveSettings(settings) {
 }
 
 const initialSettings = readSavedSettings();
-const maxFps = detectMonitorMaxFps();
+let maxFps = initialSettings.maxFps;
+if (maxFps === null) {
+  maxFps = detectMonitorMaxFps();
+  saveSettings({ maxFps, maxFpsCheckedAt: Date.now() });
+} else {
+  setTimeout(() => {
+    const fresh = detectMonitorMaxFps();
+    if (fresh !== maxFps) saveSettings({ maxFps: fresh, maxFpsCheckedAt: Date.now() });
+  }, 0).unref?.();
+}
 
 let deviceNamePromise = null;
 function androidDeviceName() {

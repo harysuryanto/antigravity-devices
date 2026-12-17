@@ -1,0 +1,56 @@
+diff --git a/dist/grpc-mmap.js b/dist/grpc-mmap.js
+index 14a4204..7f7cbc6 100644
+--- a/dist/grpc-mmap.js
++++ b/dist/grpc-mmap.js
+@@ -1,3 +1,4 @@
++// Modified by antigravity-devices (Apache-2.0 Section 4b): double-buffered mmap frame pool
+ import { closeSync, constants, ftruncateSync, mkdtempSync, openSync, readSync, rmdirSync, unlinkSync } from "node:fs";
+ import { rmdir as rmdirAsync, unlink as unlinkAsync } from "node:fs/promises";
+ import { tmpdir } from "node:os";
+@@ -77,7 +78,7 @@ function readExactly(target, byteLength, read) {
+     const maxAttempts = positiveSafeInteger(options.maxAttempts ?? DEFAULT_STABLE_READ_ATTEMPTS, "maxAttempts");
+     const now = options.now ?? (()=>performance.now());
+     const startedAt = now();
+-    const candidate = Buffer.allocUnsafe(byteLength);
++    const candidate = Buffer.isBuffer(options.candidateBuffer) && options.candidateBuffer.length >= byteLength ? options.candidateBuffer.subarray(0, byteLength) : Buffer.allocUnsafe(byteLength);
+     const verification = options.verificationBuffer.subarray(0, byteLength);
+     let bytesRead = 0;
+     for(let attempt = 1; attempt <= maxAttempts; attempt++){
+@@ -106,6 +107,11 @@ function readExactly(target, byteLength, read) {
+     byteLength;
+     #fd;
+     #verificationBuffer = Buffer.alloc(0);
++    #frameBuffers = [
++        Buffer.alloc(0),
++        Buffer.alloc(0)
++    ];
++    #frameIndex = 0;
+     #closed = false;
+     #closeTask = null;
+     constructor(directory, path, fd, byteLength){
+@@ -156,8 +162,14 @@ function readExactly(target, byteLength, read) {
+         if (this.#verificationBuffer.length < byteLength) {
+             this.#verificationBuffer = Buffer.allocUnsafe(byteLength);
+         }
++        const slot = this.#frameIndex;
++        this.#frameIndex = 1 - slot;
++        if (this.#frameBuffers[slot].length < byteLength) {
++            this.#frameBuffers[slot] = Buffer.allocUnsafe(byteLength);
++        }
+         return readStableMmapFrame({
+             byteLength,
++            candidateBuffer: this.#frameBuffers[slot],
+             verificationBuffer: this.#verificationBuffer,
+             read: (buffer, offset, length, position)=>readSync(this.#fd, buffer, offset, length, position)
+         });
+@@ -166,6 +178,10 @@ function readExactly(target, byteLength, read) {
+         if (this.#closeTask) return this.#closeTask;
+         this.#closed = true;
+         this.#verificationBuffer = Buffer.alloc(0);
++        this.#frameBuffers = [
++            Buffer.alloc(0),
++            Buffer.alloc(0)
++        ];
+         this.#closeTask = (async ()=>{
+             let failure = null;
+             try {

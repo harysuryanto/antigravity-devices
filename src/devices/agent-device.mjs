@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { findAgentDevice } from "../server/settings.mjs";
 import { runtimeToolPath } from "../shared/paths.mjs";
 import { setFoldHingeAngle, setFoldPosture } from "./android/fold.mjs";
-import { resolveDevice } from "./registry.mjs";
+import { invalidateDeviceCache, resolveDevice } from "./registry.mjs";
 
 const exec = promisify(execFile);
 const VALID_ACTIONS = new Set(["press", "click", "fill", "longpress", "scroll", "back", "home"]);
@@ -102,6 +102,7 @@ async function runAgentDevice(device, commandArgs, timeout = 30_000) {
     });
     return (stdout || stderr || "").trim();
   } catch (error) {
+    invalidateDeviceCache();
     const output = [error?.stdout, error?.stderr].filter(Boolean).join("\n").trim();
     throw new Error(output || error?.message || "agent-device command failed.");
   }

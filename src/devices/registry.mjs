@@ -32,9 +32,17 @@ const adb = (args) => run(adbPath, args);
 const serverInstanceId = randomBytes(8).toString("hex");
 let previews = Promise.resolve();
 let inFlightList = null;
+let cachedListing = null;
+let cachedListingAt = 0;
+const RESOLVE_CACHE_TTL_MS = 2_500;
 let agentOpenSeq = 0;
 let lastAgentOpened = null;
 const children = new Map();
+
+export function invalidateDeviceCache() {
+  cachedListing = null;
+  cachedListingAt = 0;
+}
 
 async function listIOS() {
   const { devices } = JSON.parse(await run("/usr/bin/xcrun", ["simctl", "list", "devices", "available", "-j"]));
@@ -142,14 +150,15 @@ async function runningAndroid() {
   return Promise.all(
     serials.map(async (serial) => {
       const physical = !isEmulatorSerial(serial);
-      const [release, api] = await Promise.all([
-        adb(["-s", serial, "shell", "getprop", "ro.build.version.release"])
-          .then((out) => out.trim())
-          .catch(() => ""),
-        adb(["-s", serial, "shell", "getprop", "ro.build.version.sdk"])
-          .then((out) => out.trim())
-          .catch(() => "")
-      ]);
+      const propOut = await adb([
+        "-s",
+        serial,
+        "shell",
+        "getprop ro.build.version.release; echo ---; getprop ro.build.version.sdk"
+      ]).catch(() => "");
+      const [releaseRaw = "", apiRaw = ""] = propOut.split("---");
+      const release = releaseRaw.trim();
+      const api = apiRaw.trim();
       if (physical) {
         const [marketname, manufacturer, model] = await Promise.all([
           adb(["-s", serial, "shell", "getprop", "ro.product.marketname"])
@@ -257,11 +266,20 @@ async function queryDevices() {
   return { devices, issues, serverInstanceId, ...(lastAgentOpened ? { lastAgentOpened } : {}) };
 }
 
-export function listDevices() {
+export function listDevices({ maxAgeMs = 0 } = {}) {
+  if (maxAgeMs > 0 && cachedListing && Date.now() - cachedListingAt <= maxAgeMs) {
+    return Promise.resolve(cachedListing);
+  }
   if (!inFlightList) {
-    inFlightList = queryDevices().finally(() => {
-      inFlightList = null;
-    });
+    inFlightList = queryDevices()
+      .then((result) => {
+        cachedListing = result;
+        cachedListingAt = Date.now();
+        return result;
+      })
+      .finally(() => {
+        inFlightList = null;
+      });
   }
   return inFlightList;
 }
@@ -377,29 +395,37 @@ async function stream(platform, target) {
     if (children.get(port) === worker) children.delete(port);
   });
 
-  for (let attempt = 0; attempt < 55; attempt++) {
+  for (let attempt = 0; attempt < 110; attempt++) {
     if (await matches(port, platform, target)) return origin(port) + "/";
     if (failed) break;
-    await delay(300);
+    await delay(attempt < 10 ? 50 : 150);
   }
   worker.kill();
   throw new Error("Couldn’t start the " + (ios ? "iOS" : "Android") + " preview. Try opening the device again.");
 }
 
 async function start(id) {
-  const { devices } = await listDevices();
-  const device = devices.find((entry) => entry.id === id);
+  let { devices } = await listDevices({ maxAgeMs: RESOLVE_CACHE_TTL_MS });
+  let device = devices.find((entry) => entry.id === id);
+  if (!device) {
+    ({ devices } = await listDevices());
+    device = devices.find((entry) => entry.id === id);
+  }
   if (!device) throw new Error("This device is no longer available. Refresh the device list.");
 
   let target = device.target;
   if (device.platform === "ios" && device.state !== "running") {
     try {
       await run("/usr/bin/xcrun", ["simctl", "bootstatus", target, "-b"], 85_000);
+      invalidateDeviceCache();
     } catch {
       throw new Error("Couldn’t start " + device.name + ". Check it in Xcode, then refresh.");
     }
   }
-  if (device.platform === "android") target = await startAndroid(device);
+  if (device.platform === "android") {
+    if (device.state !== "running") invalidateDeviceCache();
+    target = await startAndroid(device);
+  }
   return { device, url: await stream(device.platform, target) };
 }
 
@@ -462,6 +488,7 @@ async function stop(id) {
     lastAgentOpened = null;
   }
 
+  invalidateDeviceCache();
   return { stopped: device, ...(await queryDevices()) };
 }
 
@@ -475,8 +502,12 @@ export async function resolveDevice(id) {
   if (typeof id !== "string" || !id || id.length > 200) {
     throw new Error("Select a valid device ID from device_list.");
   }
-  const { devices } = await listDevices();
-  const device = devices.find((entry) => entry.id === id);
+  let { devices } = await listDevices({ maxAgeMs: RESOLVE_CACHE_TTL_MS });
+  let device = devices.find((entry) => entry.id === id);
+  if (!device) {
+    ({ devices } = await listDevices());
+    device = devices.find((entry) => entry.id === id);
+  }
   if (!device) throw new Error("This device is no longer available. Refresh the device list.");
   return device;
 }
