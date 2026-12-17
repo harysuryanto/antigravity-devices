@@ -70,12 +70,14 @@ els.filterInput.addEventListener("input", () => {
   draw();
 });
 els.filterInput.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && els.filterInput.value) {
-    event.preventDefault();
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  if (els.filterInput.value) {
     state.filterQuery = "";
     els.filterInput.value = "";
     draw();
   }
+  els.filterInput.blur();
 });
 els.clearFilter.addEventListener("click", () => {
   state.filterQuery = "";
