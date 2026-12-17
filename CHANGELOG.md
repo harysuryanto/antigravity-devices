@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
+### Added
+- Physical Android device support over ADB with stay-awake and screen-off during scrcpy preview, plus automatic stop on idle.
+- Foldable device support for Android emulators (fold/unfold, hinge angle presets, WebGL 3D book-fold renderer) and iOS iPhone Duo (fold/unfold popover, hinge slider), including `device_act` support.
+- Optional hardware usage metrics (CPU and memory) in the device picker and active tabs.
+- Device-based screenshot filenames with local timestamps.
+- Modular `src/` layout, build-time UI bundling, `node:test` unit suite, Biome linting, and OSS contributor governance/patch tooling.
+
+### Changed
+- Match Android max streaming frame rate to the monitor refresh rate (up to 120+ fps).
+
+### Fixed
+- Scope UI busy state per device instead of locking all controls.
+
 ## [0.7.2] - 2026-12-14
 
 ### Added
@@ -74,7 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Persistent multi-device tabs with zero-flicker switching, full-stage `contain` scaling, live resolution/FPS telemetry, and live Light/Dark theme sync.
 - Portable Node.js 22+ launcher, bundled `rules/AGENTS.md` auto-open rule, and automated release archive packaging (`tar.gz`, `zip`, `SHA256SUMS.txt`).
 
-[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.6.0...v0.7.0
