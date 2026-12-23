@@ -1,4 +1,5 @@
 import { IOS_STAGE_ICONS } from "../../../shared/icons.mjs";
+import { hasOpenOverlay, rearmServeSimKeyboard, requestParentFrameFocus } from "./keyboard-focus.mjs";
 import { createTouchGuard } from "./touch-guard.mjs";
 
 const isDuoHint = new URLSearchParams(window.location.search).get("duo") === "1";
@@ -17,6 +18,7 @@ let duo3dActive = false;
 let duoFoldBusy = false;
 let duoFoldAckTimer = null;
 let onDuoStateChange = null;
+let onParentFocus = null;
 const utf8Decoder = new TextDecoder();
 
 const handleHidBinary = (bytes) => {
@@ -180,6 +182,10 @@ window.addEventListener("message", (event) => {
   if (data.type === "ag-metrics") {
     currentMetricsText = typeof data.text === "string" ? data.text.trim() : "";
     if (typeof syncState === "function") syncState();
+    return;
+  }
+  if (data.type === "ag-focus") {
+    onParentFocus?.();
     return;
   }
   if (data.type !== "ag-theme") return;
@@ -346,6 +352,17 @@ function mountShell() {
 
   const q = (sel) => document.querySelector(sel);
   const delegate = (sel) => q(sel)?.click();
+  let foldMenuOpen = false;
+
+  const rearmKeyboard = ({ focusWindow = true, notifyParent = false } = {}) => {
+    const rearmed = rearmServeSimKeyboard(document, window, { foldMenuOpen, focusWindow });
+    if (rearmed && notifyParent) requestParentFrameFocus(window);
+    return rearmed;
+  };
+  const scheduleRearmKeyboard = (options) => {
+    setTimeout(() => rearmKeyboard(options), 0);
+  };
+  onParentFocus = () => rearmKeyboard({ focusWindow: true });
 
   document.getElementById("ag-ios-tools-btn").addEventListener("click", () => {
     const openAside = [...document.querySelectorAll("aside.right-3")].find(
@@ -353,6 +370,7 @@ function mountShell() {
     );
     if (openAside) {
       openAside.querySelector('button[aria-label="Close panel"]')?.click();
+      scheduleRearmKeyboard({ notifyParent: true });
     } else {
       delegate('button[aria-label="Open tools panel"]');
     }
@@ -364,14 +382,16 @@ function mountShell() {
     );
     if (openDev) {
       openDev.querySelector('button[aria-label="Close panel"]')?.click();
+      scheduleRearmKeyboard({ notifyParent: true });
     } else {
       delegate('button[aria-label="Open WebKit DevTools"]');
     }
   });
 
-  document
-    .getElementById("ag-ios-reload")
-    .addEventListener("click", () => delegate('button[aria-label="Reload React Native bundle"]'));
+  document.getElementById("ag-ios-reload").addEventListener("click", () => {
+    delegate('button[aria-label="Reload React Native bundle"]');
+    scheduleRearmKeyboard({ notifyParent: true });
+  });
   const flutterReloadBtn = document.getElementById("ag-ios-flutter-reload");
   let flutterReloadBusy = false;
   const syncFlutterReload = () => {
@@ -398,6 +418,7 @@ function mountShell() {
     } finally {
       flutterReloadBusy = false;
       flutterReloadBtn.disabled = false;
+      scheduleRearmKeyboard({ notifyParent: true });
     }
   });
   syncFlutterReload();
@@ -406,7 +427,10 @@ function mountShell() {
     if (!document.hidden) syncFlutterReload();
   });
 
-  document.getElementById("ag-ios-home").addEventListener("click", () => delegate('button[aria-label="Home"]'));
+  document.getElementById("ag-ios-home").addEventListener("click", () => {
+    delegate('button[aria-label="Home"]');
+    scheduleRearmKeyboard({ notifyParent: true });
+  });
   document.getElementById("ag-ios-rotate").addEventListener("click", () => {
     rotateLockUntil = Date.now() + 600;
     if (activeHidWs && activeHidWs.readyState === WebSocket.OPEN) {
@@ -417,9 +441,11 @@ function mountShell() {
       frame[0] = 7;
       frame.set(json, 1);
       activeHidWs.send(frame);
+      scheduleRearmKeyboard({ notifyParent: true });
       return;
     }
     delegate('button[aria-label="Rotate device"]');
+    scheduleRearmKeyboard({ notifyParent: true });
   });
   updateRotateButton();
 
@@ -432,7 +458,6 @@ function mountShell() {
   const foldIconSlot = foldBtn?.querySelector(".ag-ios-fold-icon");
   const foldLabelSlot = foldBtn?.querySelector(".ag-ios-dock-label");
   let foldAnimTimer = null;
-  let foldMenuOpen = false;
   let foldDraftAngle = null;
   let foldSliderThrottleTimer = null;
 
@@ -507,6 +532,7 @@ function mountShell() {
     if (typeof duoHingeDegrees !== "number") return;
     foldMenuOpen = !foldMenuOpen;
     syncFoldButton();
+    if (!foldMenuOpen) scheduleRearmKeyboard({ notifyParent: true });
   });
 
   for (const btn of foldPresetBtns) {
@@ -568,19 +594,18 @@ function mountShell() {
     sendDuoCommand({ hinge: nextAngle });
   });
 
-  document
-    .getElementById("ag-ios-screenshot")
-    .addEventListener("click", () => delegate('button[aria-label="Screenshot"]'));
-  document
-    .getElementById("ag-ios-frame")
-    .addEventListener("click", () =>
-      delegate('button[aria-label="Hide device frame"], button[aria-label="Show device frame"]')
-    );
-  document
-    .getElementById("ag-ios-ax")
-    .addEventListener("click", () =>
-      delegate('button[aria-label="Hide accessibility overlay"], button[aria-label="Show accessibility overlay"]')
-    );
+  document.getElementById("ag-ios-screenshot").addEventListener("click", () => {
+    delegate('button[aria-label="Screenshot"]');
+    scheduleRearmKeyboard({ notifyParent: true });
+  });
+  document.getElementById("ag-ios-frame").addEventListener("click", () => {
+    delegate('button[aria-label="Hide device frame"], button[aria-label="Show device frame"]');
+    scheduleRearmKeyboard({ notifyParent: true });
+  });
+  document.getElementById("ag-ios-ax").addEventListener("click", () => {
+    delegate('button[aria-label="Hide accessibility overlay"], button[aria-label="Show accessibility overlay"]');
+    scheduleRearmKeyboard({ notifyParent: true });
+  });
 
   const closeOpenRightDrawer = () => {
     const openDrawer = [...document.querySelectorAll("aside.right-3")].find(
@@ -599,12 +624,12 @@ function mountShell() {
         foldMenuOpen = false;
         syncFoldButton();
         event.preventDefault();
-        foldBtn?.focus();
+        scheduleRearmKeyboard({ notifyParent: true });
         return;
       }
       if (closeOpenRightDrawer()) {
         event.preventDefault();
-        document.getElementById("ag-ios-tools-btn")?.focus();
+        scheduleRearmKeyboard({ notifyParent: true });
       }
     }
   });
@@ -702,7 +727,10 @@ function mountShell() {
   window.addEventListener("contextmenu", releaseStuckTouch);
   window.addEventListener("pointercancel", () => queueMicrotask(releaseStuckTouch));
   window.addEventListener("mouseup", () => queueMicrotask(releaseStuckTouch));
-  window.addEventListener("focus", () => checkHidShadowed(false));
+  window.addEventListener("focus", () => {
+    checkHidShadowed(false);
+    rearmKeyboard({ focusWindow: false });
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) releaseStuckTouch();
     else checkHidShadowed(false);
@@ -727,7 +755,15 @@ function mountShell() {
         document.activeElement.blur();
       }
       window.focus();
+      requestParentFrameFocus(window);
+      // serve-sim's onMouseDown calls preventDefault(), which can suppress
+      // Chromium's default focus transfer into an unfocused iframe.
+      setTimeout(() => {
+        if (!hasOpenOverlay(document, { foldMenuOpen })) window.focus();
+      }, 0);
       checkHidShadowed(false);
+    } else if (!dock.contains(targetEl)) {
+      scheduleRearmKeyboard({ notifyParent: true });
     }
     closeOpenRightDrawer();
   });
@@ -736,7 +772,13 @@ function mountShell() {
     if (el && el.getAttribute(name) !== val) el.setAttribute(name, val);
   };
 
+  let wasDrawerOpen = false;
   const syncUi = () => {
+    const isDrawerOpen = hasOpenOverlay(document);
+    if (wasDrawerOpen && !isDrawerOpen) {
+      scheduleRearmKeyboard({ notifyParent: true });
+    }
+    wasDrawerOpen = isDrawerOpen;
     const pill = q('[data-testid="stream-status-pill"]');
     const pillText = pill?.textContent?.trim() || "";
     const isLive = pillText === "live";

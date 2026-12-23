@@ -3,6 +3,7 @@ import {
   clearStreamMetrics,
   destroyFrame,
   ensureFrame,
+  focusActiveFrame,
   postMetricsToFrame,
   syncStreamTheme,
   updateViewerVisibility
@@ -591,8 +592,9 @@ export async function select(device, fromTab = false) {
   } finally {
     state.busyDevices.delete(device.id);
     draw();
-    tabsCtrl.drawTabs(els.picker.hidden || fromTab ? device.id : "");
-    if (!els.picker.hidden && !fromTab) focusDevice(device.id);
+    tabsCtrl.drawTabs();
+    if (els.picker.hidden) focusActiveFrame();
+    else if (!fromTab) focusDevice(device.id);
     scheduleAutoRefresh();
   }
 }

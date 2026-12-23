@@ -1,5 +1,5 @@
 import { PICKER_ICONS as ICONS } from "../../shared/icons.mjs";
-import { destroyFrame, ensureFrame, syncStreamTheme, updateViewerVisibility } from "./frames.js";
+import { destroyFrame, ensureFrame, focusActiveFrame, syncStreamTheme, updateViewerVisibility } from "./frames.js";
 import { els, showError, state } from "./state.js";
 
 export function createTabsController({ draw, showPicker, select, scheduleAutoRefresh, stopAutoRefresh }) {
@@ -16,7 +16,8 @@ export function createTabsController({ draw, showPicker, select, scheduleAutoRef
     updateViewerVisibility();
     syncStreamTheme();
     draw();
-    drawTabs(device.id);
+    drawTabs();
+    focusActiveFrame();
     scheduleAutoRefresh();
   }
 
@@ -41,9 +42,10 @@ export function createTabsController({ draw, showPicker, select, scheduleAutoRef
         showPicker(device.id);
       } else {
         updateViewerVisibility();
-        drawTabs(state.activeDevice);
+        drawTabs();
         draw();
         if (!state.activeDevice) (els.views.hidden ? els.refresh : els.back).focus();
+        else focusActiveFrame();
       }
     }
 
@@ -204,7 +206,8 @@ export function createTabsController({ draw, showPicker, select, scheduleAutoRef
     }
     if (closed) {
       draw();
-      drawTabs(state.activeDevice || "");
+      drawTabs();
+      if (closedActive && state.activeDevice) focusActiveFrame();
     }
     return closed;
   }
@@ -224,7 +227,8 @@ export function createTabsController({ draw, showPicker, select, scheduleAutoRef
       updateViewerVisibility();
       syncStreamTheme();
       draw();
-      drawTabs(opened.id);
+      drawTabs();
+      focusActiveFrame();
       scheduleAutoRefresh();
       return true;
     } catch {

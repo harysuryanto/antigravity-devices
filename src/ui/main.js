@@ -1,4 +1,4 @@
-import { syncStreamTheme } from "./modules/frames.js";
+import { focusActiveFrame, syncStreamTheme } from "./modules/frames.js";
 import { applyHostContext, broadcast, openExternalLink, parse } from "./modules/mcp-bridge.js";
 import {
   applyListing,
@@ -102,6 +102,13 @@ addEventListener("keydown", (event) => {
 draw();
 
 addEventListener("message", ({ source, data }) => {
+  if (data?.type === "ag-focus-frame") {
+    const activeEntry = state.activeDevice ? state.frames.get(state.activeDevice) : null;
+    if (activeEntry && source === activeEntry.iframe.contentWindow) {
+      focusActiveFrame();
+    }
+    return;
+  }
   if (source !== parent || data?.jsonrpc !== "2.0") return;
   if (data.method === "ping" && data.id !== undefined) {
     broadcast({ id: data.id, result: {} });

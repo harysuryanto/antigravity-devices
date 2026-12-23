@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  hasOpenOverlay,
+  isEditableElement,
+  rearmServeSimKeyboard,
+  requestParentFrameFocus
+} from "../src/devices/ios/client/keyboard-focus.mjs";
+import {
   createTouchGuard,
   encodeHidFrame,
   HID_TAG_MULTI_TOUCH,
@@ -125,4 +131,107 @@ test("createTouchGuard leaves normal gestures untouched and releases orphaned si
   guard.onSocketClosed(ws);
   assert.equal(guard.hasPending(), false);
   assert.equal(guard.release(rawSend), false);
+});
+
+test("rearmServeSimKeyboard blurs buttons, dispatches non-bubbling pointerdown on device chrome, and focuses window", () => {
+  const dispatched = [];
+  let blurred = false;
+  let focused = 0;
+
+  const buttonEl = {
+    tagName: "BUTTON",
+    closest: () => null,
+    blur: () => {
+      blurred = true;
+    }
+  };
+  const deviceEl = {
+    dispatchEvent: (event) => {
+      dispatched.push({ type: event.type, bubbles: event.bubbles, cancelable: event.cancelable, button: event.button });
+      return true;
+    }
+  };
+  const doc = {
+    body: {},
+    activeElement: buttonEl,
+    querySelector: (sel) => (sel === "[data-device-chrome]" ? deviceEl : null),
+    querySelectorAll: () => []
+  };
+  const win = {
+    focus: () => {
+      focused++;
+    }
+  };
+
+  assert.equal(rearmServeSimKeyboard(doc, win), true);
+  assert.equal(blurred, true);
+  assert.equal(focused, 1);
+  assert.equal(dispatched.length, 1);
+  assert.equal(dispatched[0].type, "pointerdown");
+  assert.equal(dispatched[0].bubbles, false);
+  assert.equal(dispatched[0].cancelable, false);
+
+  // Respects focusWindow: false to avoid redundant focus calls inside focus handlers
+  assert.equal(rearmServeSimKeyboard(doc, win, { focusWindow: false }), true);
+  assert.equal(focused, 1);
+});
+
+test("rearmServeSimKeyboard skips when an overlay is open or an editable input is focused", () => {
+  let dispatched = 0;
+  const deviceEl = {
+    dispatchEvent: () => {
+      dispatched++;
+      return true;
+    }
+  };
+  const openDrawer = { getAttribute: (name) => (name === "aria-hidden" ? "false" : null) };
+  const closedDrawer = { getAttribute: (name) => (name === "aria-hidden" ? "true" : null) };
+
+  const docWithDrawer = {
+    body: {},
+    activeElement: {},
+    querySelector: () => deviceEl,
+    querySelectorAll: () => [openDrawer]
+  };
+  assert.equal(hasOpenOverlay(docWithDrawer), true);
+  assert.equal(rearmServeSimKeyboard(docWithDrawer, { focus() {} }), false);
+  assert.equal(dispatched, 0);
+
+  const docWithFoldMenu = {
+    body: {},
+    activeElement: {},
+    querySelector: () => deviceEl,
+    querySelectorAll: () => [closedDrawer]
+  };
+  assert.equal(hasOpenOverlay(docWithFoldMenu, { foldMenuOpen: true }), true);
+  assert.equal(rearmServeSimKeyboard(docWithFoldMenu, { focus() {} }, { foldMenuOpen: true }), false);
+  assert.equal(dispatched, 0);
+
+  const inputEl = { tagName: "INPUT", closest: () => ({}) };
+  assert.equal(isEditableElement(inputEl), true);
+  assert.equal(isEditableElement({ isContentEditable: true }), true);
+  assert.equal(isEditableElement({ tagName: "BUTTON", closest: () => null }), false);
+
+  const docWithInput = {
+    body: {},
+    activeElement: inputEl,
+    querySelector: () => deviceEl,
+    querySelectorAll: () => []
+  };
+  assert.equal(rearmServeSimKeyboard(docWithInput, { focus() {} }), false);
+  assert.equal(dispatched, 0);
+});
+
+test("requestParentFrameFocus posts ag-focus-frame only to an ancestor window", () => {
+  const posted = [];
+  const parentWin = {
+    postMessage: (msg, origin) => posted.push({ msg, origin })
+  };
+  const selfWin = { parent: parentWin };
+  assert.equal(requestParentFrameFocus(selfWin), true);
+  assert.deepEqual(posted, [{ msg: { type: "ag-focus-frame" }, origin: "*" }]);
+
+  const topWin = {};
+  topWin.parent = topWin;
+  assert.equal(requestParentFrameFocus(topWin), false);
 });

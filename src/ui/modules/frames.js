@@ -43,6 +43,20 @@ export function syncStreamTheme() {
   }
 }
 
+export function focusActiveFrame() {
+  if (!state.activeDevice) return;
+  const entry = state.frames.get(state.activeDevice);
+  if (!entry || entry.iframe.inert) return;
+  entry.iframe.focus({ preventScroll: true });
+  if (entry.origin && entry.iframe.contentWindow) {
+    try {
+      entry.iframe.contentWindow.postMessage({ type: "ag-focus" }, entry.origin);
+    } catch {
+      // Ignore cross-frame timing errors before stream page mounts.
+    }
+  }
+}
+
 export function updateViewerVisibility() {
   const hasActive = Boolean(state.activeDevice) && state.frames.has(state.activeDevice);
   els.viewer.dataset.inactive = String(!hasActive);
@@ -75,7 +89,12 @@ export function ensureFrame(device, url) {
   iframe.inert = true;
   iframe.tabIndex = -1;
   entry = { iframe, origin: url.origin };
-  iframe.addEventListener("load", () => postThemeToFrame(entry));
+  iframe.addEventListener("load", () => {
+    postThemeToFrame(entry);
+    if (state.activeDevice === device.id && !entry.iframe.inert) {
+      focusActiveFrame();
+    }
+  });
   url.searchParams.set("layout", "compact");
   url.searchParams.set("theme", state.currentTheme);
   if (device.platform === "ios" && /\bduo\b/i.test(device.name || "")) {
