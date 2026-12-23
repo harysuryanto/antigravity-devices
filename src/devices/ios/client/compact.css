@@ -675,6 +675,90 @@ aside.right-3 [role="switch"] > span {
   transition-delay: 600ms;
 }
 
+/* Xcode 27 Device Hub HID shadow recovery banner */
+.ag-ios-hid-banner {
+  position: fixed;
+  top: calc(var(--ag-topbar-h, 2.3125rem) + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: calc(100% - 1.5rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.3125rem 0.4375rem 0.3125rem 0.625rem;
+  border-radius: var(--r-lg);
+  background: var(--ag-card);
+  border: 1px solid color-mix(in srgb, var(--ag-warning) 42%, var(--ag-card-border));
+  box-shadow: var(--popover-shadow);
+  color: var(--ag-fg);
+  font-family: var(--ag-font);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+.ag-ios-hid-banner[hidden] {
+  display: none !important;
+}
+.ag-ios-hid-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: var(--ag-warning);
+  flex: none;
+}
+.ag-ios-hid-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ag-fg);
+}
+.ag-ios-hid-action {
+  font-family: var(--ag-font);
+  flex: none;
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--ag-card-border);
+  background: var(--ag-fill);
+  color: var(--ag-fg);
+  font-size: var(--text-2xs, 11px);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 140ms var(--ease),
+    opacity 140ms var(--ease);
+}
+.ag-ios-hid-action:hover:not(:disabled) {
+  background: var(--ag-press);
+}
+.ag-ios-hid-action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ag-ios-hid-dismiss {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ag-fg-muted);
+  cursor: pointer;
+}
+.ag-ios-hid-dismiss:hover {
+  background: var(--ag-hover);
+  color: var(--ag-fg);
+}
+.ag-ios-hid-dismiss svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
 @media (max-width: 340px) {
   .ag-ios-inspector-label {
     display: none;

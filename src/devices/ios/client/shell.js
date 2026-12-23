@@ -1,4 +1,5 @@
 import { IOS_STAGE_ICONS } from "../../../shared/icons.mjs";
+import { createTouchGuard } from "./touch-guard.mjs";
 
 const isDuoHint = new URLSearchParams(window.location.search).get("duo") === "1";
 if (isDuoHint) {
@@ -7,6 +8,9 @@ if (isDuoHint) {
 }
 
 const OrigWebSocket = window.WebSocket;
+const origWsSend = OrigWebSocket.prototype.send;
+const rawWsSend = (ws, data) => origWsSend.call(ws, data);
+const touchGuard = createTouchGuard();
 let activeHidWs = null;
 let duoHingeDegrees = null;
 let duo3dActive = false;
@@ -99,6 +103,12 @@ window.WebSocket = function PatchedWebSocket(url, protocols) {
   const ws = protocols !== undefined ? new OrigWebSocket(url, protocols) : new OrigWebSocket(url);
   if (typeof url === "string" && (url.includes("/hid") || url.includes("/ws"))) {
     activeHidWs = ws;
+    ws.send = function guardedSend(data) {
+      touchGuard.onOutgoing(ws, data, rawWsSend);
+      return origWsSend.call(ws, data);
+    };
+    ws.addEventListener("close", () => touchGuard.onSocketClosed(ws));
+    ws.addEventListener("error", () => touchGuard.onSocketClosed(ws));
     ws.addEventListener("open", () => seedDuoIfNeeded(ws));
     ws.addEventListener("message", (event) => {
       const raw = event.data;
@@ -287,7 +297,26 @@ function mountShell() {
       </button>
     `;
 
-  document.body.append(topbar, dock);
+  const hidBanner = document.createElement("div");
+  hidBanner.id = "ag-ios-hid-banner";
+  hidBanner.className = "ag-ios-hid-banner";
+  hidBanner.setAttribute("role", "status");
+  hidBanner.setAttribute("aria-live", "polite");
+  hidBanner.hidden = true;
+  hidBanner.innerHTML = `
+      <span class="ag-ios-hid-dot" aria-hidden="true"></span>
+      <span class="ag-ios-hid-text">Touch paused by Xcode Simulator</span>
+      <button id="ag-ios-hid-repair" type="button" class="ag-ios-hid-action" title="Reclaim touch from Xcode Simulator (restarts simulator apps)">
+        Restore touch
+      </button>
+      <button id="ag-ios-hid-dismiss" type="button" class="ag-ios-hid-dismiss" aria-label="Dismiss notice" title="Dismiss">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m4.5 4.5 7 7m0-7-7 7" />
+        </svg>
+      </button>
+    `;
+
+  document.body.append(topbar, hidBanner, dock);
 
   const updateBarHeights = () => {
     const topH = topbar.offsetHeight;
@@ -580,6 +609,109 @@ function mountShell() {
     }
   });
 
+  const hidRepairBtn = document.getElementById("ag-ios-hid-repair");
+  const hidDismissBtn = document.getElementById("ag-ios-hid-dismiss");
+  let hidShadowed = false;
+  let hidBannerDismissed = false;
+  let hidRepairBusy = false;
+  let hidCheckInFlight = false;
+  let lastHidCheckAt = 0;
+
+  const renderHidBanner = () => {
+    hidBanner.hidden = !hidShadowed || hidBannerDismissed;
+    if (hidRepairBtn) {
+      hidRepairBtn.disabled = hidRepairBusy;
+      hidRepairBtn.textContent = hidRepairBusy ? "Restoring…" : "Restore touch";
+    }
+  };
+
+  const checkHidShadowed = (force = false) => {
+    if (document.hidden || hidRepairBusy || hidCheckInFlight) return;
+    const now = Date.now();
+    if (!force && now - lastHidCheckAt < 2000) return;
+    lastHidCheckAt = now;
+    hidCheckInFlight = true;
+    fetch("/api/hid-status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || typeof data.shadowed !== "boolean") return;
+        const next = data.shadowed;
+        if (!next) hidBannerDismissed = false;
+        if (next !== hidShadowed) {
+          hidShadowed = next;
+          renderHidBanner();
+        }
+      })
+      .catch(() => {
+        // Ignore transient status check failures.
+      })
+      .finally(() => {
+        hidCheckInFlight = false;
+      });
+  };
+
+  hidDismissBtn?.addEventListener("click", () => {
+    hidBannerDismissed = true;
+    renderHidBanner();
+  });
+
+  hidRepairBtn?.addEventListener("click", async () => {
+    if (hidRepairBusy) return;
+    hidRepairBusy = true;
+    renderHidBanner();
+    try {
+      const res = await fetch("/api/repair-input", { method: "POST" });
+      if (res.ok) {
+        hidShadowed = false;
+        hidBannerDismissed = false;
+        window.location.reload();
+        return;
+      }
+    } catch {
+      // Fall through to re-enable retry.
+    }
+    hidRepairBusy = false;
+    renderHidBanner();
+  });
+
+  const releaseStuckTouch = () => {
+    if (!touchGuard.hasPending()) return;
+    const indicator = q('[data-testid="touch-indicator"]');
+    const overlay = indicator?.previousElementSibling;
+    if (overlay instanceof HTMLElement) {
+      overlay.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, buttons: 0 }));
+    }
+    touchGuard.release(rawWsSend);
+  };
+
+  // Prevent right/middle clicks on the screen overlay from sending orphan "begin" frames.
+  document.addEventListener(
+    "mousedown",
+    (event) => {
+      if (event.button === 0) return;
+      const targetEl = event.target;
+      if (!(targetEl instanceof Element)) return;
+      if (!targetEl.closest("[data-device-chrome]")) return;
+      if (targetEl.closest("button, input, select, textarea, a, [role='button']")) return;
+      event.stopImmediatePropagation();
+    },
+    true
+  );
+
+  window.addEventListener("blur", releaseStuckTouch);
+  window.addEventListener("contextmenu", releaseStuckTouch);
+  window.addEventListener("pointercancel", () => queueMicrotask(releaseStuckTouch));
+  window.addEventListener("mouseup", () => queueMicrotask(releaseStuckTouch));
+  window.addEventListener("focus", () => checkHidShadowed(false));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) releaseStuckTouch();
+    else checkHidShadowed(false);
+  });
+  setInterval(() => {
+    if (hidShadowed && !document.hidden) checkHidShadowed(false);
+  }, 4000);
+  checkHidShadowed(true);
+
   document.addEventListener("pointerdown", (event) => {
     const targetEl = event.target;
     if (!(targetEl instanceof Node)) return;
@@ -587,7 +719,7 @@ function mountShell() {
       foldMenuOpen = false;
       syncFoldButton();
     }
-    if (topbar.contains(targetEl)) return;
+    if (topbar.contains(targetEl) || hidBanner.contains(targetEl)) return;
     // Ignore clicks inside portal dropdowns (role="listbox" / role="option")
     if (targetEl instanceof Element && targetEl.closest('[role="listbox"], [role="option"], aside.right-3')) return;
     if (targetEl instanceof Element && targetEl.closest("[data-device-chrome]")) {
@@ -595,6 +727,7 @@ function mountShell() {
         document.activeElement.blur();
       }
       window.focus();
+      checkHidShadowed(false);
     }
     closeOpenRightDrawer();
   });
