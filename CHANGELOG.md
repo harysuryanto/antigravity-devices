@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- MP4 screen recording (`Record` / `Stop` button) on iOS simulators and Android emulators, plus the `device_record` MCP tool (`start`, `stop`, `status`). Android emulator recordings convert to MP4 using `ffmpeg` when installed.
+- **Follow agent** toggle in the picker to automatically follow devices as an agent interacts with them, with touch press animation feedback.
+- Custom Android touch cursor on the preview canvas.
+
+### Fixed
+- Prevent iOS `dtuhidd` startup race conditions and stuck touches, and add automatic HID client recovery after `backboardd` restarts.
+- Preserve iOS simulator keyboard focus across plugin chrome, tab switches, and the preview iframe.
+
 ## [0.9.0] - 2026-12-18
 
 ### Added
