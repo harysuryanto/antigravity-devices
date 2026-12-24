@@ -1,4 +1,5 @@
 import { IOS_STAGE_ICONS } from "../../../shared/icons.mjs";
+import { showTouchCursor, TOUCH_CURSOR_CSS } from "../../../shared/touch-cursor.mjs";
 import { hasOpenOverlay, rearmServeSimKeyboard, requestParentFrameFocus } from "./keyboard-focus.mjs";
 import { createTouchGuard } from "./touch-guard.mjs";
 
@@ -182,6 +183,20 @@ window.addEventListener("message", (event) => {
   if (data.type === "ag-metrics") {
     currentMetricsText = typeof data.text === "string" ? data.text.trim() : "";
     if (typeof syncState === "function") syncState();
+    return;
+  }
+  if (data.type === "ag-tap") {
+    if (!document.getElementById("ag-touch-cursor-style")) {
+      const style = document.createElement("style");
+      style.id = "ag-touch-cursor-style";
+      style.textContent = TOUCH_CURSOR_CSS;
+      document.head.append(style);
+    }
+    const target =
+      document.querySelector("#root [data-device-chrome] canvas") ||
+      document.querySelector("#root [data-device-chrome]") ||
+      document.querySelector("canvas");
+    if (target) showTouchCursor(target, data.nx, data.ny, data.kind);
     return;
   }
   if (data.type === "ag-focus") {

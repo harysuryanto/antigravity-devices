@@ -2,6 +2,12 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { promisify } from "node:util";
+import {
+  getDeviceSnapshotViewport,
+  normalizePoint,
+  resolveCachedPoint,
+  setDeviceSnapshotCache
+} from "../server/agent-events.mjs";
 import { findAgentDevice } from "../server/settings.mjs";
 import { runtimeToolPath } from "../shared/paths.mjs";
 import { setFoldHingeAngle, setFoldPosture } from "./android/fold.mjs";
@@ -116,18 +122,111 @@ async function requireRunningDevice(id) {
   return device;
 }
 
-export async function deviceSnapshot({ id, interactive = true }) {
-  const device = await requireRunningDevice(id);
-  const args = interactive ? ["snapshot", "-i"] : ["snapshot"];
-  const output = await runAgentDevice(device, args);
-  return { device, snapshot: output };
+export function parseJsonOutput(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("{")) return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
 }
 
-export async function deviceOpenApp({ id, app }) {
+export function extractSnapshotGeometry(parsed) {
+  const root = parsed?.data && typeof parsed.data === "object" ? parsed.data : parsed;
+  if (!root || typeof root !== "object") return null;
+  const vp = root.viewport || root.screenViewport || root.displayViewport;
+  const viewport =
+    vp && typeof vp.width === "number" && vp.width > 0 && typeof vp.height === "number" && vp.height > 0
+      ? { width: vp.width, height: vp.height }
+      : null;
+  const refs = new Map();
+  const nodes = Array.isArray(root.nodes) ? root.nodes : Array.isArray(root.elements) ? root.elements : [];
+  for (const node of nodes) {
+    if (!node || typeof node !== "object") continue;
+    const rawRef = typeof node.ref === "string" ? node.ref.trim() : "";
+    const rect = node.rect || node.bounds || node.frame;
+    if (!rawRef || !rect || typeof rect.x !== "number" || typeof rect.y !== "number") continue;
+    const key = rawRef.startsWith("@") ? rawRef : `@${rawRef}`;
+    refs.set(key, {
+      x: rect.x,
+      y: rect.y,
+      width: typeof rect.width === "number" ? rect.width : 0,
+      height: typeof rect.height === "number" ? rect.height : 0
+    });
+  }
+  if (!viewport && refs.size === 0) return null;
+  return { viewport, refs };
+}
+
+export function extractDispatchedPoint(parsed, viewport) {
+  if (!parsed || typeof parsed !== "object" || !viewport) return null;
+  const root = parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+  if (typeof root.x === "number" && typeof root.y === "number") {
+    return normalizePoint(root.x, root.y, viewport);
+  }
+  const pt = root.point || root.coordinates || root.dispatchedPoint;
+  if (pt && typeof pt.x === "number" && typeof pt.y === "number") {
+    return normalizePoint(pt.x, pt.y, viewport);
+  }
+  const rect = root.rect || root.bounds || root.frame;
+  if (rect && typeof rect.x === "number" && typeof rect.y === "number") {
+    const cx = rect.x + (typeof rect.width === "number" ? rect.width / 2 : 0);
+    const cy = rect.y + (typeof rect.height === "number" ? rect.height / 2 : 0);
+    return normalizePoint(cx, cy, viewport);
+  }
+  return null;
+}
+
+function formatSnapshotFallback(parsed, raw) {
+  const root = parsed?.data && typeof parsed.data === "object" ? parsed.data : parsed;
+  if (typeof root?.snapshot === "string") return root.snapshot;
+  if (typeof root?.text === "string") return root.text;
+  const nodes = Array.isArray(root?.nodes) ? root.nodes : Array.isArray(root?.elements) ? root.elements : null;
+  if (!nodes) return raw;
+  return nodes
+    .map((node) => {
+      const ref = node.ref ? (node.ref.startsWith("@") ? node.ref : `@${node.ref}`) : "";
+      const role = node.role || node.type || "";
+      const label = node.label ?? node.text ?? node.name ?? "";
+      const value = node.value ? ` value=${JSON.stringify(String(node.value))}` : "";
+      const header = [ref, role ? `[${role}]` : "", label ? JSON.stringify(String(label)) : ""]
+        .filter(Boolean)
+        .join(" ");
+      return `${header}${value}`;
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
+function formatActionOutput(parsed, raw) {
+  const root = parsed?.data && typeof parsed.data === "object" ? parsed.data : parsed;
+  if (typeof root?.output === "string") return root.output;
+  if (typeof root?.message === "string") return root.message;
+  if (typeof parsed?.message === "string") return parsed.message;
+  return raw;
+}
+
+export async function deviceSnapshot({ id, interactive = true }) {
+  const device = await requireRunningDevice(id);
+  const args = interactive ? ["snapshot", "-i", "--json"] : ["snapshot", "--json"];
+  const raw = await runAgentDevice(device, args);
+  const parsed = parseJsonOutput(raw);
+  if (parsed) {
+    const geometry = extractSnapshotGeometry(parsed);
+    if (geometry) setDeviceSnapshotCache(device.id, geometry);
+    return { device, snapshot: formatSnapshotFallback(parsed, raw) };
+  }
+  return { device, snapshot: raw };
+}
+
+export async function deviceOpenApp({ id, app }, { onActionStart } = {}) {
   if (typeof app !== "string" || !app.trim() || app.length > 500) {
     throw new Error("Provide an app bundle ID, package name, or deep-link URL.");
   }
   const device = await requireRunningDevice(id);
+  onActionStart?.({ device, app: app.trim() });
   const output = await runAgentDevice(device, ["open", app.trim(), "--foreground"], 45_000);
   return { device, app: app.trim(), output };
 }
@@ -157,9 +256,15 @@ async function foldIosSimulator(device, action, angle) {
   return { supported: true, posture, hingeAngle };
 }
 
-export async function deviceAct({ id, action, target, text, direction, until, angle, settle = true }) {
+const POINTER_ACTIONS = new Set(["press", "click", "longpress", "fill"]);
+
+export async function deviceAct(
+  { id, action, target, text, direction, until, angle, settle = true },
+  { onActionStart, onActionPoint } = {}
+) {
   const device = await requireRunningDevice(id);
   if (action === "fold" || action === "unfold") {
+    onActionStart?.({ device, action, point: null, kind: "" });
     const verb = action === "fold" ? "Folded" : "Unfolded";
     if (device.platform === "ios") {
       const fold = await foldIosSimulator(device, action, angle);
@@ -175,13 +280,30 @@ export async function deviceAct({ id, action, target, text, direction, until, an
     }
     throw new Error("Fold and unfold are only supported on foldable Android emulators and iPhone Duo simulators.");
   }
+  const isPointer = POINTER_ACTIONS.has(action);
+  const kind = action === "longpress" ? "longpress" : isPointer ? "tap" : "";
+  const initialPoint = isPointer ? resolveCachedPoint(device.id, target) : null;
+  onActionStart?.({ device, action, point: initialPoint, kind });
+
   const args = buildActArgs({ action, target, text, direction, until, settle });
-  const output = await runAgentDevice(device, args);
-  return { device, action, output };
+  if (isPointer) args.push("--json");
+  const raw = await runAgentDevice(device, args);
+  if (isPointer) {
+    const parsed = parseJsonOutput(raw);
+    if (parsed) {
+      if (!initialPoint) {
+        const resolved = extractDispatchedPoint(parsed, getDeviceSnapshotViewport(device.id));
+        if (resolved) onActionPoint?.({ device, action, point: resolved, kind });
+      }
+      return { device, action, output: formatActionOutput(parsed, raw) };
+    }
+  }
+  return { device, action, output: raw };
 }
 
-export async function deviceWait({ id, mode = "stable", value, timeoutMs }) {
+export async function deviceWait({ id, mode = "stable", value, timeoutMs }, { onActionStart } = {}) {
   const device = await requireRunningDevice(id);
+  onActionStart?.({ device, mode });
   const args = buildWaitArgs({ mode, value, timeoutMs });
   const timeout = typeof timeoutMs === "number" && timeoutMs > 0 ? Math.min(timeoutMs + 5_000, 120_000) : 30_000;
   const output = await runAgentDevice(device, args, timeout);

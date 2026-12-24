@@ -81,13 +81,24 @@ test("MCP server handles initialize, tools/list gating, notifications, and error
     assert.ok(enabledNames.includes("device_picker"));
     assert.ok(enabledNames.includes("device_list"));
     assert.ok(enabledNames.includes("device_act"));
+    assert.ok(enabledNames.includes("get_agent_events"));
+    const eventsTool = listEnabled.result.tools.find((t) => t.name === "get_agent_events");
+    assert.deepEqual(eventsTool?._meta?.ui?.visibility, ["app"]);
+
+    const eventsRes = await client.request("tools/call", {
+      name: "get_agent_events",
+      arguments: { sinceSeq: 0 }
+    });
+    assert.equal(eventsRes.result.structuredContent.latestSeq, 0);
+    assert.deepEqual(eventsRes.result.structuredContent.events, []);
 
     // Disable agentControl -> notifies tools/list_changed and hides device_* tools
     const updated = await client.request("tools/call", {
       name: "update_settings",
-      arguments: { agentControl: false }
+      arguments: { agentControl: false, followAgent: true }
     });
     assert.equal(updated.result.structuredContent.agentControl, false);
+    assert.equal(updated.result.structuredContent.followAgent, true);
     assert.ok(client.notifications.some((n) => n.method === "notifications/tools/list_changed"));
 
     const listDisabled = await client.request("tools/list");

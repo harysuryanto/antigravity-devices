@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { detectMonitorMaxFps } from "../../shared/display-fps.mjs";
 import { runtimeToolPath } from "../../shared/paths.mjs";
 import { screenshotFileName } from "../../shared/screenshot-name.mjs";
+import { buildTouchCursorInjection } from "../../shared/touch-cursor.mjs";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "../flutter.mjs";
 import {
   getFoldStatus,
@@ -111,6 +112,8 @@ function androidDeviceName() {
   })();
   return deviceNamePromise;
 }
+
+const androidTouchCursorInjection = buildTouchCursorInjection(".device-frame .device canvas");
 
 function serveWithPluginUI(options) {
   const assets = new Set(readdirSync(join(uiRoot, "assets")));
@@ -342,6 +345,15 @@ function serveWithPluginUI(options) {
       const headers = new Headers(response.headers);
       headers.delete("Content-Length");
       headers.set("Content-Type", file.type);
+      if (page && request.method !== "HEAD") {
+        const html = await file.text();
+        const closeBody = html.lastIndexOf("</body>");
+        const injected =
+          closeBody !== -1
+            ? html.slice(0, closeBody) + androidTouchCursorInjection + html.slice(closeBody)
+            : html + androidTouchCursorInjection;
+        return new Response(injected, { headers });
+      }
       return new Response(request.method === "HEAD" ? null : file, { headers });
     }
   });
