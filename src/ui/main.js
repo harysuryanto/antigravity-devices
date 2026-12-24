@@ -8,10 +8,11 @@ import {
   showPicker,
   stopAllRunning,
   stopAutoRefresh,
+  syncFollowAgentEnabled,
   syncMetricsEnabled,
   wakeAndRefresh
 } from "./modules/picker.js";
-import { loadSettings, toggleAgentControl, toggleShowMetrics } from "./modules/settings.js";
+import { loadSettings, toggleAgentControl, toggleFollowAgent, toggleShowMetrics } from "./modules/settings.js";
 import { els, showError, state } from "./modules/state.js";
 import { checkUpdate, drawUpdate, runUpdate } from "./modules/updater.js";
 
@@ -32,6 +33,9 @@ els.devicesMenuBtn.addEventListener("click", (event) => {
 });
 els.showMetricsToggle.addEventListener("click", () => {
   void toggleShowMetrics({ onShowMetricsChange: syncMetricsEnabled });
+});
+els.followAgentToggle.addEventListener("click", () => {
+  void toggleFollowAgent({ onFollowAgentChange: syncFollowAgentEnabled });
 });
 document.addEventListener("click", (event) => {
   if (!els.devicesMenu.hidden && !event.target.closest(".title-menu-wrap")) {
@@ -120,7 +124,7 @@ addEventListener("message", ({ source, data }) => {
     broadcast({ method: "ui/notifications/initialized" });
     draw();
     void reload();
-    void loadSettings({ onShowMetricsChange: syncMetricsEnabled });
+    void loadSettings({ onShowMetricsChange: syncMetricsEnabled, onFollowAgentChange: syncFollowAgentEnabled });
     void checkUpdate();
     return;
   }

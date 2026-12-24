@@ -80,25 +80,45 @@ test("MCP server handles initialize, tools/list gating, notifications, and error
     const enabledNames = listEnabled.result.tools.map((t) => t.name);
     assert.ok(enabledNames.includes("device_picker"));
     assert.ok(enabledNames.includes("device_list"));
+    assert.ok(enabledNames.includes("device_record"));
     assert.ok(enabledNames.includes("device_act"));
+    assert.ok(enabledNames.includes("get_agent_events"));
+    const eventsTool = listEnabled.result.tools.find((t) => t.name === "get_agent_events");
+    assert.deepEqual(eventsTool?._meta?.ui?.visibility, ["app"]);
+
+    const eventsRes = await client.request("tools/call", {
+      name: "get_agent_events",
+      arguments: { sinceSeq: 0 }
+    });
+    assert.equal(eventsRes.result.structuredContent.latestSeq, 0);
+    assert.deepEqual(eventsRes.result.structuredContent.events, []);
 
     // Disable agentControl -> notifies tools/list_changed and hides device_* tools
     const updated = await client.request("tools/call", {
       name: "update_settings",
-      arguments: { agentControl: false }
+      arguments: { agentControl: false, followAgent: true }
     });
     assert.equal(updated.result.structuredContent.agentControl, false);
+    assert.equal(updated.result.structuredContent.followAgent, true);
     assert.ok(client.notifications.some((n) => n.method === "notifications/tools/list_changed"));
 
     const listDisabled = await client.request("tools/list");
     const disabledNames = listDisabled.result.tools.map((t) => t.name);
     assert.ok(disabledNames.includes("device_picker"));
     assert.ok(!disabledNames.includes("device_list"));
+    assert.ok(!disabledNames.includes("device_record"));
 
     // Calling agent tool while disabled returns isError
     const blocked = await client.request("tools/call", { name: "device_list", arguments: {} });
     assert.equal(blocked.result.isError, true);
     assert.match(blocked.result.content[0].text, /Agent control is disabled/);
+
+    const blockedRecord = await client.request("tools/call", {
+      name: "device_record",
+      arguments: { id: "ios:test", action: "status" }
+    });
+    assert.equal(blockedRecord.result.isError, true);
+    assert.match(blockedRecord.result.content[0].text, /Agent control is disabled/);
 
     // Resources list & unknown resource / method error codes
     const resources = await client.request("resources/list");

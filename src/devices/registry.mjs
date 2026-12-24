@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readFile, unlink } from "node:fs/promises";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
@@ -16,6 +16,14 @@ import {
   pluginPath,
   runtimeToolPath
 } from "../shared/paths.mjs";
+import {
+  clearRecordingState,
+  findFfmpegPath,
+  isPidAlive,
+  readRecordingState,
+  writeRecordingState
+} from "../shared/recording-state.mjs";
+import { recordingFileName } from "../shared/screenshot-name.mjs";
 
 const exec = promisify(execFile);
 const run = async (command, args, timeout = 8_000) => (await exec(command, args, { timeout })).stdout;
@@ -38,6 +46,7 @@ const RESOLVE_CACHE_TTL_MS = 2_500;
 let agentOpenSeq = 0;
 let lastAgentOpened = null;
 const children = new Map();
+const activeRecordings = new Map();
 
 export function invalidateDeviceCache() {
   cachedListing = null;
@@ -550,6 +559,335 @@ export async function screenshotDevice(id) {
   throw new Error(`Unsupported platform: ${device.platform}`);
 }
 
+async function findPreviewPort(platform, target) {
+  const ports = ranges[platform];
+  if (!ports) return null;
+  for (const port of ports) {
+    if (await matches(port, platform, target)) return port;
+  }
+  return null;
+}
+
+async function waitForFileReady(filePath, timeoutMs = 5_000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastSize = -1;
+  while (Date.now() < deadline) {
+    if (existsSync(filePath)) {
+      const size = statSync(filePath).size;
+      if (size > 0 && size === lastSize) return true;
+      lastSize = size;
+    }
+    await delay(150);
+  }
+  return existsSync(filePath) && statSync(filePath).size > 0;
+}
+
+async function waitForRemoteScreenrecordExit(serial, timeoutMs = 5_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const out = (await adb(["-s", serial, "shell", "pidof", "screenrecord"]).catch(() => "")).trim();
+    if (!out) return;
+    await delay(150);
+  }
+}
+
+export async function recordDevice(id, action = "status") {
+  if (action !== "start" && action !== "stop" && action !== "status") {
+    throw new Error("Invalid record action. Expected start, stop, or status.");
+  }
+  const device = await resolveDevice(id);
+  const localRec = activeRecordings.get(device.id) ?? null;
+  const sharedRec = readRecordingState(device.platform, device.target);
+  const existing = localRec || sharedRec;
+
+  // Prefer the running preview worker so the UI button and MCP tool share one recording owner.
+  if (!localRec) {
+    const port = await findPreviewPort(device.platform, device.target);
+    if (port !== null) {
+      if (action === "start" && device.state !== "running") {
+        throw new Error(`${device.name} is not running. Call device_open first.`);
+      }
+      const method = action === "start" ? "POST" : action === "stop" ? "DELETE" : "GET";
+      const response = await fetch(`${origin(port)}/api/record`, {
+        method,
+        signal: AbortSignal.timeout(20_000)
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        throw new Error(data?.error || `Couldn’t ${action} recording on ${device.name}.`);
+      }
+      return {
+        device,
+        recording: Boolean(data.recording),
+        startedAt: data.startedAt ?? null,
+        path: data.path ?? null
+      };
+    }
+  }
+
+  if (action === "status") {
+    return {
+      device,
+      recording: Boolean(existing),
+      startedAt: existing?.startedAt ?? null,
+      path: existing?.path ?? null
+    };
+  }
+
+  if (action === "start") {
+    if (device.state !== "running") {
+      throw new Error(`${device.name} is not running. Call device_open first.`);
+    }
+    if (existing) {
+      return {
+        device,
+        recording: true,
+        startedAt: existing.startedAt,
+        path: existing.path
+      };
+    }
+    const startedAt = Date.now();
+    if (device.platform === "ios") {
+      const dest = join(home, "Desktop", recordingFileName(device.name));
+      const proc = spawn(
+        "/usr/bin/xcrun",
+        ["simctl", "io", device.target, "recordVideo", "--codec=h264", "--force", dest],
+        {
+          stdio: ["ignore", "ignore", "pipe"]
+        }
+      );
+      const rec = {
+        proc,
+        path: dest,
+        startedAt,
+        platform: "ios",
+        target: device.target,
+        mode: "simctl",
+        pid: proc.pid
+      };
+      activeRecordings.set(device.id, rec);
+      writeRecordingState("ios", device.target, { path: dest, startedAt, mode: "simctl", pid: proc.pid });
+      proc.once("exit", () => {
+        if (activeRecordings.get(device.id) === rec) {
+          activeRecordings.delete(device.id);
+          clearRecordingState("ios", device.target);
+        }
+      });
+      return { device, recording: true, startedAt, path: dest };
+    }
+    if (device.platform === "android") {
+      const isEmulator = /^emulator-\d+$/.test(device.target);
+      const previousShowTouches =
+        (
+          await adb(["-s", device.target, "shell", "settings", "get", "system", "show_touches"]).catch(() => "0")
+        ).trim() || "0";
+      if (previousShowTouches !== "1") {
+        await adb(["-s", device.target, "shell", "settings", "put", "system", "show_touches", "1"]).catch(() => {});
+      }
+      if (isEmulator) {
+        const dest = join(home, "Desktop", recordingFileName(device.name));
+        const tempPath = join(
+          tmpdir(),
+          `ag-emu-record-${device.target.replace(/[^A-Za-z0-9._-]/g, "_")}-${startedAt}.webm`
+        );
+        const out = await adb(["-s", device.target, "emu", "screenrecord", "start", tempPath]);
+        if (/KO:/i.test(out)) {
+          if (previousShowTouches !== "1") {
+            const val = previousShowTouches === "null" ? "0" : previousShowTouches;
+            await adb(["-s", device.target, "shell", "settings", "put", "system", "show_touches", val]).catch(() => {});
+          }
+          throw new Error(out.trim() || `Couldn’t start recording on ${device.name}.`);
+        }
+        const state = { path: dest, tempPath, startedAt, mode: "emu-screenrecord", previousShowTouches };
+        writeRecordingState("android", device.target, state);
+        return { device, recording: true, startedAt, path: dest };
+      }
+      const dest = join(home, "Desktop", recordingFileName(device.name));
+      const remotePath = `/sdcard/ag-record-${startedAt}.mp4`;
+      const proc = spawn(adbPath, ["-s", device.target, "shell", "screenrecord", remotePath], {
+        stdio: ["ignore", "ignore", "pipe"]
+      });
+      const rec = {
+        proc,
+        remotePath,
+        path: dest,
+        startedAt,
+        platform: "android",
+        target: device.target,
+        mode: "adb-screenrecord",
+        pid: proc.pid,
+        previousShowTouches
+      };
+      activeRecordings.set(device.id, rec);
+      writeRecordingState("android", device.target, {
+        remotePath,
+        path: dest,
+        startedAt,
+        mode: "adb-screenrecord",
+        pid: proc.pid,
+        previousShowTouches
+      });
+      proc.once("exit", () => {
+        if (activeRecordings.get(device.id) === rec) {
+          activeRecordings.delete(device.id);
+          clearRecordingState("android", device.target);
+        }
+      });
+      return { device, recording: true, startedAt, path: dest };
+    }
+    throw new Error(`Unsupported platform: ${device.platform}`);
+  }
+
+  // action === "stop"
+  if (!existing) {
+    return { device, recording: false, startedAt: null, path: null };
+  }
+  activeRecordings.delete(device.id);
+  clearRecordingState(device.platform, device.target);
+
+  if (device.platform === "ios") {
+    if (localRec?.proc) {
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          try {
+            localRec.proc.kill("SIGKILL");
+          } catch {
+            // Process already exited.
+          }
+          done();
+        }, 6_000);
+        localRec.proc.once("exit", done);
+        try {
+          localRec.proc.kill("SIGINT");
+        } catch {
+          done();
+        }
+      });
+    } else if (sharedRec?.pid) {
+      try {
+        process.kill(sharedRec.pid, "SIGINT");
+      } catch {
+        // Already exited.
+      }
+      const deadline = Date.now() + 6_000;
+      while (Date.now() < deadline && isPidAlive(sharedRec.pid)) {
+        await delay(100);
+      }
+      if (isPidAlive(sharedRec.pid)) {
+        try {
+          process.kill(sharedRec.pid, "SIGKILL");
+        } catch {
+          // Already exited.
+        }
+      }
+    }
+    if (!existsSync(existing.path)) {
+      throw new Error(`Couldn’t save recording from ${device.name}.`);
+    }
+    return { device, recording: false, startedAt: existing.startedAt, path: existing.path };
+  }
+
+  if (device.platform === "android") {
+    const restoreShowTouches = async () => {
+      if (existing.previousShowTouches !== undefined && existing.previousShowTouches !== "1") {
+        const val = existing.previousShowTouches === "null" ? "0" : existing.previousShowTouches;
+        await adb(["-s", device.target, "shell", "settings", "put", "system", "show_touches", val]).catch(() => {});
+      }
+    };
+    if (existing.mode === "emu-screenrecord") {
+      await adb(["-s", device.target, "emu", "screenrecord", "stop"]).catch(() => {});
+      await restoreShowTouches();
+      const tempPath = existing.tempPath || existing.path;
+      const ready = await waitForFileReady(tempPath, 5_000);
+      if (!ready) {
+        if (tempPath !== existing.path) await unlink(tempPath).catch(() => {});
+        throw new Error(`Couldn’t save recording from ${device.name}.`);
+      }
+      const ffmpeg = findFfmpegPath();
+      try {
+        await exec(
+          ffmpeg,
+          [
+            "-y",
+            "-i",
+            tempPath,
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            "-c:a",
+            "aac",
+            existing.path
+          ],
+          { timeout: 60_000 }
+        );
+      } finally {
+        if (tempPath !== existing.path) await unlink(tempPath).catch(() => {});
+      }
+      if (!existsSync(existing.path)) {
+        throw new Error(`Couldn’t convert recording to MP4 for ${device.name}. Install ffmpeg (brew install ffmpeg).`);
+      }
+      return { device, recording: false, startedAt: existing.startedAt, path: existing.path };
+    }
+    await exec(adbPath, ["-s", device.target, "shell", "pkill", "-INT", "screenrecord"], { timeout: 5_000 }).catch(
+      () => {}
+    );
+    if (localRec?.proc) {
+      try {
+        localRec.proc.kill("SIGINT");
+      } catch {
+        // Already exited.
+      }
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(done, 4_000);
+        localRec.proc.once("exit", done);
+      });
+    } else if (sharedRec?.pid && isPidAlive(sharedRec.pid)) {
+      try {
+        process.kill(sharedRec.pid, "SIGINT");
+      } catch {
+        // Already exited.
+      }
+    }
+    await waitForRemoteScreenrecordExit(device.target, 5_000);
+    await restoreShowTouches();
+    await exec(adbPath, ["-s", device.target, "pull", existing.remotePath, existing.path], { timeout: 15_000 });
+    await exec(adbPath, ["-s", device.target, "shell", "rm", "-f", existing.remotePath], { timeout: 5_000 }).catch(
+      () => {}
+    );
+    if (!existsSync(existing.path)) {
+      throw new Error(`Couldn’t save recording from ${device.name}.`);
+    }
+    return { device, recording: false, startedAt: existing.startedAt, path: existing.path };
+  }
+  throw new Error(`Unsupported platform: ${device.platform}`);
+}
+
 export function stopPreviews() {
+  for (const rec of activeRecordings.values()) {
+    try {
+      rec.proc.kill("SIGINT");
+    } catch {
+      // Ignore cleanup error.
+    }
+    clearRecordingState(rec.platform, rec.target);
+  }
+  activeRecordings.clear();
   for (const worker of children.values()) worker.kill();
 }

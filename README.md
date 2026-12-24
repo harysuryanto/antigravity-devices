@@ -80,7 +80,7 @@ flowchart LR
 
 - **iOS + Android in One Panel** — Discover all local Xcode iOS simulators and Android SDK AVDs in a single searchable picker. Boot stopped devices (`Start`), attach to running ones (`Open`), or shut them down (`Stop` / `Stop all`) in one click—with live auto-refresh on panel open, on focus, and while the picker is visible.
 - **Auto-Opens During Mobile Tasks** — Ships with a bundled `devices` skill (`skills/devices/SKILL.md`) and a `device_picker` tool, so Antigravity opens the Devices panel and reaches for your simulators and emulators whenever you ask it to run, test, debug, or inspect a mobile app (pairs seamlessly with `agent-device`, `xcrun simctl`, and `adb`).
-- **Agent Control for Automation** — An **Agent control** switch in the picker lets agents call `device_list`, `device_open`, `device_stop`, and `device_screenshot` to boot devices and inspect them visually. Install `agent-device` to unlock launching apps, UI snapshots, taps, typing, scrolling, and waits (`device_open_app`, `device_snapshot`, `device_act`, `device_wait`). `device_act` also supports `fold` / `unfold` (with optional hinge `angle`) on foldable Android emulators and iPhone Duo simulators. Switch it off to keep previews manual-only.
+- **Agent Control for Automation** — An **Agent control** switch in the picker lets agents call `device_list`, `device_open`, `device_stop`, `device_screenshot`, and `device_record` to boot devices, inspect them visually, and record MP4 clips. Install `agent-device` to unlock launching apps, UI snapshots, taps, typing, scrolling, and waits (`device_open_app`, `device_snapshot`, `device_act`, `device_wait`). `device_act` also supports `fold` / `unfold` (with optional hinge `angle`) on foldable Android emulators and iPhone Duo simulators. Switch it off to keep previews manual-only.
 - **Instant Multi-Device Tabs** — Keep an iPhone and a Pixel live side-by-side in persistent tabs and switch with zero reconnect flicker. Drag tabs to reorder them or middle-click to close one, Chrome-style. Returning to **All devices** or closing a tab never kills your underlying simulator or emulator.
 - **Foldable Device Support** — Fold, unfold, and preview **iPhone Duo** (`Closed 0°`, `Book 130°`, `Open 180°`, plus a live `0°–180°` hinge slider) and **Android foldables** (`Closed 0°`, `Book 130°`, `Open 180°` with a GPU WebGL 3D book-fold view and accurate folded touch mapping).
 - **Compact Hardware & Dev Controls**
@@ -165,7 +165,7 @@ curl -fsSL https://github.com/harysuryanto/antigravity-devices/releases/latest/d
 - **Android emulators don’t appear in the list**
   Ensure the Android SDK is installed (`~/Library/Android/sdk` or `ANDROID_HOME` / `ANDROID_SDK_ROOT`) and at least one AVD has been created in Android Studio’s Device Manager (`emulator -list-avds`).
 - **Agents can’t tap, type, or read the UI**
-  Enable **Agent control** in the Devices picker. The `device_open_app`, `device_snapshot`, `device_act`, and `device_wait` tools also require the `agent-device` CLI on `PATH`; `device_list`, `device_open`, `device_stop`, and `device_screenshot` work without it.
+  Enable **Agent control** in the Devices picker. The `device_open_app`, `device_snapshot`, `device_act`, and `device_wait` tools also require the `agent-device` CLI on `PATH`; `device_list`, `device_open`, `device_stop`, `device_screenshot`, and `device_record` work without it.
 - **Updated the plugin, but old UI or server behavior still shows**
   Restart Antigravity by quitting and reopening it.
 

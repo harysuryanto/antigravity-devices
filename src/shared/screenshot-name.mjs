@@ -2,7 +2,7 @@ function pad2(value) {
   return String(value).padStart(2, "0");
 }
 
-export function screenshotFileName(deviceName, date = new Date()) {
+function mediaFileName(deviceName, extension, date = new Date()) {
   const slug =
     String(deviceName ?? "")
       .trim()
@@ -16,5 +16,13 @@ export function screenshotFileName(deviceName, date = new Date()) {
     pad2(date.getMinutes()),
     pad2(date.getSeconds())
   ].join("-");
-  return `${slug}-${stamp}.png`;
+  return `${slug}-${stamp}.${extension}`;
+}
+
+export function screenshotFileName(deviceName, date = new Date()) {
+  return mediaFileName(deviceName, "png", date);
+}
+
+export function recordingFileName(deviceName, date = new Date()) {
+  return mediaFileName(deviceName, "mp4", date);
 }

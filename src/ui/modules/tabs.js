@@ -222,14 +222,19 @@ export function createTabsController({ draw, showPicker, select, scheduleAutoRef
       const opened = { ...event.device, state: "running" };
       state.openDevices.set(opened.id, opened);
       ensureFrame(opened, url);
-      state.activeDevice = opened.id;
-      els.picker.hidden = true;
-      updateViewerVisibility();
-      syncStreamTheme();
-      draw();
-      drawTabs();
-      focusActiveFrame();
-      scheduleAutoRefresh();
+      if (state.settingsState.followAgent) {
+        state.activeDevice = opened.id;
+        els.picker.hidden = true;
+        updateViewerVisibility();
+        syncStreamTheme();
+        draw();
+        drawTabs();
+        focusActiveFrame();
+        scheduleAutoRefresh();
+      } else {
+        draw();
+        drawTabs();
+      }
       return true;
     } catch {
       return false;

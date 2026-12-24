@@ -4,7 +4,8 @@ import { delimiter, join } from "node:path";
 
 const DEFAULTS = {
   agentControl: true,
-  showMetrics: false
+  showMetrics: false,
+  followAgent: true
 };
 
 function configDir() {
@@ -50,7 +51,8 @@ function readStoredSettings() {
     const parsed = JSON.parse(raw);
     return {
       agentControl: typeof parsed?.agentControl === "boolean" ? parsed.agentControl : DEFAULTS.agentControl,
-      showMetrics: typeof parsed?.showMetrics === "boolean" ? parsed.showMetrics : DEFAULTS.showMetrics
+      showMetrics: typeof parsed?.showMetrics === "boolean" ? parsed.showMetrics : DEFAULTS.showMetrics,
+      followAgent: typeof parsed?.followAgent === "boolean" ? parsed.followAgent : DEFAULTS.followAgent
     };
   } catch {
     return { ...DEFAULTS };
@@ -84,6 +86,12 @@ export function updateSettings(patch) {
       throw new Error("showMetrics must be a boolean.");
     }
     next.showMetrics = patch.showMetrics;
+  }
+  if ("followAgent" in patch) {
+    if (typeof patch.followAgent !== "boolean") {
+      throw new Error("followAgent must be a boolean.");
+    }
+    next.followAgent = patch.followAgent;
   }
   const dir = configDir();
   mkdirSync(dir, { recursive: true });

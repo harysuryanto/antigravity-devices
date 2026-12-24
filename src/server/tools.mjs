@@ -1,6 +1,7 @@
 import { deviceAct, deviceOpenApp, deviceSnapshot, deviceWait } from "../devices/agent-device.mjs";
 import { collectDeviceMetrics } from "../devices/metrics.mjs";
-import { listDevices, openDevice, screenshotDevice, stopDevice } from "../devices/registry.mjs";
+import { listDevices, openDevice, recordDevice, screenshotDevice, stopDevice } from "../devices/registry.mjs";
+import { getAgentEvents, recordAgentEvent } from "./agent-events.mjs";
 import { getSettings, updateSettings } from "./settings.mjs";
 import { checkForUpdate, installUpdate } from "./updater.mjs";
 
@@ -89,7 +90,20 @@ export const baseTools = [
       additionalProperties: false,
       properties: {
         agentControl: { type: "boolean" },
-        showMetrics: { type: "boolean" }
+        showMetrics: { type: "boolean" },
+        followAgent: { type: "boolean" }
+      }
+    },
+    _meta: appOnly
+  },
+  {
+    name: "get_agent_events",
+    description: "Read recent interactive agent actions for Follow agent and touch feedback.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        sinceSeq: { type: "number", minimum: 0 }
       }
     },
     _meta: appOnly
@@ -134,6 +148,21 @@ export const agentTools = [
     description:
       "Capture a PNG screenshot of a running iOS simulator or Android emulator and return it as an image for visual inspection.",
     inputSchema: deviceIdSchema,
+    _meta: modelOnly
+  },
+  {
+    name: "device_record",
+    description:
+      "Start, stop, or check native screen recording (MP4 saved to ~/Desktop) on a running iOS simulator or Android emulator.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "action"],
+      properties: {
+        id: { type: "string", maxLength: 200 },
+        action: { type: "string", enum: ["start", "stop", "status"] }
+      }
+    },
     _meta: modelOnly
   },
   {
@@ -259,6 +288,8 @@ export function createToolCaller({ notify = () => {} } = {}) {
           return result(await stopDevice(args.id));
         case "get_settings":
           return result(getSettings());
+        case "get_agent_events":
+          return result(getAgentEvents({ sinceSeq: args?.sinceSeq }));
         case "update_settings": {
           const before = getSettings().agentControl;
           const updated = updateSettings(args);
@@ -274,11 +305,20 @@ export function createToolCaller({ notify = () => {} } = {}) {
         case "device_list":
           requireAgentControl();
           return result(await listDevices());
-        case "device_open":
+        case "device_open": {
           requireAgentControl();
           if (typeof args?.id !== "string" || args.id.length > 200)
             throw new Error("Select a device ID from device_list.");
-          return result(await openDevice(args.id, { source: "agent" }));
+          const opened = await openDevice(args.id, { source: "agent" });
+          recordAgentEvent({
+            tool: "device_open",
+            action: "open",
+            deviceId: opened.device.id,
+            deviceName: opened.device.name,
+            platform: opened.device.platform
+          });
+          return result(opened);
+        }
         case "device_stop":
           requireAgentControl();
           if (typeof args?.id !== "string" || args.id.length > 200)
@@ -294,9 +334,42 @@ export function createToolCaller({ notify = () => {} } = {}) {
             ]
           };
         }
+        case "device_record": {
+          requireAgentControl();
+          const out = await recordDevice(args?.id, args?.action);
+          if (args?.action === "start" || args?.action === "stop") {
+            recordAgentEvent({
+              tool: "device_record",
+              action: args.action,
+              deviceId: out.device.id,
+              deviceName: out.device.name,
+              platform: out.device.platform
+            });
+          }
+          const summary =
+            args?.action === "start"
+              ? `Started recording ${out.device.name} (${out.device.id}) to ${out.path}.`
+              : args?.action === "stop"
+                ? out.path
+                  ? `Stopped recording ${out.device.name} (${out.device.id}). Saved to ${out.path}.`
+                  : `${out.device.name} (${out.device.id}) was not recording.`
+                : out.recording
+                  ? `${out.device.name} (${out.device.id}) is recording to ${out.path}.`
+                  : `${out.device.name} (${out.device.id}) is not recording.`;
+          return result(out, summary);
+        }
         case "device_open_app": {
           requireAgentControl();
-          const out = await deviceOpenApp(args || {});
+          const out = await deviceOpenApp(args || {}, {
+            onActionStart: ({ device }) =>
+              recordAgentEvent({
+                tool: "device_open_app",
+                action: "open_app",
+                deviceId: device.id,
+                deviceName: device.name,
+                platform: device.platform
+              })
+          });
           return result(out, out.output || `Opened ${out.app} on ${out.device.name}.`);
         }
         case "device_snapshot": {
@@ -306,12 +379,42 @@ export function createToolCaller({ notify = () => {} } = {}) {
         }
         case "device_act": {
           requireAgentControl();
-          const out = await deviceAct(args || {});
+          const out = await deviceAct(args || {}, {
+            onActionStart: ({ device, action, point, kind }) =>
+              recordAgentEvent({
+                tool: "device_act",
+                action,
+                deviceId: device.id,
+                deviceName: device.name,
+                platform: device.platform,
+                point,
+                kind
+              }),
+            onActionPoint: ({ device, action, point, kind }) =>
+              recordAgentEvent({
+                tool: "device_act",
+                action,
+                deviceId: device.id,
+                deviceName: device.name,
+                platform: device.platform,
+                point,
+                kind
+              })
+          });
           return result(out, out.output || `Performed ${out.action} on ${out.device.name}.`);
         }
         case "device_wait": {
           requireAgentControl();
-          const out = await deviceWait(args || {});
+          const out = await deviceWait(args || {}, {
+            onActionStart: ({ device, mode }) =>
+              recordAgentEvent({
+                tool: "device_wait",
+                action: mode,
+                deviceId: device.id,
+                deviceName: device.name,
+                platform: device.platform
+              })
+          });
           return result(out, out.output || `Wait (${out.mode}) completed on ${out.device.name}.`);
         }
         default:

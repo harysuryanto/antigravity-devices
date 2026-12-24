@@ -5,6 +5,7 @@ import {
   ensureFrame,
   focusActiveFrame,
   postMetricsToFrame,
+  postTapToFrame,
   syncStreamTheme,
   updateViewerVisibility
 } from "./frames.js";
@@ -17,6 +18,8 @@ const POLL_FOCUSED_MS = 5_000;
 const POLL_UNFOCUSED_MS = 12_000;
 const METRICS_FOCUSED_MS = 3_000;
 const METRICS_UNFOCUSED_MS = 8_000;
+const AGENT_EVENTS_FOCUSED_MS = 400;
+const AGENT_EVENTS_UNFOCUSED_MS = 1_500;
 const UNFOCUSED_IDLE_MS = 120_000;
 const REFOCUS_COOLDOWN_MS = 2_000;
 
@@ -438,12 +441,108 @@ async function refreshMetrics() {
   }
 }
 
+export function stopAgentEventsPolling() {
+  if (state.agentEventsTimer) {
+    clearTimeout(state.agentEventsTimer);
+    state.agentEventsTimer = 0;
+  }
+}
+
+function getAgentEventsPollDelay() {
+  if (!state.connected || !state.settingsState.agentControl || document.hidden || state.agentEventsPolling) {
+    return 0;
+  }
+  if (document.hasFocus()) return AGENT_EVENTS_FOCUSED_MS;
+  if (Date.now() - state.lastActivityAt >= UNFOCUSED_IDLE_MS) return 0;
+  return AGENT_EVENTS_UNFOCUSED_MS;
+}
+
+function scheduleAgentEventsPolling() {
+  stopAgentEventsPolling();
+  const delay = getAgentEventsPollDelay();
+  if (!delay) return;
+  state.agentEventsTimer = setTimeout(() => {
+    state.agentEventsTimer = 0;
+    void pollAgentEvents();
+  }, delay);
+}
+
+export function syncFollowAgentEnabled() {
+  scheduleAgentEventsPolling();
+}
+
+async function handleAgentEvent(event) {
+  if (!event || typeof event.deviceId !== "string") return;
+  const follow = Boolean(state.settingsState.followAgent);
+  const existing =
+    state.openDevices.get(event.deviceId) || state.listing?.devices?.find((d) => d.id === event.deviceId);
+  const isActive = state.activeDevice === event.deviceId;
+  let switchedOrOpened = false;
+
+  if (follow && !isActive && !state.busy && !state.busyDevices.has(event.deviceId)) {
+    if (existing && state.frames.has(existing.id)) {
+      tabsCtrl.activateTab(existing);
+      switchedOrOpened = true;
+    } else if (existing && existing.state === "running") {
+      await select(existing);
+      switchedOrOpened = state.activeDevice === existing.id;
+    } else if (!existing) {
+      await reload({ silent: true });
+      const resolved =
+        state.openDevices.get(event.deviceId) || state.listing?.devices?.find((d) => d.id === event.deviceId);
+      if (resolved && state.frames.has(resolved.id)) {
+        tabsCtrl.activateTab(resolved);
+        switchedOrOpened = true;
+      } else if (resolved && resolved.state === "running") {
+        await select(resolved);
+        switchedOrOpened = state.activeDevice === resolved.id;
+      }
+    }
+  }
+
+  if (event.point && state.activeDevice === event.deviceId && state.frames.has(event.deviceId)) {
+    const entry = state.frames.get(event.deviceId);
+    if (switchedOrOpened) {
+      setTimeout(() => postTapToFrame(entry, event.point, event.kind), 80);
+    } else {
+      postTapToFrame(entry, event.point, event.kind);
+    }
+  }
+}
+
+async function pollAgentEvents() {
+  if (!state.connected || !state.settingsState.agentControl || document.hidden || state.agentEventsPolling) {
+    return;
+  }
+  stopAgentEventsPolling();
+  state.agentEventsPolling = true;
+  try {
+    const isInitialSync = !state.agentEventsSynced;
+    const data = parse(await call("get_agent_events", { sinceSeq: state.lastSeenAgentSeq }));
+    state.agentEventsSynced = true;
+    const latestSeq = typeof data?.latestSeq === "number" ? data.latestSeq : state.lastSeenAgentSeq;
+    const list = Array.isArray(data?.events) ? data.events : [];
+    state.lastSeenAgentSeq = Math.max(state.lastSeenAgentSeq, latestSeq);
+    if (!isInitialSync && list.length > 0) {
+      for (const event of list) {
+        await handleAgentEvent(event);
+      }
+    }
+  } catch {
+    // Silent background poll.
+  } finally {
+    state.agentEventsPolling = false;
+    scheduleAgentEventsPolling();
+  }
+}
+
 export function stopAutoRefresh() {
   if (state.autoRefreshTimer) {
     clearTimeout(state.autoRefreshTimer);
     state.autoRefreshTimer = 0;
   }
   stopMetricsPolling();
+  stopAgentEventsPolling();
 }
 
 function getAutoRefreshDelay() {
@@ -472,6 +571,7 @@ export function scheduleAutoRefresh() {
     }, delay);
   }
   scheduleMetricsPolling();
+  scheduleAgentEventsPolling();
 }
 
 export function wakeAndRefresh() {

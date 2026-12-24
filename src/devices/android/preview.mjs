@@ -1,9 +1,17 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { detectMonitorMaxFps } from "../../shared/display-fps.mjs";
 import { runtimeToolPath } from "../../shared/paths.mjs";
-import { screenshotFileName } from "../../shared/screenshot-name.mjs";
+import {
+  clearRecordingState,
+  findFfmpegPath,
+  isPidAlive,
+  readRecordingState,
+  writeRecordingState
+} from "../../shared/recording-state.mjs";
+import { recordingFileName, screenshotFileName } from "../../shared/screenshot-name.mjs";
+import { buildTouchCursorInjection } from "../../shared/touch-cursor.mjs";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "../flutter.mjs";
 import {
   getFoldStatus,
@@ -111,6 +119,197 @@ function androidDeviceName() {
   })();
   return deviceNamePromise;
 }
+
+let activeRecording = null;
+
+async function waitForFileReady(filePath, timeoutMs = 4000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastSize = -1;
+  while (Date.now() < deadline) {
+    if (existsSync(filePath)) {
+      const size = statSync(filePath).size;
+      if (size > 0 && size === lastSize) return true;
+      lastSize = size;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  return existsSync(filePath) && statSync(filePath).size > 0;
+}
+
+async function waitForRemoteScreenrecordExit(timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const check = Bun.spawn(["adb", "-s", serial, "shell", "pidof", "screenrecord"], {
+      stdout: "pipe",
+      stderr: "ignore"
+    });
+    const out = (await new Response(check.stdout).text()).trim();
+    await check.exited;
+    if (!out) return;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+}
+
+async function readAndroidShowTouches() {
+  try {
+    const proc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "get", "system", "show_touches"], {
+      stdout: "pipe",
+      stderr: "ignore"
+    });
+    const out = (await new Response(proc.stdout).text()).trim();
+    await proc.exited;
+    return out || "0";
+  } catch {
+    return "0";
+  }
+}
+
+async function writeAndroidShowTouches(value) {
+  try {
+    const proc = Bun.spawn(["adb", "-s", serial, "shell", "settings", "put", "system", "show_touches", String(value)], {
+      stdout: "ignore",
+      stderr: "ignore"
+    });
+    await proc.exited;
+  } catch {
+    // Ignore transient settings write error.
+  }
+}
+
+async function stopAndroidRecording() {
+  const localRec = activeRecording;
+  const sharedRec = readRecordingState("android", serial);
+  const rec = localRec || sharedRec;
+  if (!rec) return { ok: true, recording: false, path: null };
+  activeRecording = null;
+  clearRecordingState("android", serial);
+
+  const restoreShowTouches = async () => {
+    if (rec.previousShowTouches !== undefined && rec.previousShowTouches !== "1") {
+      await writeAndroidShowTouches(rec.previousShowTouches === "null" ? "0" : rec.previousShowTouches);
+    }
+  };
+
+  if (rec.mode === "emu-screenrecord") {
+    const stopProc = Bun.spawn(["adb", "-s", serial, "emu", "screenrecord", "stop"], {
+      stdout: "ignore",
+      stderr: "pipe"
+    });
+    await stopProc.exited;
+    await restoreShowTouches();
+    const tempPath = rec.tempPath || rec.path;
+    const ready = await waitForFileReady(tempPath, 5000);
+    if (!ready) {
+      try {
+        if (tempPath !== rec.path && existsSync(tempPath)) unlinkSync(tempPath);
+      } catch {
+        // Ignore cleanup error.
+      }
+      return { ok: false, recording: false, path: rec.path, error: "Emulator recording produced no output." };
+    }
+    const ffmpeg = findFfmpegPath();
+    const conv = Bun.spawn(
+      [
+        ffmpeg,
+        "-y",
+        "-i",
+        tempPath,
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        "-c:a",
+        "aac",
+        rec.path
+      ],
+      { stdout: "ignore", stderr: "pipe" }
+    );
+    const [convStderr, convCode] = await Promise.all([new Response(conv.stderr).text(), conv.exited]);
+    try {
+      if (tempPath !== rec.path && existsSync(tempPath)) unlinkSync(tempPath);
+    } catch {
+      // Ignore cleanup error.
+    }
+    if (convCode !== 0 || !existsSync(rec.path)) {
+      return {
+        ok: false,
+        recording: false,
+        path: rec.path,
+        error: convStderr.trim() || "Failed to convert recording to MP4. Install ffmpeg (brew install ffmpeg)."
+      };
+    }
+    return { ok: true, recording: false, path: rec.path };
+  }
+
+  try {
+    const killProc = Bun.spawn(["adb", "-s", serial, "shell", "pkill", "-INT", "screenrecord"], {
+      stdout: "ignore",
+      stderr: "ignore"
+    });
+    await killProc.exited;
+  } catch {
+    // Fall back to signaling the spawned adb process directly.
+  }
+  if (localRec?.proc) {
+    try {
+      localRec.proc.kill("SIGINT");
+    } catch {
+      // Already exited.
+    }
+    await Promise.race([localRec.proc.exited, new Promise((resolve) => setTimeout(resolve, 4000))]);
+  } else if (sharedRec?.pid && isPidAlive(sharedRec.pid)) {
+    try {
+      process.kill(sharedRec.pid, "SIGINT");
+    } catch {
+      // Already exited.
+    }
+  }
+  await waitForRemoteScreenrecordExit(5000);
+  await restoreShowTouches();
+  const pull = Bun.spawn(["adb", "-s", serial, "pull", rec.remotePath, rec.path], {
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  const pullCode = await pull.exited;
+  const cleanup = Bun.spawn(["adb", "-s", serial, "shell", "rm", "-f", rec.remotePath], {
+    stdout: "ignore",
+    stderr: "ignore"
+  });
+  await cleanup.exited.catch(() => {});
+  return { ok: pullCode === 0 && existsSync(rec.path), recording: false, path: rec.path };
+}
+
+process.once("exit", () => {
+  if (activeRecording) {
+    if (activeRecording.mode === "emu-screenrecord") {
+      try {
+        Bun.spawnSync(["adb", "-s", serial, "emu", "screenrecord", "stop"]);
+      } catch {
+        // Ignore cleanup error.
+      }
+    } else if (activeRecording.proc) {
+      try {
+        activeRecording.proc.kill("SIGINT");
+      } catch {
+        // Ignore cleanup error.
+      }
+    }
+    if (activeRecording.previousShowTouches !== undefined && activeRecording.previousShowTouches !== "1") {
+      try {
+        const val = activeRecording.previousShowTouches === "null" ? "0" : activeRecording.previousShowTouches;
+        Bun.spawnSync(["adb", "-s", serial, "shell", "settings", "put", "system", "show_touches", String(val)]);
+      } catch {
+        // Ignore cleanup error.
+      }
+    }
+    clearRecordingState("android", serial);
+    activeRecording = null;
+  }
+});
+
+const androidTouchCursorInjection = buildTouchCursorInjection(".device-frame .device canvas");
 
 function serveWithPluginUI(options) {
   const assets = new Set(readdirSync(join(uiRoot, "assets")));
@@ -296,11 +495,120 @@ function serveWithPluginUI(options) {
         const preview = "data:image/png;base64," + png.toString("base64");
         return Response.json({ ok: true, path: dest, preview });
       }
+      if (url.pathname === "/api/record") {
+        if (request.method === "GET") {
+          const current = readRecordingState("android", serial) || activeRecording;
+          return Response.json(
+            {
+              ok: true,
+              recording: Boolean(current),
+              startedAt: current?.startedAt ?? null,
+              path: current?.path ?? null
+            },
+            { headers: { "Cache-Control": "no-store" } }
+          );
+        }
+        if (request.method === "POST") {
+          const current = readRecordingState("android", serial) || activeRecording;
+          if (current) {
+            return Response.json(
+              {
+                ok: true,
+                recording: true,
+                startedAt: current.startedAt,
+                path: current.path
+              },
+              { headers: { "Cache-Control": "no-store" } }
+            );
+          }
+          const startedAt = Date.now();
+          const deviceName = await androidDeviceName();
+          const previousShowTouches = await readAndroidShowTouches();
+          if (previousShowTouches !== "1") {
+            await writeAndroidShowTouches("1");
+          }
+          if (isEmulator) {
+            const dest = join(homedir(), "Desktop", recordingFileName(deviceName));
+            const tempPath = join(
+              tmpdir(),
+              `ag-emu-record-${serial.replace(/[^A-Za-z0-9._-]/g, "_")}-${startedAt}.webm`
+            );
+            const startProc = Bun.spawn(["adb", "-s", serial, "emu", "screenrecord", "start", tempPath], {
+              stdout: "pipe",
+              stderr: "pipe"
+            });
+            const [stdout, stderr, code] = await Promise.all([
+              new Response(startProc.stdout).text(),
+              new Response(startProc.stderr).text(),
+              startProc.exited
+            ]);
+            if (code !== 0 || /KO:/i.test(stdout) || /error/i.test(stderr)) {
+              if (previousShowTouches !== "1") {
+                await writeAndroidShowTouches(previousShowTouches === "null" ? "0" : previousShowTouches);
+              }
+              return Response.json(
+                { ok: false, error: (stderr || stdout || "Emulator screenrecord failed").trim() },
+                { status: 500, headers: { "Cache-Control": "no-store" } }
+              );
+            }
+            const rec = { path: dest, tempPath, startedAt, mode: "emu-screenrecord", previousShowTouches };
+            activeRecording = rec;
+            writeRecordingState("android", serial, rec);
+            return Response.json(
+              { ok: true, recording: true, startedAt, path: dest },
+              { headers: { "Cache-Control": "no-store" } }
+            );
+          }
+          const dest = join(homedir(), "Desktop", recordingFileName(deviceName));
+          const remotePath = `/sdcard/ag-record-${startedAt}.mp4`;
+          const proc = Bun.spawn(["adb", "-s", serial, "shell", "screenrecord", remotePath], {
+            stdout: "ignore",
+            stderr: "pipe"
+          });
+          const rec = {
+            proc,
+            remotePath,
+            path: dest,
+            startedAt,
+            mode: "adb-screenrecord",
+            pid: proc.pid,
+            previousShowTouches
+          };
+          activeRecording = rec;
+          writeRecordingState("android", serial, {
+            remotePath,
+            path: dest,
+            startedAt,
+            mode: "adb-screenrecord",
+            pid: proc.pid,
+            previousShowTouches
+          });
+          void proc.exited.then(() => {
+            if (activeRecording === rec) {
+              activeRecording = null;
+              clearRecordingState("android", serial);
+            }
+          });
+          return Response.json(
+            { ok: true, recording: true, startedAt, path: dest },
+            { headers: { "Cache-Control": "no-store" } }
+          );
+        }
+        if (request.method === "DELETE") {
+          const result = await stopAndroidRecording();
+          return Response.json(result, {
+            status: result.ok ? 200 : 500,
+            headers: { "Cache-Control": "no-store" }
+          });
+        }
+        return new Response("method not allowed", { status: 405 });
+      }
       if (request.method === "POST" && url.pathname === "/api/reveal-file") {
         const body = await request.json().catch(() => null);
         const target = typeof body?.path === "string" ? body.path : "";
         const desktop = join(homedir(), "Desktop") + "/";
-        if (!target.startsWith(desktop) || !target.endsWith(".png") || target.includes("..")) {
+        const validExt = target.endsWith(".png") || target.endsWith(".mp4");
+        if (!target.startsWith(desktop) || !validExt || target.includes("..")) {
           return Response.json({ ok: false }, { status: 400 });
         }
         const proc = Bun.spawn(["/usr/bin/open", "-R", target], { stdout: "pipe", stderr: "pipe" });
@@ -342,6 +650,15 @@ function serveWithPluginUI(options) {
       const headers = new Headers(response.headers);
       headers.delete("Content-Length");
       headers.set("Content-Type", file.type);
+      if (page && request.method !== "HEAD") {
+        const html = await file.text();
+        const closeBody = html.lastIndexOf("</body>");
+        const injected =
+          closeBody !== -1
+            ? html.slice(0, closeBody) + androidTouchCursorInjection + html.slice(closeBody)
+            : html + androidTouchCursorInjection;
+        return new Response(injected, { headers });
+      }
       return new Response(request.method === "HEAD" ? null : file, { headers });
     }
   });

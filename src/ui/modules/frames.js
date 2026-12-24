@@ -31,6 +31,24 @@ export function postMetricsToFrame(entry, text = "") {
   }
 }
 
+export function postTapToFrame(entry, point, kind = "tap") {
+  if (!entry?.origin || !entry.iframe.contentWindow || !point) return;
+  if (typeof point.nx !== "number" || typeof point.ny !== "number") return;
+  try {
+    entry.iframe.contentWindow.postMessage(
+      {
+        type: "ag-tap",
+        nx: point.nx,
+        ny: point.ny,
+        kind: kind === "longpress" ? "longpress" : "tap"
+      },
+      entry.origin
+    );
+  } catch {
+    // Ignore cross-frame timing errors before stream page mounts.
+  }
+}
+
 export function clearStreamMetrics() {
   for (const entry of state.frames.values()) {
     postMetricsToFrame(entry, "");

@@ -7,6 +7,8 @@ export function drawSettings() {
   els.agentControlToggle.disabled = state.savingSettings;
   els.showMetricsToggle.setAttribute("aria-checked", String(Boolean(state.settingsState.showMetrics)));
   els.showMetricsToggle.disabled = state.savingSettings;
+  els.followAgentToggle.setAttribute("aria-checked", String(Boolean(state.settingsState.followAgent)));
+  els.followAgentToggle.disabled = state.savingSettings;
   if (!state.settingsState.agentControl) {
     els.agentControlSubtitle.textContent = "Disabled · Only manual preview is active";
   } else if (state.settingsState.agentDeviceAvailable) {
@@ -16,19 +18,46 @@ export function drawSettings() {
   }
 }
 
-export async function loadSettings({ onShowMetricsChange } = {}) {
+export async function loadSettings({ onShowMetricsChange, onFollowAgentChange } = {}) {
   try {
     const next = parse(await call("get_settings", {}));
     if (next && typeof next.agentControl === "boolean") {
       const prevShowMetrics = Boolean(state.settingsState.showMetrics);
+      const prevFollowAgent = Boolean(state.settingsState.followAgent);
       state.settingsState = next;
       drawSettings();
       if (Boolean(next.showMetrics) !== prevShowMetrics) {
         onShowMetricsChange?.(Boolean(next.showMetrics));
       }
+      if (Boolean(next.followAgent) !== prevFollowAgent) {
+        onFollowAgentChange?.(Boolean(next.followAgent));
+      }
     }
   } catch {
     // Non-fatal: keep default UI state if settings read fails.
+  }
+}
+
+export async function toggleFollowAgent({ onFollowAgentChange } = {}) {
+  if (state.savingSettings) return;
+  const previous = { ...state.settingsState };
+  const nextValue = !state.settingsState.followAgent;
+  state.savingSettings = true;
+  state.settingsState = { ...state.settingsState, followAgent: nextValue };
+  drawSettings();
+  onFollowAgentChange?.(nextValue);
+  try {
+    const updated = parse(await call("update_settings", { followAgent: nextValue }));
+    if (updated && typeof updated.followAgent === "boolean") {
+      state.settingsState = updated;
+    }
+  } catch (error) {
+    state.settingsState = previous;
+    onFollowAgentChange?.(Boolean(previous.followAgent));
+    showError(error.message || "Couldn’t save Follow agent setting.");
+  } finally {
+    state.savingSettings = false;
+    drawSettings();
   }
 }
 
