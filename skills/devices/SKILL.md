@@ -1,6 +1,6 @@
 ---
 name: devices
-description: Use when testing, running, inspecting, debugging, or verifying a mobile app on a local iOS simulator or Android emulator with the Devices MCP tools (device_list, device_open, device_screenshot, device_open_app, device_snapshot, device_act, device_wait).
+description: Use when testing, running, inspecting, debugging, or verifying a mobile app on a local iOS simulator or Android emulator with the Devices MCP tools (device_list, device_open, device_screenshot, device_record, device_open_app, device_snapshot, device_act, device_wait).
 ---
 
 # Mobile Device Verification Loop
@@ -26,9 +26,10 @@ Use the `antigravity-devices` MCP tools to inspect and verify mobile apps on loc
 4. **Wait & verify:**
    - When an action triggers async loading or navigation, call `device_wait` with `mode: "stable"`, `mode: "text"`, or `mode: "absent"` instead of sleeping.
    - Verify expected UI state with `device_snapshot`, and call `device_screenshot` for visual checks (layout, styling, images) or whenever accessibility refs are sparse.
+   - To capture motion, animations, or a multi-step flow as video, call `device_record` with `action: "start"` before acting and `action: "stop"` when done (saved as `.mp4` to `~/Desktop`). Use `action: "status"` to check whether a device is currently recording.
 
 ## Handling disabled or missing tools
 
 - If `device_*` tools are unavailable or return an error saying **Agent control** is disabled, let the user know they can enable **Agent control** in the Devices panel.
-- If a Tier 2 tool (`device_open_app`, `device_snapshot`, `device_act`, `device_wait`) reports that `agent-device` is not installed, Tier 1 tools (`device_list`, `device_open`, `device_stop`, `device_screenshot`) still work.
+- If a Tier 2 tool (`device_open_app`, `device_snapshot`, `device_act`, `device_wait`) reports that `agent-device` is not installed, Tier 1 tools (`device_list`, `device_open`, `device_stop`, `device_screenshot`, `device_record`) still work.
 - Leave simulators and emulators running when done unless the user explicitly asks to stop them with `device_stop`.

@@ -1,6 +1,6 @@
 import { deviceAct, deviceOpenApp, deviceSnapshot, deviceWait } from "../devices/agent-device.mjs";
 import { collectDeviceMetrics } from "../devices/metrics.mjs";
-import { listDevices, openDevice, screenshotDevice, stopDevice } from "../devices/registry.mjs";
+import { listDevices, openDevice, recordDevice, screenshotDevice, stopDevice } from "../devices/registry.mjs";
 import { getAgentEvents, recordAgentEvent } from "./agent-events.mjs";
 import { getSettings, updateSettings } from "./settings.mjs";
 import { checkForUpdate, installUpdate } from "./updater.mjs";
@@ -148,6 +148,21 @@ export const agentTools = [
     description:
       "Capture a PNG screenshot of a running iOS simulator or Android emulator and return it as an image for visual inspection.",
     inputSchema: deviceIdSchema,
+    _meta: modelOnly
+  },
+  {
+    name: "device_record",
+    description:
+      "Start, stop, or check native screen recording (MP4 saved to ~/Desktop) on a running iOS simulator or Android emulator.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "action"],
+      properties: {
+        id: { type: "string", maxLength: 200 },
+        action: { type: "string", enum: ["start", "stop", "status"] }
+      }
+    },
     _meta: modelOnly
   },
   {
@@ -318,6 +333,30 @@ export function createToolCaller({ notify = () => {} } = {}) {
               { type: "text", text: `Captured screenshot of ${device.name} (${device.id}).` }
             ]
           };
+        }
+        case "device_record": {
+          requireAgentControl();
+          const out = await recordDevice(args?.id, args?.action);
+          if (args?.action === "start" || args?.action === "stop") {
+            recordAgentEvent({
+              tool: "device_record",
+              action: args.action,
+              deviceId: out.device.id,
+              deviceName: out.device.name,
+              platform: out.device.platform
+            });
+          }
+          const summary =
+            args?.action === "start"
+              ? `Started recording ${out.device.name} (${out.device.id}) to ${out.path}.`
+              : args?.action === "stop"
+                ? out.path
+                  ? `Stopped recording ${out.device.name} (${out.device.id}). Saved to ${out.path}.`
+                  : `${out.device.name} (${out.device.id}) was not recording.`
+                : out.recording
+                  ? `${out.device.name} (${out.device.id}) is recording to ${out.path}.`
+                  : `${out.device.name} (${out.device.id}) is not recording.`;
+          return result(out, summary);
         }
         case "device_open_app": {
           requireAgentControl();

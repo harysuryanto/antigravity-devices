@@ -308,6 +308,10 @@ function mountShell() {
         ${IOS_STAGE_ICONS.screenshot}
         <span class="ag-ios-dock-label">Screenshot</span>
       </button>
+      <button id="ag-ios-record" type="button" class="ag-ios-btn ag-ios-record-btn" aria-pressed="false" aria-label="Start recording" data-tip="Record screen">
+        <span class="ag-ios-record-icon">${IOS_STAGE_ICONS.record}</span>
+        <span class="ag-ios-dock-label">Record</span>
+      </button>
       <button id="ag-ios-frame" type="button" class="ag-ios-btn" aria-label="Toggle device bezel" data-tip="Toggle device bezel" hidden>
         ${IOS_STAGE_ICONS.frame}
         <span class="ag-ios-dock-label">Bezel</span>
@@ -612,6 +616,103 @@ function mountShell() {
   document.getElementById("ag-ios-screenshot").addEventListener("click", () => {
     delegate('button[aria-label="Screenshot"]');
     scheduleRearmKeyboard({ notifyParent: true });
+  });
+
+  const recordBtn = document.getElementById("ag-ios-record");
+  const recordIcon = recordBtn?.querySelector(".ag-ios-record-icon");
+  const recordLabel = recordBtn?.querySelector(".ag-ios-dock-label");
+  let isRecording = false;
+  let recordBusy = false;
+  let recordToastTimer = 0;
+
+  const recordToast = document.createElement("button");
+  recordToast.id = "ag-ios-record-toast";
+  recordToast.type = "button";
+  recordToast.className = "ag-ios-record-toast";
+  recordToast.hidden = true;
+  document.body.append(recordToast);
+
+  let lastRecordingPath = "";
+  recordToast.addEventListener("click", () => {
+    const path = lastRecordingPath;
+    recordToast.hidden = true;
+    if (!path) return;
+    fetch("/api/reveal-file", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path })
+    }).catch(() => {});
+  });
+
+  const showRecordToast = (title, subtitle, path = "") => {
+    lastRecordingPath = path;
+    recordToast.textContent = subtitle ? `${title} · ${subtitle}` : title;
+    recordToast.dataset.clickable = path ? "true" : "false";
+    recordToast.hidden = false;
+    clearTimeout(recordToastTimer);
+    recordToastTimer = setTimeout(() => {
+      recordToast.hidden = true;
+    }, 4000);
+  };
+
+  const renderRecordButton = () => {
+    if (!recordBtn) return;
+    recordBtn.disabled = recordBusy;
+    recordBtn.setAttribute("aria-pressed", isRecording ? "true" : "false");
+    recordBtn.setAttribute("aria-label", isRecording ? "Stop recording" : "Start recording");
+    recordBtn.setAttribute("data-tip", isRecording ? "Stop recording" : "Record screen");
+    if (recordIcon) {
+      recordIcon.innerHTML = isRecording ? IOS_STAGE_ICONS.recording : IOS_STAGE_ICONS.record;
+    }
+    if (recordLabel) {
+      recordLabel.textContent = isRecording ? "Stop" : "Record";
+    }
+  };
+
+  let recordSyncInFlight = false;
+  const syncRecordStatus = () => {
+    if (recordBusy || recordSyncInFlight) return;
+    recordSyncInFlight = true;
+    fetch("/api/record", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.recording === "boolean" && data.recording !== isRecording) {
+          isRecording = data.recording;
+          renderRecordButton();
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        recordSyncInFlight = false;
+      });
+  };
+  syncRecordStatus();
+  setInterval(syncRecordStatus, 1000);
+  document.addEventListener("visibilitychange", syncRecordStatus);
+
+  recordBtn?.addEventListener("click", async () => {
+    if (recordBusy) return;
+    recordBusy = true;
+    renderRecordButton();
+    try {
+      const res = await fetch("/api/record", { method: isRecording ? "DELETE" : "POST" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
+        const wasRecording = isRecording;
+        isRecording = Boolean(data.recording);
+        if (wasRecording && !isRecording) {
+          showRecordToast("Recording Saved", "Open in Finder", data.path || "");
+        }
+      } else {
+        showRecordToast("Recording Failed", "Try again");
+      }
+    } catch {
+      showRecordToast("Recording Failed", "Try again");
+    } finally {
+      recordBusy = false;
+      renderRecordButton();
+      scheduleRearmKeyboard({ notifyParent: true });
+    }
   });
   document.getElementById("ag-ios-frame").addEventListener("click", () => {
     delegate('button[aria-label="Hide device frame"], button[aria-label="Show device frame"]');

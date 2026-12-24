@@ -33,6 +33,10 @@ export const IOS_STAGE_ICONS = {
     '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3.25" width="12" height="9.5" rx="1.5" /><path d="M8 3.25v9.5" stroke-dasharray="1.5 1.75" /></svg>',
   screenshot:
     '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.75 5.5A1.5 1.5 0 0 1 4.25 4h1.1l.85-1.25h3.6l.85 1.25h1.1a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-7.5a1.5 1.5 0 0 1-1.5-1.5Z" /><circle cx="8" cy="8.5" r="2" /></svg>',
+  record:
+    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><circle cx="8" cy="8" r="2.25" fill="currentColor" stroke="none" /></svg>',
+  recording:
+    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><rect x="5.75" y="5.75" width="4.5" height="4.5" rx="0.9" fill="currentColor" stroke="none" /></svg>',
   frame:
     '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75" /><path d="M6.75 3.5h2.5" /></svg>',
   ax: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><circle cx="8" cy="5.5" r=".75" fill="currentColor" stroke="none" /><path d="M5.5 7.25h5M8 7.25v2.5M6.75 11.75 8 9.75l1.25 2" /></svg>'

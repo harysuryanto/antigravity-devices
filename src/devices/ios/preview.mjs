@@ -1,9 +1,18 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { Server } from "node:http";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import {
+  clearRecordingState,
+  isPidAlive,
+  readRecordingState,
+  writeRecordingState
+} from "../../shared/recording-state.mjs";
+import { recordingFileName } from "../../shared/screenshot-name.mjs";
 import { findSingleFlutterRunPid, hotReloadFlutter } from "../flutter.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -132,6 +141,88 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   let hidStatusCache = null;
   let inFlightHidStatus = null;
   let inFlightRepair = null;
+  let activeRecording = null;
+
+  const readSimDeviceName = async () => {
+    try {
+      const { stdout } = await execFileAsync("/usr/bin/xcrun", ["simctl", "list", "devices", "-j"], {
+        encoding: "utf8",
+        timeout: 5000
+      });
+      const parsed = JSON.parse(stdout);
+      for (const devices of Object.values(parsed?.devices ?? {})) {
+        const match = Array.isArray(devices) ? devices.find((d) => d?.udid === target) : null;
+        if (match?.name) return match.name;
+      }
+    } catch {
+      // Fallback below.
+    }
+    return "iOS-Simulator";
+  };
+
+  const stopIosRecording = async () => {
+    const localRec = activeRecording;
+    const sharedRec = readRecordingState("ios", target);
+    const rec = localRec || sharedRec;
+    if (!rec) return { ok: true, recording: false, path: null };
+    activeRecording = null;
+    clearRecordingState("ios", target);
+    if (localRec?.proc) {
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          try {
+            localRec.proc.kill("SIGKILL");
+          } catch {
+            // Process already exited.
+          }
+          done();
+        }, 6000);
+        localRec.proc.once("exit", done);
+        try {
+          localRec.proc.kill("SIGINT");
+        } catch {
+          done();
+        }
+      });
+    } else if (sharedRec?.pid) {
+      try {
+        process.kill(sharedRec.pid, "SIGINT");
+      } catch {
+        // Already exited.
+      }
+      const deadline = Date.now() + 6000;
+      while (Date.now() < deadline && isPidAlive(sharedRec.pid)) {
+        await delay(100);
+      }
+      if (isPidAlive(sharedRec.pid)) {
+        try {
+          process.kill(sharedRec.pid, "SIGKILL");
+        } catch {
+          // Already exited.
+        }
+      }
+    }
+    return { ok: existsSync(rec.path), recording: false, path: rec.path };
+  };
+
+  process.once("exit", () => {
+    if (activeRecording) {
+      try {
+        activeRecording.proc.kill("SIGINT");
+      } catch {
+        // Ignore exit cleanup error.
+      }
+      clearRecordingState("ios", target);
+      activeRecording = null;
+    }
+  });
 
   const getHidStatus = () => {
     const now = Date.now();
@@ -203,6 +294,103 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
               res.writeHead(500, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
               res.end(JSON.stringify({ ok: false, error: error instanceof Error ? error.message : String(error) }));
             });
+          return true;
+        }
+        if (parsed.pathname === "/api/record") {
+          const sendJson = (status, body) => {
+            if (res.writableEnded || res.destroyed) return;
+            res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+            res.end(JSON.stringify(body));
+          };
+          if (req.method === "GET") {
+            const current = readRecordingState("ios", target) || activeRecording;
+            sendJson(200, {
+              ok: true,
+              recording: Boolean(current),
+              startedAt: current?.startedAt ?? null,
+              path: current?.path ?? null
+            });
+            return true;
+          }
+          if (req.method === "POST") {
+            const current = readRecordingState("ios", target) || activeRecording;
+            if (current) {
+              sendJson(200, {
+                ok: true,
+                recording: true,
+                startedAt: current.startedAt,
+                path: current.path
+              });
+              return true;
+            }
+            void readSimDeviceName()
+              .then((name) => {
+                const dest = join(homedir(), "Desktop", recordingFileName(name));
+                const proc = spawn(
+                  "/usr/bin/xcrun",
+                  ["simctl", "io", target, "recordVideo", "--codec=h264", "--force", dest],
+                  {
+                    stdio: ["ignore", "ignore", "pipe"]
+                  }
+                );
+                const startedAt = Date.now();
+                const rec = { proc, path: dest, startedAt, mode: "simctl", pid: proc.pid };
+                activeRecording = rec;
+                writeRecordingState("ios", target, { path: dest, startedAt, mode: "simctl", pid: proc.pid });
+                proc.once("exit", () => {
+                  if (activeRecording === rec) {
+                    activeRecording = null;
+                    clearRecordingState("ios", target);
+                  }
+                });
+                sendJson(200, { ok: true, recording: true, startedAt, path: dest });
+              })
+              .catch((error) => {
+                sendJson(500, { ok: false, error: error instanceof Error ? error.message : String(error) });
+              });
+            return true;
+          }
+          if (req.method === "DELETE") {
+            void stopIosRecording()
+              .then((result) => sendJson(result.ok ? 200 : 500, result))
+              .catch((error) => {
+                sendJson(500, { ok: false, error: error instanceof Error ? error.message : String(error) });
+              });
+            return true;
+          }
+          res.writeHead(405);
+          res.end("method not allowed");
+          return true;
+        }
+        if (parsed.pathname === "/api/reveal-file") {
+          if (req.method !== "POST") {
+            res.writeHead(405);
+            res.end("method not allowed");
+            return true;
+          }
+          const chunks = [];
+          req.on("data", (chunk) => chunks.push(chunk));
+          req.on("end", () => {
+            let filePath = "";
+            try {
+              const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+              filePath = typeof body?.path === "string" ? body.path : "";
+            } catch {
+              filePath = "";
+            }
+            const desktop = join(homedir(), "Desktop") + "/";
+            const validExt = filePath.endsWith(".png") || filePath.endsWith(".mp4");
+            if (!filePath.startsWith(desktop) || !validExt || filePath.includes("..")) {
+              res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+              res.end(JSON.stringify({ ok: false }));
+              return;
+            }
+            execFile("/usr/bin/open", ["-R", filePath], (error) => {
+              if (res.writableEnded || res.destroyed) return;
+              res.writeHead(error ? 500 : 200, { "Content-Type": "application/json; charset=utf-8" });
+              res.end(JSON.stringify({ ok: !error }));
+            });
+          });
           return true;
         }
         if (parsed.pathname === "/api/flutter-reload") {
