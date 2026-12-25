@@ -11,7 +11,14 @@ export const PICKER_ICONS = {
   update:
     '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11.75V4.25m0 0L4.75 7.5M8 4.25 11.25 7.5"/><path d="M3.25 13.25h9.5"/></svg>',
   check:
-    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.75"/><path d="m5.5 8.15 1.75 1.75 3.35-3.6"/></svg>'
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.75"/><path d="m5.5 8.15 1.75 1.75 3.35-3.6"/></svg>',
+  split:
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.75" width="12" height="10.5" rx="1.75"/><path d="M8 2.75v10.5"/></svg>',
+  splitStacked:
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.75" width="12" height="10.5" rx="1.75"/><path d="M2 8h12"/></svg>',
+  swap: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.25 5.5h9.5m0 0-2.25-2.25M12.75 5.5 10.5 7.75M12.75 10.5h-9.5m0 0 2.25-2.25M3.25 10.5 5.5 12.75"/></svg>',
+  separate:
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="3.25" width="4.75" height="9.5" rx="1.25"/><rect x="9.5" y="3.25" width="4.75" height="9.5" rx="1.25"/></svg>'
 };
 
 export const IOS_STAGE_ICONS = {

@@ -1,8 +1,14 @@
-import { focusActiveFrame, syncStreamTheme } from "./modules/frames.js";
+import {
+  findFrameDeviceByWindow,
+  focusActiveFrame,
+  syncStreamTheme,
+  updateViewerVisibility
+} from "./modules/frames.js";
 import { applyHostContext, broadcast, openExternalLink, parse } from "./modules/mcp-bridge.js";
 import {
   applyListing,
   draw,
+  getBackFocusDeviceId,
   reload,
   scheduleAutoRefresh,
   showPicker,
@@ -10,9 +16,12 @@ import {
   stopAutoRefresh,
   syncFollowAgentEnabled,
   syncMetricsEnabled,
+  tabsCtrl,
   wakeAndRefresh
 } from "./modules/picker.js";
 import { loadSettings, toggleAgentControl, toggleFollowAgent, toggleShowMetrics } from "./modules/settings.js";
+import { getVisibleDeviceIds } from "./modules/split-model.mjs";
+import { closeSplitMenus, handleMenuKeydown, initSplitDivider, initViewerResizeObserver } from "./modules/split-ui.js";
 import { els, showError, state } from "./modules/state.js";
 import { checkUpdate, drawUpdate, runUpdate } from "./modules/updater.js";
 
@@ -29,7 +38,13 @@ function setDevicesMenuOpen(open) {
 
 els.devicesMenuBtn.addEventListener("click", (event) => {
   event.stopPropagation();
+  closeSplitMenus();
   setDevicesMenuOpen(els.devicesMenu.hidden);
+});
+els.splitMenuBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  if (!els.devicesMenu.hidden) setDevicesMenuOpen(false);
+  tabsCtrl.openSplitToolbarMenu();
 });
 els.showMetricsToggle.addEventListener("click", () => {
   void toggleShowMetrics({ onShowMetricsChange: syncMetricsEnabled });
@@ -40,6 +55,12 @@ els.followAgentToggle.addEventListener("click", () => {
 document.addEventListener("click", (event) => {
   if (!els.devicesMenu.hidden && !event.target.closest(".title-menu-wrap")) {
     setDevicesMenuOpen(false);
+  }
+  if (
+    (!els.tabContextMenu.hidden && !event.target.closest("#tab-context-menu")) ||
+    (!els.splitMenu.hidden && !event.target.closest("#split-menu-wrap"))
+  ) {
+    closeSplitMenus();
   }
   const link = event.target.closest("a[data-external-link]");
   if (!link) return;
@@ -57,7 +78,8 @@ els.refresh.addEventListener("click", async () => {
   els.refresh.focus();
 });
 els.back.addEventListener("click", () => {
-  if (state.activeDevice) showPicker(state.activeDevice);
+  closeSplitMenus();
+  if (state.layout.activeView) showPicker(getBackFocusDeviceId());
 });
 els.dismissError.addEventListener("click", () => {
   showError("");
@@ -90,6 +112,7 @@ els.clearFilter.addEventListener("click", () => {
   els.filterInput.focus();
 });
 addEventListener("keydown", (event) => {
+  if (handleMenuKeydown(event)) return;
   if (event.key === "Escape" && !els.devicesMenu.hidden) {
     event.preventDefault();
     setDevicesMenuOpen(false);
@@ -103,13 +126,27 @@ addEventListener("keydown", (event) => {
   els.filterInput.focus();
 });
 
+initSplitDivider({
+  onRatioChange: (ratio) => tabsCtrl.updateActiveSplitRatio(ratio),
+  onResetRatio: () => tabsCtrl.resetActiveSplitRatio()
+});
+
+initViewerResizeObserver({
+  onStackedChange: () => {
+    updateViewerVisibility();
+  }
+});
+
 draw();
 
 addEventListener("message", ({ source, data }) => {
   if (data?.type === "ag-focus-frame") {
-    const activeEntry = state.activeDevice ? state.frames.get(state.activeDevice) : null;
-    if (activeEntry && source === activeEntry.iframe.contentWindow) {
-      focusActiveFrame();
+    const senderDeviceId = findFrameDeviceByWindow(source);
+    if (!senderDeviceId) return;
+    if (getVisibleDeviceIds(state.layout).includes(senderDeviceId)) {
+      closeSplitMenus();
+      tabsCtrl.focusPaneDevice(senderDeviceId);
+      if (data.rearm !== false) focusActiveFrame();
     }
     return;
   }
@@ -161,7 +198,18 @@ document.addEventListener("visibilitychange", () => {
   else wakeAndRefresh();
 });
 addEventListener("focus", () => wakeAndRefresh());
-addEventListener("blur", () => scheduleAutoRefresh());
+addEventListener("blur", () => {
+  closeSplitMenus();
+  // Fallback cross-iframe focus detection: clicking directly inside an iframe moves document.activeElement to that iframe.
+  const activeEl = document.activeElement;
+  if (activeEl?.tagName === "IFRAME" && activeEl.dataset.device) {
+    const devId = activeEl.dataset.device;
+    if (getVisibleDeviceIds(state.layout).includes(devId)) {
+      tabsCtrl.focusPaneDevice(devId);
+    }
+  }
+  scheduleAutoRefresh();
+});
 els.picker.addEventListener("pointerenter", () => {
   if (!state.autoRefreshTimer && !state.backgroundRefreshing) wakeAndRefresh();
   else state.lastActivityAt = Date.now();

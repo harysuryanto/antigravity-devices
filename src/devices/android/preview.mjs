@@ -310,6 +310,51 @@ process.once("exit", () => {
 });
 
 const androidTouchCursorInjection = buildTouchCursorInjection(".device-frame .device canvas");
+const androidSplitBridgeInjection = `
+<style id="ag-android-split-style">
+@media (max-width: 280px) {
+  #root:has(.compact-layout) > header {
+    padding: 0.25rem 0.375rem 0.25rem 0.5rem;
+    gap: 0.25rem;
+  }
+  #root:has(.compact-layout) > .android-tools {
+    padding: 0.25rem 0.5rem 0.25rem 0.125rem;
+  }
+  #root:has(.compact-layout) > .android-tools > summary {
+    padding: 0 0.375rem;
+    gap: 0.25rem;
+  }
+  #root:has(.compact-layout) > .android-tools > summary > span:not([class]) {
+    display: none;
+  }
+  #root:has(.compact-layout) .compact-actions {
+    gap: 0.25rem;
+    padding: 0.25rem;
+  }
+  #root:has(.compact-layout) .compact-actions button {
+    padding-inline: 0.375rem;
+  }
+}
+</style>
+<script id="ag-android-split-script">
+(() => {
+  window.addEventListener("pointerdown", () => {
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ type: "ag-focus-frame", rearm: false }, "*");
+      } catch {}
+    }
+  }, true);
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent) return;
+    if (event.data && event.data.type === "ag-focus") {
+      try { window.focus(); } catch {}
+    }
+  });
+})();
+</script>
+`;
+const androidPageInjection = androidTouchCursorInjection + androidSplitBridgeInjection;
 
 function serveWithPluginUI(options) {
   const assets = new Set(readdirSync(join(uiRoot, "assets")));
@@ -655,8 +700,8 @@ function serveWithPluginUI(options) {
         const closeBody = html.lastIndexOf("</body>");
         const injected =
           closeBody !== -1
-            ? html.slice(0, closeBody) + androidTouchCursorInjection + html.slice(closeBody)
-            : html + androidTouchCursorInjection;
+            ? html.slice(0, closeBody) + androidPageInjection + html.slice(closeBody)
+            : html + androidPageInjection;
         return new Response(injected, { headers });
       }
       return new Response(request.method === "HEAD" ? null : file, { headers });

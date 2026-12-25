@@ -176,6 +176,20 @@ if (initialTheme === "light" || initialTheme === "dark") {
 
 let currentMetricsText = "";
 
+window.addEventListener(
+  "pointerdown",
+  () => {
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ type: "ag-focus-frame", rearm: false }, "*");
+      } catch {
+        // Ignore cross-frame messaging errors.
+      }
+    }
+  },
+  true
+);
+
 window.addEventListener("message", (event) => {
   if (event.source !== window.parent) return;
   const data = event.data;

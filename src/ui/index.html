@@ -7,18 +7,27 @@
 <link rel="stylesheet" href="./styles/picker.css">
 
 <nav id="views" class="views" aria-label="Device views" hidden>
-  <button id="back" class="nav-tab" type="button">
+  <button id="back" class="nav-tab" type="button" aria-label="All devices" title="All devices">
     <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
       <rect x="2.25" y="2.25" width="4.75" height="4.75" rx="1.2" />
       <rect x="9" y="2.25" width="4.75" height="4.75" rx="1.2" />
       <rect x="2.25" y="9" width="4.75" height="4.75" rx="1.2" />
       <rect x="9" y="9" width="4.75" height="4.75" rx="1.2" />
     </svg>
-    <span>All devices</span>
+    <span class="nav-tab-label">All devices</span>
     <span id="open-count" class="tab-count" hidden></span>
   </button>
   <span class="views-divider" aria-hidden="true"></span>
   <div id="tabs" class="tabs"></div>
+  <div id="split-menu-wrap" class="split-menu-wrap" hidden>
+    <button id="split-menu-btn" class="split-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="split-menu" aria-label="Split view options" title="Split view options">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="2" y="2.75" width="12" height="10.5" rx="1.75" />
+        <path d="M8 2.75v10.5" />
+      </svg>
+    </button>
+    <div id="split-menu" class="context-menu split-menu" role="menu" hidden></div>
+  </div>
 </nav>
 
 <div class="stage">
@@ -133,8 +142,25 @@
     </div>
   </main>
 
-  <section id="viewer" class="viewer" aria-label="Device preview" data-inactive="true" aria-hidden="true"></section>
+  <section id="viewer" class="viewer" aria-label="Device preview" data-inactive="true" data-mode="none" data-stacked="false" aria-hidden="true">
+    <div id="split-pane-ring-0" class="split-pane-ring" data-slot="0" aria-hidden="true" hidden></div>
+    <div id="split-pane-ring-1" class="split-pane-ring" data-slot="1" aria-hidden="true" hidden></div>
+    <div id="split-divider" class="split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize split view" title="Drag to resize · Double-click to reset" hidden>
+      <span class="split-divider-grip" aria-hidden="true"></span>
+    </div>
+    <div id="split-picker" class="split-inline-picker" hidden></div>
+    <div id="split-drop-overlay" class="split-drop-overlay" aria-hidden="true" hidden>
+      <div class="split-drop-zone" data-side="0">
+        <div class="split-drop-pill">Split Left</div>
+      </div>
+      <div class="split-drop-zone" data-side="1">
+        <div class="split-drop-pill">Split Right</div>
+      </div>
+    </div>
+  </section>
 </div>
+
+<div id="tab-context-menu" class="context-menu tab-context-menu" role="menu" hidden></div>
 
 <script type="module" src="./main.js"></script>
 </html>

@@ -10,6 +10,16 @@ import {
   updateViewerVisibility
 } from "./frames.js";
 import { call, parse } from "./mcp-bridge.js";
+import {
+  fillSplitSlot,
+  findDeviceLocation,
+  findSplitById,
+  getPrimaryActiveDeviceId,
+  getVisibleDeviceIds,
+  openTab,
+  removeDevice,
+  showAllDevices
+} from "./split-model.mjs";
 import { els, PLATFORMS, showError, state } from "./state.js";
 import { createTabsController } from "./tabs.js";
 
@@ -38,11 +48,14 @@ function getRunningVirtualDevices() {
 
 function getMetricsTargets() {
   if (!els.picker.hidden) return getRunningVirtualDevices();
-  if (!state.activeDevice) return [];
-  const active =
-    state.openDevices.get(state.activeDevice) || state.listing?.devices?.find((d) => d.id === state.activeDevice);
-  if (!active || active.physical) return [];
-  return [active];
+  const visibleIds = getVisibleDeviceIds(state.layout);
+  if (!visibleIds.length) return [];
+  const targets = [];
+  for (const id of visibleIds) {
+    const dev = state.openDevices.get(id) || state.listing?.devices?.find((d) => d.id === id);
+    if (dev && !dev.physical) targets.push(dev);
+  }
+  return targets;
 }
 
 function updateMetricsDom() {
@@ -286,27 +299,35 @@ function computeListingSignature(data) {
 }
 
 function reconcileServerInstance(nextId, devices) {
-  if (!nextId) return null;
+  if (!nextId) return [];
   const restarted = Boolean(state.liveServerInstanceId) && state.liveServerInstanceId !== nextId;
   state.liveServerInstanceId = nextId;
-  if (!restarted) return null;
+  if (!restarted) return [];
   for (const id of [...state.frames.keys()]) {
     destroyFrame(id);
   }
-  if (state.activeDevice && state.openDevices.has(state.activeDevice)) {
-    const current = devices.find((d) => d.id === state.activeDevice);
-    if (current && current.state === "running") return current;
+  const visibleIds = getVisibleDeviceIds(state.layout);
+  const toReopen = [];
+  for (const id of visibleIds) {
+    if (!state.openDevices.has(id)) continue;
+    const current = devices.find((d) => d.id === id);
+    if (current && current.state === "running") toReopen.push(current);
   }
-  return null;
+  return toReopen;
 }
 
 export function consumePendingRestore() {
-  if (!state.pendingRestoreDevice || !state.liveServerInstanceId || state.busy) return;
-  const target = state.pendingRestoreDevice;
-  state.pendingRestoreDevice = null;
-  const liveDevice = state.listing?.devices?.find((d) => d.id === target.id);
-  if (liveDevice && liveDevice.state === "running") {
-    void select(liveDevice, true);
+  if (!state.pendingRestoreDevices.length || !state.liveServerInstanceId || state.busy) return;
+  const targets = state.pendingRestoreDevices.splice(0);
+  for (const target of targets) {
+    const liveDevice = state.listing?.devices?.find((d) => d.id === target.id);
+    if (liveDevice?.state !== "running") continue;
+    const loc = findDeviceLocation(state.layout, liveDevice.id);
+    if (loc?.item.type === "split") {
+      void selectIntoSplitSlot(loc.item.id, loc.slotIndex, liveDevice);
+    } else {
+      void select(liveDevice, true);
+    }
   }
 }
 
@@ -317,15 +338,21 @@ export function applyListing(data, { shouldDraw = true, fromToolResult = false }
     const event = data.lastAgentOpened;
     if (event && typeof event.seq === "number" && event.seq > state.lastSeenOpenSeq && event.device?.id) {
       state.lastSeenOpenSeq = event.seq;
-      state.pendingRestoreDevice = event.device;
+      if (!state.pendingRestoreDevices.some((d) => d.id === event.device.id)) {
+        state.pendingRestoreDevices.push(event.device);
+      }
     }
     if (state.liveServerInstanceId) {
       consumePendingRestore();
       return false;
     }
   } else if (!fromToolResult) {
-    const deviceToReopen = reconcileServerInstance(data.serverInstanceId, data.devices);
-    if (deviceToReopen) state.pendingRestoreDevice = deviceToReopen;
+    const devicesToReopen = reconcileServerInstance(data.serverInstanceId, data.devices);
+    for (const dev of devicesToReopen) {
+      if (!state.pendingRestoreDevices.some((d) => d.id === dev.id)) {
+        state.pendingRestoreDevices.push(dev);
+      }
+    }
   }
   const nextSignature = computeListingSignature(data);
   const changed = !state.listing || nextSignature !== state.listingSignature;
@@ -339,7 +366,10 @@ export function applyListing(data, { shouldDraw = true, fromToolResult = false }
     if (!runningIds.has(id)) state.deviceMetrics.delete(id);
   }
   const opened = !fromToolResult || isCurrentServer ? tabsCtrl.openFromAgent(data.lastAgentOpened) : false;
-  if (shouldDraw && changed && !pruned && !opened) draw();
+  if (shouldDraw && changed && !pruned && !opened) {
+    draw();
+    tabsCtrl.drawInlinePicker();
+  }
   if (state.settingsState.showMetrics && !els.picker.hidden && runningIds.size > 0 && !state.metricsRefreshing) {
     void refreshMetrics();
   }
@@ -422,14 +452,16 @@ async function refreshMetrics() {
         }
         state.deviceMetrics = next;
         updateMetricsDom();
-      } else if (state.activeDevice) {
-        const entry = data.metrics[state.activeDevice];
-        if (entry && typeof entry.cpu === "number" && typeof entry.memoryMb === "number") {
-          state.deviceMetrics.set(state.activeDevice, entry);
-          postMetricsToFrame(state.frames.get(state.activeDevice), formatDeviceMetrics(entry));
-        } else {
-          state.deviceMetrics.delete(state.activeDevice);
-          postMetricsToFrame(state.frames.get(state.activeDevice), "");
+      } else {
+        for (const dev of targets) {
+          const entry = data.metrics[dev.id];
+          if (entry && typeof entry.cpu === "number" && typeof entry.memoryMb === "number") {
+            state.deviceMetrics.set(dev.id, entry);
+            postMetricsToFrame(state.frames.get(dev.id), formatDeviceMetrics(entry));
+          } else {
+            state.deviceMetrics.delete(dev.id);
+            postMetricsToFrame(state.frames.get(dev.id), "");
+          }
         }
       }
     }
@@ -476,16 +508,22 @@ async function handleAgentEvent(event) {
   const follow = Boolean(state.settingsState.followAgent);
   const existing =
     state.openDevices.get(event.deviceId) || state.listing?.devices?.find((d) => d.id === event.deviceId);
-  const isActive = state.activeDevice === event.deviceId;
+  const visibleIds = getVisibleDeviceIds(state.layout);
+  const isVisible = visibleIds.includes(event.deviceId);
   let switchedOrOpened = false;
 
-  if (follow && !isActive && !state.busy && !state.busyDevices.has(event.deviceId)) {
+  if (isVisible) {
+    // Stay in Split View (or single view) and focus the pane receiving the agent action.
+    if (follow) {
+      tabsCtrl.focusPaneDevice(event.deviceId);
+    }
+  } else if (follow && !state.busy && !state.busyDevices.has(event.deviceId)) {
     if (existing && state.frames.has(existing.id)) {
       tabsCtrl.activateTab(existing);
       switchedOrOpened = true;
     } else if (existing && existing.state === "running") {
       await select(existing);
-      switchedOrOpened = state.activeDevice === existing.id;
+      switchedOrOpened = getVisibleDeviceIds(state.layout).includes(existing.id);
     } else if (!existing) {
       await reload({ silent: true });
       const resolved =
@@ -495,12 +533,12 @@ async function handleAgentEvent(event) {
         switchedOrOpened = true;
       } else if (resolved && resolved.state === "running") {
         await select(resolved);
-        switchedOrOpened = state.activeDevice === resolved.id;
+        switchedOrOpened = getVisibleDeviceIds(state.layout).includes(resolved.id);
       }
     }
   }
 
-  if (event.point && state.activeDevice === event.deviceId && state.frames.has(event.deviceId)) {
+  if (event.point && getVisibleDeviceIds(state.layout).includes(event.deviceId) && state.frames.has(event.deviceId)) {
     const entry = state.frames.get(event.deviceId);
     if (switchedOrOpened) {
       setTimeout(() => postTapToFrame(entry, event.point, event.kind), 80);
@@ -632,6 +670,7 @@ export async function reload({ silent = false, restoreFocus = "" } = {}) {
     state.busy = "";
     draw();
     tabsCtrl.drawTabs();
+    tabsCtrl.drawInlinePicker();
     if (restoreFocus) focusDevice(restoreFocus);
     scheduleAutoRefresh();
     consumePendingRestore();
@@ -639,7 +678,7 @@ export async function reload({ silent = false, restoreFocus = "" } = {}) {
 }
 
 export function showPicker(focusId) {
-  state.activeDevice = "";
+  showAllDevices(state.layout);
   els.picker.hidden = false;
   state.lastActivityAt = Date.now();
   updateViewerVisibility();
@@ -675,7 +714,7 @@ export async function select(device, fromTab = false) {
     const opened = { ...data.device, state: "running" };
     state.openDevices.set(opened.id, opened);
     ensureFrame(opened, url);
-    state.activeDevice = opened.id;
+    openTab(state.layout, opened.id, { activate: true });
     els.picker.hidden = true;
     updateViewerVisibility();
     syncStreamTheme();
@@ -684,7 +723,7 @@ export async function select(device, fromTab = false) {
     }
   } catch (error) {
     if (fromTab) {
-      state.activeDevice = "";
+      showAllDevices(state.layout);
       els.picker.hidden = false;
       updateViewerVisibility();
     }
@@ -693,8 +732,52 @@ export async function select(device, fromTab = false) {
     state.busyDevices.delete(device.id);
     draw();
     tabsCtrl.drawTabs();
+    tabsCtrl.drawInlinePicker();
     if (els.picker.hidden) focusActiveFrame();
     else if (!fromTab) focusDevice(device.id);
+    scheduleAutoRefresh();
+  }
+}
+
+export async function selectIntoSplitSlot(splitId, slotIndex, device) {
+  if (state.busy || state.busyDevices.has(device.id)) return;
+  if (!findSplitById(state.layout, splitId)) return;
+
+  stopAutoRefresh();
+  state.busyDevices.set(device.id, "open");
+  showError("");
+  draw();
+  tabsCtrl.drawTabs();
+  tabsCtrl.drawInlinePicker();
+  try {
+    const data = parse(await call("open_device", { id: device.id }));
+    const url = new URL(data.url);
+    if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || url.pathname !== "/") {
+      throw new Error("The preview didn’t return a local URL.");
+    }
+    state.listingVersion++;
+    const opened = { ...data.device, state: "running" };
+    state.openDevices.set(opened.id, opened);
+    ensureFrame(opened, url);
+    if (findSplitById(state.layout, splitId)) {
+      fillSplitSlot(state.layout, splitId, slotIndex, opened.id);
+    } else {
+      openTab(state.layout, opened.id, { activate: true });
+    }
+    els.picker.hidden = Boolean(state.layout.activeView);
+    updateViewerVisibility();
+    syncStreamTheme();
+    if (state.settingsState.showMetrics) {
+      postMetricsToFrame(state.frames.get(opened.id), formatDeviceMetrics(state.deviceMetrics.get(opened.id)));
+    }
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    state.busyDevices.delete(device.id);
+    draw();
+    tabsCtrl.drawTabs();
+    tabsCtrl.drawInlinePicker();
+    if (els.picker.hidden) focusActiveFrame();
     scheduleAutoRefresh();
   }
 }
@@ -709,11 +792,11 @@ export async function stopOne(device) {
   try {
     const data = parse(await call("stop_device", { id: device.id }));
     if (state.openDevices.has(device.id)) {
+      const res = removeDevice(state.layout, device.id);
       state.openDevices.delete(device.id);
       destroyFrame(device.id);
-      if (state.activeDevice === device.id) {
-        state.activeDevice = "";
-        els.picker.hidden = false;
+      if (res.wasActive) {
+        els.picker.hidden = Boolean(state.layout.activeView);
         updateViewerVisibility();
       }
     }
@@ -727,6 +810,7 @@ export async function stopOne(device) {
     state.busyDevices.delete(device.id);
     draw();
     tabsCtrl.drawTabs();
+    tabsCtrl.drawInlinePicker();
     scheduleAutoRefresh();
   }
 }
@@ -744,11 +828,11 @@ export async function stopAllRunning() {
     for (const device of running) {
       const data = parse(await call("stop_device", { id: device.id }));
       if (state.openDevices.has(device.id)) {
+        const res = removeDevice(state.layout, device.id);
         state.openDevices.delete(device.id);
         destroyFrame(device.id);
-        if (state.activeDevice === device.id) {
-          state.activeDevice = "";
-          els.picker.hidden = false;
+        if (res.wasActive) {
+          els.picker.hidden = Boolean(state.layout.activeView);
           updateViewerVisibility();
         }
       }
@@ -763,14 +847,22 @@ export async function stopAllRunning() {
     state.busy = "";
     draw();
     tabsCtrl.drawTabs();
+    tabsCtrl.drawInlinePicker();
     scheduleAutoRefresh();
   }
+}
+
+export function getBackFocusDeviceId() {
+  return getPrimaryActiveDeviceId(state.layout);
 }
 
 tabsCtrl = createTabsController({
   draw,
   showPicker,
   select,
+  selectIntoSplitSlot,
   scheduleAutoRefresh,
   stopAutoRefresh
 });
+
+export { tabsCtrl };
