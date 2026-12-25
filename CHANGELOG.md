@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
 ### Added
+- Chrome-style **Split View** for device tabs: view two devices side-by-side in a single tab with drag-to-split, an inline picker slot, swap, resizable divider, and separate/close controls.
 - MP4 screen recording (`Record` / `Stop` button) on iOS simulators and Android emulators, plus the `device_record` MCP tool (`start`, `stop`, `status`). Android emulator recordings convert to MP4 using `ffmpeg` when installed.
 - **Follow agent** toggle in the picker to automatically follow devices as an agent interacts with them, with touch press animation feedback.
 - Custom Android touch cursor on the preview canvas.
@@ -112,7 +115,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Persistent multi-device tabs with zero-flicker switching, full-stage `contain` scaling, live resolution/FPS telemetry, and live Light/Dark theme sync.
 - Portable Node.js 22+ launcher, bundled `rules/AGENTS.md` auto-open rule, and automated release archive packaging (`tar.gz`, `zip`, `SHA256SUMS.txt`).
 
-[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.0...v0.7.1
