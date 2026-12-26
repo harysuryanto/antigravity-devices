@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Devices for Antigravity — Up to 120+ fps iOS &amp; Android previews inside your chat</title>
-<meta name="description" content="Run local iOS simulators and Android emulators at up to 120+ fps (matching your display's refresh rate) directly inside Antigravity's Auxiliary Pane. Zero alt-tabbing, persistent tabs, agent control, 100% local over 127.0.0.1. Free and MIT.">
+<meta name="description" content="Run local iOS simulators, Android emulators, and USB Android devices at up to 120+ fps directly inside Antigravity's Auxiliary Pane. Split View, agent control with Follow agent, MP4 recording, 100% local over 127.0.0.1. Free and MIT.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="google-site-verification" content="LXN9Sk0VZx7BHlgq3VEOHhjlDQFoPk-3umWRAkGVc_8">
 <link rel="canonical" href="https://harysuryanto.github.io/antigravity-devices/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Devices for Antigravity">
 <meta property="og:title" content="iOS &amp; Android at up to 120+ fps. Right inside Antigravity.">
-<meta property="og:description" content="Embed local iOS simulators and Android emulators directly beside your Antigravity conversation. Ultra-low touch latency, persistent tabs, 100% local.">
+<meta property="og:description" content="Embed local iOS simulators, Android emulators, and USB Android devices directly beside your Antigravity conversation. Split View, ultra-low touch latency, 100% local.">
 <meta property="og:url" content="https://harysuryanto.github.io/antigravity-devices/">
 <meta property="og:image" content="https://harysuryanto.github.io/antigravity-devices/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -44,7 +44,7 @@
   "screenshot": "https://harysuryanto.github.io/antigravity-devices/assets/img/device-picker.webp",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS",
-  "description": "Preview and interact with local iOS simulators and Android emulators at up to 120+ fps (matching your display's refresh rate) beside an Antigravity conversation on macOS.",
+  "description": "Preview and interact with local iOS simulators, Android emulators, and USB Android devices at up to 120+ fps (matching your display's refresh rate) beside an Antigravity conversation on macOS.",
   "softwareVersion": "0.10.0",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
@@ -147,7 +147,7 @@
     <div class="container">
       <div class="hero-copy">
         <h1 id="hero-heading" class="hero-title">iOS &amp; Android at up to 120+ fps.<br>Right inside Antigravity.</h1>
-        <p class="hero-subtitle">Stop alt-tabbing between chat, Xcode Simulator, and Android Emulator. Devices embeds your local simulators and emulators into Antigravity’s Auxiliary Pane—with native-feel touch, persistent tabs, and zero cloud lag.</p>
+        <p class="hero-subtitle">Stop alt-tabbing between chat, Xcode Simulator, and Android Emulator. Devices embeds your local iOS simulators, Android emulators, and USB Android devices into Antigravity’s Auxiliary Pane—with native-feel touch, Split View, and zero cloud lag.</p>
 
         <div class="install-box" id="install">
           <div class="install-box-header">
@@ -218,7 +218,7 @@
                     <div class="ag-bubble-user">Open Devices so I can test my iOS and Android builds side by side.</div>
                     <div class="ag-bubble-ai">
                       <p>Opened the <strong>Devices</strong> pane on the right with your local simulators and emulators.</p>
-                      <p>Try clicking <strong>Open</strong> or <strong>Start</strong>, switching tabs, or using the bottom dock controls.</p>
+                      <p>Try clicking <strong>Open</strong>, toggling <strong>Split View</strong> to see iPhone and Pixel side by side, or using the bottom dock controls.</p>
                     </div>
                   </div>
                   <div class="ag-composer">
@@ -280,7 +280,7 @@
             </li>
             <li>
               <svg class="icon icon-sm icon-accent" aria-hidden="true"><use href="#i-check"/></svg>
-              <span>Persistent multi-device tabs switch between iPhone and Pixel with zero reconnect flicker.</span>
+              <span>Persistent tabs and Chrome-style Split View let you inspect iPhone and Pixel side-by-side with zero reconnect flicker.</span>
             </li>
             <li>
               <svg class="icon icon-sm icon-accent" aria-hidden="true"><use href="#i-check"/></svg>
@@ -303,11 +303,11 @@
       <!-- Feature 1: Unified Picker -->
       <article class="feature-row">
         <div class="feature-text">
-          <h3 class="feature-title">iOS and Android in one searchable picker</h3>
-          <p>Discover every local Xcode iOS simulator and Android SDK AVD in a single list grouped by platform. Running targets surface at the top with live status cues.</p>
+          <h3 class="feature-title">iOS, Android emulators, and real phones in one picker</h3>
+          <p>Discover local Xcode iOS simulators, Android SDK AVDs, and USB-connected Android devices in a single searchable list grouped by platform. Running targets surface at the top with live status and optional CPU &amp; memory metrics.</p>
           <ul class="feature-bullets">
             <li>Boot stopped devices with <strong>Start</strong>, attach to running ones with <strong>Open</strong>, or shut down with <strong>Stop</strong> / <strong>Stop all</strong>.</li>
-            <li>Auto-refreshes when the panel opens, regains focus, or stays visible—without dropping your open tabs.</li>
+            <li>Preview physical Android devices over USB/ADB with <code>stay-awake</code> and <code>screen-off</code> streaming, plus automatic stop on idle.</li>
             <li>Boots stopped Android AVDs headless with <code>-no-window -gpu host</code> on macOS Metal so no duplicate emulator window clutters your desktop.</li>
           </ul>
         </div>
@@ -317,23 +317,20 @@
         </figure>
       </article>
 
-      <!-- Feature 2: Multi-Device Tabs + Auto Theme -->
+      <!-- Feature 2: Multi-Device Tabs & Split View -->
       <article class="feature-row feature-row--reverse">
         <div class="feature-text">
-          <h3 class="feature-title">Switch between iPhone and Pixel with zero flicker</h3>
-          <p>Keep an iPhone and a Pixel live side-by-side in persistent tabs. Switch between platforms instantly with zero reconnect flicker.</p>
+          <h3 class="feature-title">iPhone &amp; Pixel side-by-side — in tabs or Split View</h3>
+          <p>Pair two devices side-by-side in a single Chrome-style <strong>Split View</strong> tab with a resizable divider, drag-to-split, and one-click swap—or flip between persistent tabs with zero reconnect flicker.</p>
           <ul class="feature-bullets">
-            <li>Drag tabs to reorder or middle-click to close—Chrome-style.</li>
+            <li>Compare iOS and Android layouts live in Split View, drag tabs to split or reorder, and middle-click to close.</li>
             <li>Returning to <strong>All devices</strong> or closing a tab never kills your underlying simulator or emulator.</li>
             <li>Synchronizes live with Antigravity Light and Dark Appearance themes, typography, and zoom scale.</li>
           </ul>
         </div>
         <figure class="feature-media">
-          <picture>
-            <source srcset="assets/img/live-android-dark.webp" media="(prefers-color-scheme: dark)">
-            <img src="assets/img/live-ios-light.png" alt="Antigravity window showing live device preview with iPhone and Pixel tabs matching system appearance" width="1597" height="959" loading="lazy">
-          </picture>
-          <figcaption>Automatically adapts to Light and Dark Appearance with persistent iPhone and Pixel tabs.</figcaption>
+          <img src="assets/img/split-view.png" alt="Antigravity window showing Pixel 6 and iPhone 17 Pro open side-by-side in Split View inside the Devices pane" width="1596" height="959" loading="lazy">
+          <figcaption>Chrome-style Split View showing Pixel and iPhone side-by-side with a resizable divider.</figcaption>
         </figure>
       </article>
 
@@ -345,11 +342,11 @@
           <div class="platform-specs">
             <div class="platform-spec">
               <h4>iOS Controls</h4>
-              <p>Home, Rotate, Fold / Hinge (iPhone Duo), Screenshot, Bezel, Inspect, Reload React Native, Hot reload Flutter, plus top-bar <strong>WebKit Inspector</strong> and <strong>iOS tools</strong> drawer.</p>
+              <p>Home, Rotate, Fold / Hinge (iPhone Duo), Screenshot, Record (MP4), Bezel, Inspect, Reload React Native, Hot reload Flutter, plus top-bar <strong>WebKit Inspector</strong> and <strong>iOS tools</strong> drawer.</p>
             </div>
             <div class="platform-spec">
               <h4>Android Controls</h4>
-              <p>Back, Home, Recents, Virtual Keyboard, Rotate, Fold / Hinge (foldables), Screenshot (saves to Desktop with Finder reveal toast), Bezel, Power, Hot reload Flutter, plus <strong>Android tools</strong> drawer.</p>
+              <p>Back, Home, Recents, Virtual Keyboard, Rotate, Fold / Hinge (foldables), Screenshot (saves to Desktop with Finder reveal toast), Record (MP4), Bezel, Power, Hot reload Flutter, plus <strong>Android tools</strong> drawer.</p>
             </div>
           </div>
         </div>
@@ -365,15 +362,15 @@
         </div>
       </article>
 
-      <!-- Feature 4: Agent Control (with Screenshot Placeholder) -->
+      <!-- Feature 4: Agent Control -->
       <article class="feature-row feature-row--reverse">
         <div class="feature-text">
           <h3 class="feature-title">Agent control for autonomous mobile testing</h3>
           <p>Flip the <strong>Agent control</strong> switch in the picker to let Antigravity drive your devices directly—or switch it off anytime to keep previews manual-only.</p>
           <ul class="feature-bullets">
-            <li><strong>Built-in tools:</strong> <code>device_list</code>, <code>device_open</code>, <code>device_stop</code>, and <code>device_screenshot</code> work out of the box.</li>
+            <li><strong>Built-in tools:</strong> <code>device_list</code>, <code>device_open</code>, <code>device_stop</code>, <code>device_screenshot</code>, and <code>device_record</code> (MP4) work out of the box.</li>
+            <li><strong>Follow agent:</strong> Toggle <strong>Follow agent</strong> in the picker to automatically track whichever device your agent is acting on, with live touch-press feedback on every tap.</li>
             <li><strong>Full UI automation:</strong> Install <code>agent-device</code> to unlock <code>device_open_app</code>, <code>device_snapshot</code>, <code>device_act</code>, and <code>device_wait</code>.</li>
-            <li><strong>Auto-opens on mobile tasks:</strong> Bundles the <code>devices</code> skill so Antigravity reaches for your simulators automatically when you ask it to test or debug.</li>
           </ul>
         </div>
         <figure class="feature-media">
@@ -535,8 +532,8 @@
             <span>“Start an Android emulator and test the login flow of my app”</span>
             <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
           </button>
-          <button type="button" class="prompt-chip" data-copy-text="List available iOS simulators and Android emulators" data-umami-event="copy-prompt">
-            <span>“List available iOS simulators and Android emulators”</span>
+          <button type="button" class="prompt-chip" data-copy-text="Open my iPhone simulator and Android emulator in Split View and compare the checkout screen" data-umami-event="copy-prompt">
+            <span>“Open my iPhone simulator and Android emulator in Split View and compare the checkout screen”</span>
             <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
           </button>
         </div>
@@ -569,7 +566,7 @@
               </tr>
               <tr>
                 <th scope="row">FFmpeg <span class="muted">(optional)</span></th>
-                <td><code>brew install ffmpeg</code> enables zero-latency <code>mmap</code> + host <code>libx264</code> streaming</td>
+                <td><code>brew install ffmpeg</code> enables zero-latency <code>mmap</code> + host <code>libx264</code> streaming and Android MP4 recording conversion</td>
               </tr>
             </tbody>
           </table>
