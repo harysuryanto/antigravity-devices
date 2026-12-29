@@ -4,8 +4,8 @@ import {
   destroyFrame,
   ensureFrame,
   focusActiveFrame,
+  postAgentActionToFrame,
   postMetricsToFrame,
-  postTapToFrame,
   syncStreamTheme,
   updateViewerVisibility
 } from "./frames.js";
@@ -28,8 +28,13 @@ const POLL_FOCUSED_MS = 5_000;
 const POLL_UNFOCUSED_MS = 12_000;
 const METRICS_FOCUSED_MS = 3_000;
 const METRICS_UNFOCUSED_MS = 8_000;
-const AGENT_EVENTS_FOCUSED_MS = 400;
+const AGENT_EVENTS_FOCUSED_MS = 250;
+const AGENT_EVENTS_ACTIVE_UNFOCUSED_MS = 400;
 const AGENT_EVENTS_UNFOCUSED_MS = 1_500;
+const AGENT_RECENT_WINDOW_MS = 15_000;
+const AGENT_ACTIVITY_TTL_MS = 3_200;
+const AGENT_WAIT_TTL_MS = 15_000;
+const AGENT_DONE_TTL_MS = 1_200;
 const UNFOCUSED_IDLE_MS = 120_000;
 const REFOCUS_COOLDOWN_MS = 2_000;
 
@@ -485,6 +490,7 @@ function getAgentEventsPollDelay() {
     return 0;
   }
   if (document.hasFocus()) return AGENT_EVENTS_FOCUSED_MS;
+  if (Date.now() - state.lastAgentEventAt < AGENT_RECENT_WINDOW_MS) return AGENT_EVENTS_ACTIVE_UNFOCUSED_MS;
   if (Date.now() - state.lastActivityAt >= UNFOCUSED_IDLE_MS) return 0;
   return AGENT_EVENTS_UNFOCUSED_MS;
 }
@@ -501,6 +507,77 @@ function scheduleAgentEventsPolling() {
 
 export function syncFollowAgentEnabled() {
   scheduleAgentEventsPolling();
+}
+
+function formatAgentActionLabel(event) {
+  const tool = event?.tool || "";
+  const action = event?.action || "";
+  const label = typeof event?.label === "string" ? event.label.trim() : "";
+  const dir = typeof event?.direction === "string" ? event.direction.trim() : "";
+
+  if (tool === "device_open") return "Opening device…";
+  if (tool === "device_open_app") return label ? `Opening ${label}` : "Opening app…";
+  if (tool === "device_snapshot") return "Scanning UI…";
+  if (tool === "device_screenshot") return "Captured screenshot";
+  if (tool === "device_record") return action === "stop" ? "Recording saved" : "Recording started";
+  if (tool === "device_wait") {
+    if (event.phase === "done") return "UI ready";
+    if (action === "text" && label) return `Waiting for "${label}"…`;
+    if (action === "absent" && label) return `Waiting for "${label}" to clear…`;
+    return "Waiting for UI…";
+  }
+  if (tool === "device_act") {
+    if (action === "press" || action === "click") return label ? `Tap "${label}"` : "Tap";
+    if (action === "longpress") return label ? `Long press "${label}"` : "Long press";
+    if (action === "fill") return label ? `Type ${label}` : "Typing…";
+    if (action === "scroll") {
+      const base = dir ? `Scroll ${dir}` : "Scroll";
+      return label ? `${base} until "${label}"` : base;
+    }
+    if (action === "back") return "Navigate back";
+    if (action === "home") return "Go home";
+    if (action === "fold") return label ? `Fold to ${label}` : "Folding device";
+    if (action === "unfold") return label ? `Unfold to ${label}` : "Unfolding device";
+  }
+  return "Agent active";
+}
+
+function markAgentActivity(event) {
+  if (!event?.deviceId) return;
+  const prev = state.agentActivity.get(event.deviceId);
+  if (prev?.timerId) clearTimeout(prev.timerId);
+
+  const text = formatAgentActionLabel(event);
+  const ttl =
+    event.phase === "done"
+      ? AGENT_DONE_TTL_MS
+      : event.tool === "device_wait" && event.phase === "start"
+        ? AGENT_WAIT_TTL_MS
+        : AGENT_ACTIVITY_TTL_MS;
+
+  const timerId = setTimeout(() => {
+    const current = state.agentActivity.get(event.deviceId);
+    if (current?.timerId === timerId) {
+      state.agentActivity.delete(event.deviceId);
+      updateViewerVisibility();
+      tabsCtrl?.drawTabs();
+    }
+  }, ttl);
+
+  state.agentActivity.set(event.deviceId, {
+    seq: event.seq || Date.now(),
+    text,
+    tool: event.tool || "",
+    action: event.action || "",
+    phase: event.phase || "",
+    updatedAt: Date.now(),
+    timerId
+  });
+  state.lastAgentEventAt = Date.now();
+  state.lastActivityAt = Date.now();
+  updateViewerVisibility();
+  tabsCtrl?.drawTabs();
+  return text;
 }
 
 async function handleAgentEvent(event) {
@@ -538,12 +615,15 @@ async function handleAgentEvent(event) {
     }
   }
 
-  if (event.point && getVisibleDeviceIds(state.layout).includes(event.deviceId) && state.frames.has(event.deviceId)) {
+  const statusText = markAgentActivity(event);
+
+  if (getVisibleDeviceIds(state.layout).includes(event.deviceId) && state.frames.has(event.deviceId)) {
     const entry = state.frames.get(event.deviceId);
+    const frameEvent = { ...event, statusText };
     if (switchedOrOpened) {
-      setTimeout(() => postTapToFrame(entry, event.point, event.kind), 80);
+      setTimeout(() => postAgentActionToFrame(entry, frameEvent), 90);
     } else {
-      postTapToFrame(entry, event.point, event.kind);
+      postAgentActionToFrame(entry, frameEvent);
     }
   }
 }

@@ -9,6 +9,7 @@
   --ag-border-fallback: rgba(0, 0, 0, 0.08);
   --ag-card-border-fallback: rgba(0, 0, 0, 0.11);
   --ag-primary-fallback: #007acc;
+  --ag-agent-fallback: #7c3aed;
   --ag-error-fallback: #c63737;
   --ag-success-fallback: #4d853b;
   --ag-warning-fallback: #9c7b16;
@@ -28,6 +29,7 @@
   --ag-border: var(--color-border-secondary, var(--border, var(--ag-border-fallback)));
   --ag-card-border: var(--color-border-primary, var(--card-border, var(--ag-card-border-fallback)));
   --ag-primary: var(--color-ring-primary, var(--primary, var(--ag-primary-fallback)));
+  --ag-agent: var(--ag-agent-fallback);
   --ag-error: var(--color-text-danger, var(--error, var(--ag-error-fallback)));
   --ag-success: var(--color-text-success, var(--success, var(--ag-success-fallback)));
   --ag-warning: var(--color-text-warning, var(--warning, var(--ag-warning-fallback)));
@@ -94,6 +96,7 @@
     --ag-border-fallback: rgba(255, 255, 255, 0.08);
     --ag-card-border-fallback: rgba(255, 255, 255, 0.11);
     --ag-primary-fallback: #4da3ff;
+    --ag-agent-fallback: #a78bfa;
     --ag-error-fallback: #f06868;
     --ag-success-fallback: #7aae66;
     --ag-warning-fallback: #d4b844;
@@ -117,6 +120,7 @@
   --ag-border-fallback: rgba(255, 255, 255, 0.08);
   --ag-card-border-fallback: rgba(255, 255, 255, 0.11);
   --ag-primary-fallback: #4da3ff;
+  --ag-agent-fallback: #a78bfa;
   --ag-error-fallback: #f06868;
   --ag-success-fallback: #7aae66;
   --ag-warning-fallback: #d4b844;

@@ -33,22 +33,38 @@ export function postMetricsToFrame(entry, text = "") {
   }
 }
 
-export function postTapToFrame(entry, point, kind = "tap") {
-  if (!entry?.origin || !entry.iframe.contentWindow || !point) return;
-  if (typeof point.nx !== "number" || typeof point.ny !== "number") return;
+export function postAgentActionToFrame(entry, event) {
+  if (!entry?.origin || !entry.iframe.contentWindow || !event || typeof event !== "object") return;
   try {
     entry.iframe.contentWindow.postMessage(
       {
-        type: "ag-tap",
-        nx: point.nx,
-        ny: point.ny,
-        kind: kind === "longpress" ? "longpress" : "tap"
+        type: "ag-agent-action",
+        tool: event.tool || "",
+        action: event.action || "",
+        kind: event.kind || "",
+        direction: event.direction || "",
+        label: event.label || "",
+        phase: event.phase || "",
+        statusText: event.statusText || "",
+        point: event.point || null,
+        rect: event.rect || null
       },
       entry.origin
     );
   } catch {
     // Ignore cross-frame timing errors before stream page mounts.
   }
+}
+
+export function postTapToFrame(entry, point, kind = "tap") {
+  if (!entry?.origin || !entry.iframe.contentWindow || !point) return;
+  if (typeof point.nx !== "number" || typeof point.ny !== "number") return;
+  postAgentActionToFrame(entry, {
+    tool: "device_act",
+    action: kind === "longpress" ? "longpress" : "press",
+    point,
+    kind: kind === "longpress" ? "longpress" : "tap"
+  });
 }
 
 export function clearStreamMetrics() {
@@ -114,6 +130,8 @@ export function updateViewerVisibility() {
 
   if (activeSplit) {
     const focusSlot = activeView.focusSlot === 1 ? 1 : 0;
+    const act0 = activeSplit.slots[0] ? state.agentActivity.get(activeSplit.slots[0]) : null;
+    const act1 = activeSplit.slots[1] ? state.agentActivity.get(activeSplit.slots[1]) : null;
     els.viewer.style.setProperty("--split-ratio", String(activeSplit.ratio));
     els.viewer.dataset.focusSlot = String(focusSlot);
 
@@ -127,6 +145,8 @@ export function updateViewerVisibility() {
     els.splitPaneRing1.hidden = false;
     els.splitPaneRing0.dataset.focused = String(focusSlot === 0);
     els.splitPaneRing1.dataset.focused = String(focusSlot === 1);
+    els.splitPaneRing0.dataset.agentActive = String(Boolean(act0));
+    els.splitPaneRing1.dataset.agentActive = String(Boolean(act1));
 
     const emptySlot = activeSplit.slots[0] === null ? 0 : activeSplit.slots[1] === null ? 1 : -1;
     if (emptySlot >= 0) {
@@ -141,11 +161,16 @@ export function updateViewerVisibility() {
     els.splitMenuWrap.hidden = false;
     els.splitMenuBtn.innerHTML = state.stackedSplit ? ICONS.splitStacked : ICONS.split;
   } else {
+    const singleActivity = mode === "single" && activeView?.id ? state.agentActivity.get(activeView.id) : null;
     els.viewer.style.removeProperty("--split-ratio");
     delete els.viewer.dataset.focusSlot;
     els.splitDivider.hidden = true;
-    els.splitPaneRing0.hidden = true;
+    els.splitPaneRing0.hidden = !singleActivity;
+    els.splitPaneRing0.dataset.focused = "false";
+    els.splitPaneRing0.dataset.agentActive = String(Boolean(singleActivity));
     els.splitPaneRing1.hidden = true;
+    els.splitPaneRing1.dataset.focused = "false";
+    els.splitPaneRing1.dataset.agentActive = "false";
     els.splitPicker.hidden = true;
     delete els.splitPicker.dataset.slot;
     els.splitMenuWrap.hidden = true;

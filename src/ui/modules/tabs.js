@@ -488,7 +488,9 @@ export function createTabsController({
           item.dataset.tabType = "single";
 
           const isCurrent = state.layout.activeView?.type === "single" && state.layout.activeView.id === device.id;
+          const isAgentActive = state.agentActivity.has(device.id);
           const tabBusy = Boolean(state.busy) || state.busyDevices.has(device.id);
+          if (isAgentActive) item.dataset.agentActive = "true";
 
           const show = document.createElement("button");
           show.type = "button";
@@ -496,6 +498,10 @@ export function createTabsController({
           show.title = device.name;
           show.setAttribute("aria-current", String(isCurrent));
           show.disabled = tabBusy;
+
+          if (isAgentActive) {
+            show.insertAdjacentHTML("beforeend", ICONS.agentCursor);
+          }
 
           const label = document.createElement("span");
           label.className = "tab-name-label";
@@ -570,6 +576,7 @@ export function createTabsController({
 
           const slotDeviceId = split.slots[slotIndex];
           const device = slotDeviceId ? state.openDevices.get(slotDeviceId) : null;
+          const isSlotAgentActive = Boolean(slotDeviceId && state.agentActivity.has(slotDeviceId));
           const slotBusy = Boolean(state.busy) || (slotDeviceId ? state.busyDevices.has(slotDeviceId) : false);
           const isSlotFocused = isSplitActive && focusedSlot === slotIndex;
 
@@ -577,6 +584,7 @@ export function createTabsController({
           half.className = "split-tab-half";
           half.dataset.slot = String(slotIndex);
           half.dataset.focused = String(isSlotFocused);
+          if (isSlotAgentActive) half.dataset.agentActive = "true";
           if (!device) half.dataset.placeholder = "true";
 
           const show = document.createElement("button");
@@ -586,6 +594,10 @@ export function createTabsController({
           show.title = displayName;
           show.setAttribute("aria-current", String(isSlotFocused));
           show.disabled = slotBusy;
+
+          if (isSlotAgentActive) {
+            show.insertAdjacentHTML("beforeend", ICONS.agentCursor);
+          }
 
           const label = document.createElement("span");
           label.className = "tab-name-label";

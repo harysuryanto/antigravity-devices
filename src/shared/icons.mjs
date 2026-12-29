@@ -18,7 +18,9 @@ export const PICKER_ICONS = {
     '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.75" width="12" height="10.5" rx="1.75"/><path d="M2 8h12"/></svg>',
   swap: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.25 5.5h9.5m0 0-2.25-2.25M12.75 5.5 10.5 7.75M12.75 10.5h-9.5m0 0 2.25-2.25M3.25 10.5 5.5 12.75"/></svg>',
   separate:
-    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="3.25" width="4.75" height="9.5" rx="1.25"/><rect x="9.5" y="3.25" width="4.75" height="9.5" rx="1.25"/></svg>'
+    '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="3.25" width="4.75" height="9.5" rx="1.25"/><rect x="9.5" y="3.25" width="4.75" height="9.5" rx="1.25"/></svg>',
+  agentCursor:
+    '<svg class="tab-agent-cursor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1.5L14 7.6L8.4 9.1L6.4 14.5L2 1.5Z"/></svg>'
 };
 
 export const IOS_STAGE_ICONS = {

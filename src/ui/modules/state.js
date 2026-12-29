@@ -79,6 +79,8 @@ export const state = {
   agentEventsSynced: false,
   agentEventsTimer: 0,
   agentEventsPolling: false,
+  agentActivity: new Map(),
+  lastAgentEventAt: 0,
   liveServerInstanceId: "",
   pendingRestoreDevices: [],
   filterQuery: "",

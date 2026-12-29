@@ -327,6 +327,14 @@ export function createToolCaller({ notify = () => {} } = {}) {
         case "device_screenshot": {
           requireAgentControl();
           const { device, mimeType: shotMime, data } = await screenshotDevice(args?.id);
+          recordAgentEvent({
+            tool: "device_screenshot",
+            action: "screenshot",
+            deviceId: device.id,
+            deviceName: device.name,
+            platform: device.platform,
+            kind: "screenshot"
+          });
           return {
             content: [
               { type: "image", data, mimeType: shotMime },
@@ -361,26 +369,38 @@ export function createToolCaller({ notify = () => {} } = {}) {
         case "device_open_app": {
           requireAgentControl();
           const out = await deviceOpenApp(args || {}, {
-            onActionStart: ({ device }) =>
+            onActionStart: ({ device, app }) =>
               recordAgentEvent({
                 tool: "device_open_app",
                 action: "open_app",
                 deviceId: device.id,
                 deviceName: device.name,
-                platform: device.platform
+                platform: device.platform,
+                label: app
               })
           });
           return result(out, out.output || `Opened ${out.app} on ${out.device.name}.`);
         }
         case "device_snapshot": {
           requireAgentControl();
-          const out = await deviceSnapshot(args || {});
+          const out = await deviceSnapshot(args || {}, {
+            onActionStart: ({ device }) =>
+              recordAgentEvent({
+                tool: "device_snapshot",
+                action: "snapshot",
+                deviceId: device.id,
+                deviceName: device.name,
+                platform: device.platform,
+                kind: "snapshot",
+                phase: "start"
+              })
+          });
           return result(out, out.snapshot || "(empty snapshot)");
         }
         case "device_act": {
           requireAgentControl();
           const out = await deviceAct(args || {}, {
-            onActionStart: ({ device, action, point, kind }) =>
+            onActionStart: ({ device, action, point, rect, direction, label, kind }) =>
               recordAgentEvent({
                 tool: "device_act",
                 action,
@@ -388,9 +408,12 @@ export function createToolCaller({ notify = () => {} } = {}) {
                 deviceName: device.name,
                 platform: device.platform,
                 point,
+                rect,
+                direction,
+                label,
                 kind
               }),
-            onActionPoint: ({ device, action, point, kind }) =>
+            onActionPoint: ({ device, action, point, rect, direction, label, kind }) =>
               recordAgentEvent({
                 tool: "device_act",
                 action,
@@ -398,6 +421,9 @@ export function createToolCaller({ notify = () => {} } = {}) {
                 deviceName: device.name,
                 platform: device.platform,
                 point,
+                rect,
+                direction,
+                label,
                 kind
               })
           });
@@ -406,13 +432,25 @@ export function createToolCaller({ notify = () => {} } = {}) {
         case "device_wait": {
           requireAgentControl();
           const out = await deviceWait(args || {}, {
-            onActionStart: ({ device, mode }) =>
+            onActionStart: ({ device, mode, value }) =>
               recordAgentEvent({
                 tool: "device_wait",
                 action: mode,
                 deviceId: device.id,
                 deviceName: device.name,
-                platform: device.platform
+                platform: device.platform,
+                label: value,
+                phase: "start"
+              }),
+            onActionDone: ({ device, mode, value }) =>
+              recordAgentEvent({
+                tool: "device_wait",
+                action: mode,
+                deviceId: device.id,
+                deviceName: device.name,
+                platform: device.platform,
+                label: value,
+                phase: "done"
               })
           });
           return result(out, out.output || `Wait (${out.mode}) completed on ${out.device.name}.`);

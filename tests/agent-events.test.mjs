@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { extractDispatchedPoint, extractSnapshotGeometry } from "../src/devices/agent-device.mjs";
+import {
+  extractDispatchedPoint,
+  extractDispatchedTarget,
+  extractSnapshotGeometry
+} from "../src/devices/agent-device.mjs";
 import {
   clearAgentEvents,
   getAgentEvents,
   normalizePoint,
+  normalizeRect,
   parseCoordinateTarget,
   recordAgentEvent,
   resolveCachedPoint,
+  resolveCachedTarget,
+  sanitizeEventLabel,
   setDeviceSnapshotCache
 } from "../src/server/agent-events.mjs";
 import { buildTouchCursorInjection } from "../src/shared/touch-cursor.mjs";
@@ -97,5 +104,67 @@ test("buildTouchCursorInjection embeds style and listener for target canvas sele
   assert.ok(html.includes('id="ag-touch-cursor-style"'));
   assert.ok(html.includes('id="ag-touch-cursor-script"'));
   assert.ok(html.includes("ag-tap"));
+  assert.ok(html.includes("ag-agent-action"));
+  assert.ok(html.includes("ag-agent-cursor"));
+  assert.ok(html.includes("ag-agent-cursor-pill"));
+  assert.ok(html.includes("ag-agent-rect"));
+  assert.ok(html.includes("ag-agent-swipe"));
+  assert.ok(html.includes("ag-agent-scan"));
+  assert.ok(html.includes("ag-agent-flash"));
+  assert.ok(html.includes("--ag-agent"));
   assert.ok(html.includes(".device-frame .device canvas"));
+});
+
+test("enriched agent events validate rect, direction, label sanitization, and phase", () => {
+  clearAgentEvents();
+  assert.deepEqual(normalizeRect({ x: 100, y: 200, width: 200, height: 100 }, { width: 400, height: 800 }), {
+    nx: 0.25,
+    ny: 0.25,
+    nw: 0.5,
+    nh: 0.125
+  });
+  assert.equal(normalizeRect({ x: 0, y: 0, width: 0, height: 100 }, { width: 400, height: 800 }), null);
+  assert.equal(sanitizeEventLabel("  Sign   in   now  "), "Sign in now");
+  assert.equal(sanitizeEventLabel("a".repeat(60), 10), "aaaaaaaaa…");
+
+  setDeviceSnapshotCache("ios:ABC", {
+    viewport: { width: 400, height: 800 },
+    refs: new Map([["@e5", { x: 40, y: 160, width: 320, height: 80, label: "Continue" }]])
+  });
+  assert.deepEqual(resolveCachedTarget("ios:ABC", "@e5"), {
+    point: { nx: 0.5, ny: 0.25 },
+    rect: { nx: 0.1, ny: 0.2, nw: 0.8, nh: 0.1 },
+    label: "Continue"
+  });
+
+  const geometry = extractSnapshotGeometry({
+    data: {
+      viewport: { width: 400, height: 800 },
+      nodes: [{ ref: "@e9", label: "Sign in", rect: { x: 20, y: 400, width: 360, height: 48 } }]
+    }
+  });
+  assert.deepEqual(geometry.refs.get("@e9"), { x: 20, y: 400, width: 360, height: 48, label: "Sign in" });
+
+  assert.deepEqual(
+    extractDispatchedTarget({ data: { rect: { x: 100, y: 200, width: 200, height: 100 } } }, geometry.viewport),
+    {
+      point: { nx: 0.5, ny: 0.3125 },
+      rect: { nx: 0.25, ny: 0.25, nw: 0.5, nh: 0.125 }
+    }
+  );
+
+  const event = recordAgentEvent({
+    tool: "device_act",
+    action: "scroll",
+    deviceId: "ios:ABC",
+    rect: { nx: 0.1, ny: 0.2, nw: 0.8, nh: 0.1 },
+    direction: "DOWN",
+    label: "   Submit   button   ",
+    phase: "start"
+  });
+  assert.deepEqual(event.rect, { nx: 0.1, ny: 0.2, nw: 0.8, nh: 0.1 });
+  assert.equal(event.direction, "down");
+  assert.equal(event.label, "Submit button");
+  assert.equal(event.phase, "start");
+  clearAgentEvents();
 });
