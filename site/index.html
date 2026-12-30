@@ -31,8 +31,8 @@
 <link rel="preload" href="assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/hero-poster.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="styles.css?v=4">
-<script defer src="main.js?v=2"></script>
+<link rel="stylesheet" href="styles.css?v=5">
+<script defer src="main.js?v=3"></script>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="1176cef9-e0b2-4b15-b522-141806ce958e" data-domains="harysuryanto.github.io"></script>
 <script type="application/ld+json">
 {
@@ -374,8 +374,11 @@
           </ul>
         </div>
         <figure class="feature-media">
-          <img src="assets/img/agent-control.png" alt="Antigravity executing device_open, device_snapshot, and device_act to inspect and tap General in iPhone Settings beside the live Devices pane" width="956" height="662" loading="lazy">
-          <figcaption>Antigravity calling <code>device_open</code>, <code>device_snapshot</code>, and <code>device_act</code> beside the live iPhone 17 Pro preview.</figcaption>
+          <video class="feature-video" autoplay muted loop playsinline poster="assets/img/agent-control-poster.png" width="1360" height="816" aria-label="Antigravity autonomously driving an iPhone 17 Pro simulator—opening Settings, scanning the UI, tapping General, and scrolling with the violet Follow agent cursor and focus glow">
+            <source src="assets/img/agent-control.webm" type="video/webm">
+            <source src="assets/img/agent-control.mp4" type="video/mp4">
+          </video>
+          <figcaption>Antigravity calling <code>device_open_app</code>, <code>device_snapshot</code>, and <code>device_act</code> while Follow agent visualizes every scan, tap, and scroll live.</figcaption>
         </figure>
       </article>
 
@@ -681,6 +684,7 @@
   </button>
   <figure class="lightbox-figure">
     <img class="lightbox-img" id="lightbox-img" src="" alt="">
+    <video class="lightbox-video" id="lightbox-video" autoplay muted loop playsinline hidden></video>
     <figcaption class="lightbox-caption" id="lightbox-caption"></figcaption>
   </figure>
 </div>

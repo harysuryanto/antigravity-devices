@@ -99,9 +99,10 @@
     });
   });
 
-  // Fullscreen Screenshot Lightbox
+  // Fullscreen Screenshot & Video Lightbox
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxVideo = document.getElementById('lightbox-video');
   const lightboxCaption = document.getElementById('lightbox-caption');
   const lightboxClose = document.getElementById('lightbox-close');
 
@@ -110,11 +111,38 @@
 
     function openLightbox(img) {
       clearTimeout(closeTimer);
+      if (lightboxVideo) {
+        lightboxVideo.pause();
+        lightboxVideo.hidden = true;
+        lightboxVideo.removeAttribute('src');
+      }
+      lightboxImg.hidden = false;
       lightboxImg.src = img.currentSrc || img.src;
       lightboxImg.alt = img.alt || '';
       const fig = img.closest('figure');
       const cap = fig ? fig.querySelector('figcaption') : null;
       lightboxCaption.textContent = cap ? cap.textContent.trim() : (img.alt || '');
+      lightbox.hidden = false;
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        lightbox.classList.add('is-open');
+      });
+      lightboxClose.focus();
+    }
+
+    function openLightboxVideo(video) {
+      if (!lightboxVideo) return;
+      clearTimeout(closeTimer);
+      lightboxImg.hidden = true;
+      lightboxImg.src = '';
+      lightboxVideo.hidden = false;
+      lightboxVideo.src = video.currentSrc || video.querySelector('source')?.src || '';
+      lightboxVideo.poster = video.poster || '';
+      lightboxVideo.currentTime = video.currentTime || 0;
+      lightboxVideo.play().catch(() => {});
+      const fig = video.closest('figure');
+      const cap = fig ? fig.querySelector('figcaption') : null;
+      lightboxCaption.textContent = cap ? cap.textContent.trim() : (video.getAttribute('aria-label') || '');
       lightbox.hidden = false;
       document.body.style.overflow = 'hidden';
       requestAnimationFrame(() => {
@@ -130,11 +158,21 @@
       closeTimer = setTimeout(() => {
         lightbox.hidden = true;
         lightboxImg.src = '';
+        if (lightboxVideo) {
+          lightboxVideo.pause();
+          lightboxVideo.hidden = true;
+          lightboxVideo.removeAttribute('src');
+          lightboxVideo.load();
+        }
       }, 220);
     }
 
     document.querySelectorAll('.feature-media img, .device-shot img').forEach((img) => {
       img.addEventListener('click', () => openLightbox(img));
+    });
+
+    document.querySelectorAll('.feature-media video').forEach((video) => {
+      video.addEventListener('click', () => openLightboxVideo(video));
     });
 
     lightboxClose.addEventListener('click', (e) => {
