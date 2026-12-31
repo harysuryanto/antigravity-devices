@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2027-01-01
+
+### Added
+- Persistent violet agent cursor, live action caption pill, target focus highlight, and active-agent tab indicator when **Follow agent** is enabled.
+- Landing page (`site/`) updates showcasing Split View, Follow agent cursor and action captions with a looping agent-control demo video, MP4 recording, USB Android, and refreshed Open Graph preview (`og-v2.png`).
+
 ## [0.10.0] - 2026-12-25
 
 ### Added
@@ -115,7 +121,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Persistent multi-device tabs with zero-flicker switching, full-stage `contain` scaling, live resolution/FPS telemetry, and live Light/Dark theme sync.
 - Portable Node.js 22+ launcher, bundled `rules/AGENTS.md` auto-open rule, and automated release archive packaging (`tar.gz`, `zip`, `SHA256SUMS.txt`).
 
-[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/harysuryanto/antigravity-devices/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/harysuryanto/antigravity-devices/compare/v0.7.2...v0.8.0
